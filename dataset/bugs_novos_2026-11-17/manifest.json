@@ -1,0 +1,373 @@
+{
+  "evaluation_policy": {
+    "detection_scope": "only items not requiring patch context",
+    "patch_context_items": []
+  },
+  "description": "Bugs novos (14 casos) de PRs de correção integrados em projetos Python ciber-físicos. Congelados em 17/11/2026. Separado de dataset/disciplina_pgene601.",
+  "items": [
+    {
+      "id": "bn_ddt4all_1722",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "ELM.request / ELM.send_can",
+      "expression": "errorval(negrsp, rsp[6:8])",
+      "categories": [],
+      "line": 698,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "ddt4all",
+        "repo_url": "https://github.com/cedricp/ddt4all",
+        "pr_url": "https://github.com/cedricp/ddt4all/pull/1722",
+        "source_file": "src/ddt4all/core/elm/elm.py",
+        "source_function": "ELM.request / ELM.send_can",
+        "buggy_commit": "ca4a59c3c01f4386cc211bf81ea65b326b7f49ee",
+        "fixed_commit": "7dd6903cdea5302a335757506ce48651bdc2d322",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "TypeError",
+      "file": "bn_ddt4all_1722.py",
+      "detection_file": "funcao_com_bug/bn_ddt4all_1722.py"
+    },
+    {
+      "id": "bn_ddt4all_1389",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "Ecu_data.setValue",
+      "expression": "int(\"0b\" + requestasbin, 2)",
+      "categories": [],
+      "line": 643,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "ddt4all",
+        "repo_url": "https://github.com/cedricp/ddt4all",
+        "pr_url": "https://github.com/cedricp/ddt4all/pull/1389",
+        "source_file": "ecu.py",
+        "source_function": "Ecu_data.setValue",
+        "buggy_commit": "0c95890ba041007b7a2e6615bc38079f3e1c2a6d",
+        "fixed_commit": "8f0a9cf9024457cc733434b4dd4258e93a6efc61",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "ValueError",
+      "file": "bn_ddt4all_1389.py",
+      "detection_file": "funcao_com_bug/bn_ddt4all_1389.py"
+    },
+    {
+      "id": "bn_miio_1138",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "SubDevice.get_property_exp",
+      "expression": "\"Got an exception while fetching properties %s: %s\" % (properties)",
+      "categories": [],
+      "line": 182,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "python-miio",
+        "repo_url": "https://github.com/rytilahti/python-miio",
+        "pr_url": "https://github.com/rytilahti/python-miio/pull/1138",
+        "source_file": "miio/gateway/devices/subdevice.py",
+        "source_function": "SubDevice.get_property_exp",
+        "buggy_commit": "9ad62bedf8c3348c234ed31ec7f3758d29c6b387",
+        "fixed_commit": "4371537096243e901a8d0bc6e777159b82c498c8",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "TypeError",
+      "file": "bn_miio_1138.py",
+      "detection_file": "funcao_com_bug/bn_miio_1138.py"
+    },
+    {
+      "id": "bn_pyxcp_288",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "Master.flash_program",
+      "expression": "self._generalized_downloader(address=address, data=data, maxCto=self.slaveProperties.pgmProcessor.maxCtoPgm, maxBs=self.slaveProperties.pgmProcessor.maxBsPgm, minSt=self.slaveProperties.pgmProcessor.minStPgm, master_block_mode=self.slaveProperties.pgmProcessor.masterBlockMode, dl_func=self.program, dl_next_func=self.programNext, callback=callback)",
+      "categories": [],
+      "line": 1047,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "pyxcp",
+        "repo_url": "https://github.com/christoph2/pyxcp",
+        "pr_url": "https://github.com/christoph2/pyxcp/pull/288",
+        "source_file": "pyxcp/master/master.py",
+        "source_function": "Master.flash_program",
+        "buggy_commit": "2191a9069d46bce2ea30efc36654d37c72eea8e4",
+        "fixed_commit": "96956fba34ac0d556497a2ee52ac7f442cb4cbfc",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "TypeError",
+      "file": "bn_pyxcp_288.py",
+      "detection_file": "funcao_com_bug/bn_pyxcp_288.py"
+    },
+    {
+      "id": "bn_solis_448",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "SolisBaseSensor.get_step / SolisBaseSensor.dynamic_adjustments",
+      "expression": "min(self.step, 0.1)",
+      "categories": [],
+      "line": 112,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "solis_modbus",
+        "repo_url": "https://github.com/Pho3niX90/solis_modbus",
+        "pr_url": "https://github.com/Pho3niX90/solis_modbus/pull/448",
+        "source_file": "custom_components/solis_modbus/sensors/solis_base_sensor.py",
+        "source_function": "SolisBaseSensor.get_step / SolisBaseSensor.dynamic_adjustments",
+        "buggy_commit": "4afb3d34ee84b92c3ad5de29d81f92cc7bab4b2c",
+        "fixed_commit": "44b31b1655f978fdd75c7bf94a89772cb174be39",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "TypeError",
+      "file": "bn_solis_448.py",
+      "detection_file": "funcao_com_bug/bn_solis_448.py"
+    },
+    {
+      "id": "bn_solarman_929",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "SolarmanCloud.current_option",
+      "expression": "self._attr_extra_state_attributes[\"endpoints\"]",
+      "categories": [],
+      "line": 81,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "ha-solarman",
+        "repo_url": "https://github.com/davidrapan/ha-solarman",
+        "pr_url": "https://github.com/davidrapan/ha-solarman/pull/929",
+        "source_file": "custom_components/solarman/select.py",
+        "source_function": "SolarmanCloud.current_option",
+        "buggy_commit": "cccc0b1eac12a951b7d0495b91a99f60e7cdd64c",
+        "fixed_commit": "3e7052ec2fefd65713d51e5ddb08771de527a9f0",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "KeyError",
+      "file": "bn_solarman_929.py",
+      "detection_file": "funcao_com_bug/bn_solarman_929.py"
+    },
+    {
+      "id": "bn_venus_434",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "DbusHelper.publish_dbus",
+      "expression": "self.battery.get_max_cell_voltage() - self.battery.get_min_cell_voltage()",
+      "categories": [],
+      "line": 1210,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "venus-os_dbus-serialbattery",
+        "repo_url": "https://github.com/mr-manuel/venus-os_dbus-serialbattery",
+        "pr_url": "https://github.com/mr-manuel/venus-os_dbus-serialbattery/pull/434",
+        "source_file": "dbus-serialbattery/dbushelper.py",
+        "source_function": "DbusHelper.publish_dbus",
+        "buggy_commit": "614c30c7b7c8cb81ccc214c2dfeee9e2e301639f",
+        "fixed_commit": "092b287de8e6043804c5acbd8a302fc7ac066339",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "TypeError",
+      "file": "bn_venus_434.py",
+      "detection_file": "funcao_com_bug/bn_venus_434.py"
+    },
+    {
+      "id": "bn_venus_458",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "DbusHelper.publish_battery",
+      "expression": "(self.battery.temperature_1 * utils.TEMPERATURE_1_ADJUST[1]) + utils.TEMPERATURE_1_ADJUST[0]",
+      "categories": [],
+      "line": 979,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "venus-os_dbus-serialbattery",
+        "repo_url": "https://github.com/mr-manuel/venus-os_dbus-serialbattery",
+        "pr_url": "https://github.com/mr-manuel/venus-os_dbus-serialbattery/pull/458",
+        "source_file": "dbus-serialbattery/dbushelper.py",
+        "source_function": "DbusHelper.publish_battery",
+        "buggy_commit": "884b65238c6e3d899678fe54c61c982b912c1f6e",
+        "fixed_commit": "5842e4414a9c55a4ab311c54261f8e9c870fb36f",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "TypeError",
+      "file": "bn_venus_458.py",
+      "detection_file": "funcao_com_bug/bn_venus_458.py"
+    },
+    {
+      "id": "bn_pai_651",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "Paradox.handle_event_message",
+      "expression": "len(evt.change) > 0 and element",
+      "categories": [],
+      "line": 876,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "pai",
+        "repo_url": "https://github.com/ParadoxAlarmInterface/pai",
+        "pr_url": "https://github.com/ParadoxAlarmInterface/pai/pull/651",
+        "source_file": "paradox/paradox.py",
+        "source_function": "Paradox.handle_event_message",
+        "buggy_commit": "668c7ee3fa666387aa9f81b57e5fdc0a79f59429",
+        "fixed_commit": "0be351b4a06b051498968b14a5d7e45d27ff4783",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "KeyError",
+      "file": "bn_pai_651.py",
+      "detection_file": "funcao_com_bug/bn_pai_651.py"
+    },
+    {
+      "id": "bn_bambu_2066",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "Camera.print_update",
+      "expression": "data.get(\"ipcam\", {}).get(\"timelapse\", self.timelapse)",
+      "categories": [],
+      "line": 461,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "ha-bambulab",
+        "repo_url": "https://github.com/greghesp/ha-bambulab",
+        "pr_url": "https://github.com/greghesp/ha-bambulab/pull/2066",
+        "source_file": "custom_components/bambu_lab/pybambu/models.py",
+        "source_function": "Camera.print_update",
+        "buggy_commit": "574a0f0777062da1c71988ab3ac4611d47f6f00b",
+        "fixed_commit": "0511a0569c9eb98691582e2e0f13fd02edda044e",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "AttributeError",
+      "file": "bn_bambu_2066.py",
+      "detection_file": "funcao_com_bug/bn_bambu_2066.py"
+    },
+    {
+      "id": "bn_bambu_2019",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "BambuDataUpdateCoordinator._update_printer_error",
+      "expression": "hadevice.id",
+      "categories": [],
+      "line": 740,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "ha-bambulab",
+        "repo_url": "https://github.com/greghesp/ha-bambulab",
+        "pr_url": "https://github.com/greghesp/ha-bambulab/pull/2019",
+        "source_file": "custom_components/bambu_lab/coordinator.py",
+        "source_function": "BambuDataUpdateCoordinator._update_printer_error",
+        "buggy_commit": "45400dcb1769f9d2b01a233cd1ca01382491dfc7",
+        "fixed_commit": "f7f406920767be25010376a93e0733fa44f4353b",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "AttributeError",
+      "file": "bn_bambu_2019.py",
+      "detection_file": "funcao_com_bug/bn_bambu_2019.py"
+    },
+    {
+      "id": "bn_pymavlink_1245",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "mavchildexec.close",
+      "expression": "self.child.close()",
+      "categories": [],
+      "line": 1754,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "pymavlink",
+        "repo_url": "https://github.com/ArduPilot/pymavlink",
+        "pr_url": "https://github.com/ArduPilot/pymavlink/pull/1245",
+        "source_file": "mavutil.py",
+        "source_function": "mavchildexec.close",
+        "buggy_commit": "c056feb99cca6cdcea5aef448bdf6e0feb581aa7",
+        "fixed_commit": "6a3f838adbdbd524e4f026bdd20fd9278a5f1151",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "AttributeError",
+      "file": "bn_pymavlink_1245.py",
+      "detection_file": "funcao_com_bug/bn_pymavlink_1245.py"
+    },
+    {
+      "id": "bn_bleak_1809",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "BleakClientP4Android.is_connected",
+      "expression": "self.__callbacks is not None",
+      "categories": [],
+      "line": 226,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "bleak",
+        "repo_url": "https://github.com/hbldh/bleak",
+        "pr_url": "https://github.com/hbldh/bleak/pull/1809",
+        "source_file": "bleak/backends/p4android/client.py",
+        "source_function": "BleakClientP4Android.is_connected",
+        "buggy_commit": "1e6dd6f554d36e9c9b88b97c1b1455852a09ae6b",
+        "fixed_commit": "6b2c390fa55c924782bc5d2a3ace3e87322bf691",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "AttributeError",
+      "file": "bn_bleak_1809.py",
+      "detection_file": "funcao_com_bug/bn_bleak_1809.py"
+    },
+    {
+      "id": "bn_thingsboard_2221",
+      "cohort": "bugs_novos_2026-11-17",
+      "function": "TBGatewayService._load_connectors",
+      "expression": "TBModuleLoader.import_module(connector_type, self._default_connectors.get(connector_type, connector_config_from_main.get('class')))",
+      "categories": [],
+      "line": 898,
+      "label_sources": {
+        "expression": "linha_do_diff",
+        "category": "removido_sem_validacao_humana"
+      },
+      "review": "patch_lido",
+      "provenance": {
+        "project": "thingsboard-gateway",
+        "repo_url": "https://github.com/thingsboard/thingsboard-gateway",
+        "pr_url": "https://github.com/thingsboard/thingsboard-gateway/pull/2221",
+        "source_file": "thingsboard_gateway/gateway/tb_gateway_service.py",
+        "source_function": "TBGatewayService._load_connectors",
+        "buggy_commit": "34256cd07f71b10f9fdeff527d27e178e0438a4d",
+        "fixed_commit": "57082adbe12d42578b4449aeb87de2c40545fe94",
+        "buggy_commit_rule": "primeiro pai do merge"
+      },
+      "expected_type": "TypeError",
+      "file": "bn_thingsboard_2221.py",
+      "detection_file": "funcao_com_bug/bn_thingsboard_2221.py"
+    }
+  ]
+}

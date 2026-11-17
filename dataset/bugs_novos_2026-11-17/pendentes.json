@@ -1,0 +1,20 @@
+[
+  {
+    "id": "bn_deye_272",
+    "repo": "kbialek/deye-inverter-mqtt",
+    "pr": 272,
+    "motivo": "o registro diz __on_connect, mas o laço com self.__command_handlers (o diff altera) fica em __resubscribe_command_handlers, chamada por __on_connect. Decidir se a função rotulada é a que faz a chamada."
+  },
+  {
+    "id": "bn_pycyphal_390",
+    "repo": "OpenCyphal/pycyphal",
+    "pr": 390,
+    "motivo": "o registro diz callback, mas self._serial_port.close() (linha 455 do arquivo de origem, no bloco except) fica em _reader_thread_func, fora do callback aninhado. Merge por rebase: a versão com bug seria o pai de 48da0e5. Não entra no manifesto até confirmar a função."
+  },
+  {
+    "id": "bn_deye_283",
+    "repo": "kbialek/deye-inverter-mqtt",
+    "pr": 283,
+    "motivo": "o registro diz get_description, mas o trecho alterado está em initialize; o atributo sem valor é lido em handle_command (linha 73 do arquivo de origem). Não entra no manifesto até confirmar a função."
+  }
+]

@@ -31,13 +31,21 @@ fernandaalice2003@gmail.com}}
 % Problema; lacuna; o que este trabalho faz; contribuições em lista curta.
 
 
-Segundo o índice TIOBE, Python está entre as linguagens de programação mais populares do mundo. Sua utilização abrange diferentes áreas da computação e da tecnologia, além de aplicações em outros campos do conhecimento.
+Segundo o índice TIOBE, Python está entre as linguagens de programação mais populares do mundo. Sua utilização abrange diferentes áreas da computação e da tecnologia, incluindo aplicações em sistemas ciber-físicos (\textit{Cyber-Physical Systems} -- CPS) e na Internet das Coisas (\textit{Internet of Things} -- IoT). Nesses contextos, Python pode ser empregado em componentes de software responsáveis pela integração de dispositivos, processamento de dados, supervisão e comunicação entre sistemas.
 
-Com o avanço da inteligência artificial (IA), a geração de código tem se tornado cada vez mais rápida. Entretanto, esse aumento na capacidade de produção traz desafios para as etapas de revisão, identificação de defeitos e manutenção de software, que nem sempre acompanham o mesmo ritmo.
+Em sistemas ciber-físicos, defeitos de software podem apresentar consequências que ultrapassam o ambiente computacional, uma vez que esses sistemas integram componentes digitais e processos físicos. Dependendo da aplicação e da função comprometida, uma falha pode afetar a disponibilidade, a confiabilidade e até mesmo a segurança da operação. Dessa forma, a identificação e a análise de defeitos tornam-se atividades relevantes para o desenvolvimento e a manutenção desses sistemas.
 
-Embora ferramentas tradicionais de análise estática auxiliem na identificação de defeitos, sua capacidade de detecção depende das técnicas e regras empregadas. Diante dessas limitações, os modelos de linguagem de grande porte (\textit{Large Language Models} -- LLMs) podem complementar essas ferramentas ao considerar informações contextuais e semânticas do código, como nomes de funções, relações entre operações e descrições de comportamento, para identificar possíveis inconsistências lógicas.
+Com o avanço da inteligência artificial (IA), ferramentas de geração de código têm ampliado as possibilidades de automatização do desenvolvimento de software. Entretanto, o aumento na capacidade de produção de código também traz desafios para as etapas de revisão, identificação de defeitos e manutenção, que precisam acompanhar essa evolução.
+
+Embora ferramentas tradicionais de análise estática auxiliem na identificação de defeitos, sua capacidade de detecção depende das técnicas e regras empregadas. Nesse cenário, os modelos de linguagem de grande porte (\textit{Large Language Models} -- LLMs) podem complementar essas ferramentas ao considerar informações contextuais do código, como nomes de funções, relações entre operações e descrições de comportamento, para levantar hipóteses sobre possíveis inconsistências lógicas.
 
 Entretanto, as hipóteses de defeitos geradas por LLMs nem sempre correspondem a falhas reais, podendo resultar em falsos positivos. Uma alternativa para investigar essas hipóteses consiste em combinar modelos de linguagem com técnicas de verificação formal, como o \textit{Bounded Model Checking} (BMC). Nesse processo, a construção de \textit{harnesses} permite estabelecer cenários e propriedades de verificação que podem ser analisados por ferramentas como o ESBMC, fornecendo evidências adicionais sobre os possíveis defeitos identificados.
+
+
+
+Diante desse contexto, este trabalho tem como objetivo investigar a combinação de modelos de linguagem de grande porte (LLMs) com técnicas de verificação formal, por meio do ESBMC-Python, para a identificação e análise de possíveis defeitos em programas Python. A abordagem é avaliada a partir de funções extraídas de projetos relacionados a sistemas ciber-físicos e à Internet das Coisas, buscando analisar a capacidade do pipeline de gerar e verificar hipóteses de defeitos conhecidos. Adicionalmente, propõe-se a aplicação do pipeline em repositórios reais que utilizam Python em seus componentes de software, com o propósito de investigar sua capacidade de identificar novos defeitos e oportunidades de melhoria. Por fim, os resultados são comparados aos de ferramentas consolidadas do ecossistema Python, como MyPy e Pylint, a fim de examinar as capacidades, limitações e possíveis complementaridades das abordagens na identificação de defeitos de software.
+
+
 
 \section{Fundamentação e Trabalhos Relacionados}
 % ESBMC-Python; mypy; pytest; LLM para detectar bugs. Só citar o que foi conferido.
@@ -45,8 +53,10 @@ Entretanto, as hipóteses de defeitos geradas por LLMs nem sempre correspondem a
 \section{Método}
 \subsection{Conjunto de dados}
 % 47 bugs reais de 20 projetos ciberfísicos; como foram escolhidos; versão com bug e corrigida.
+% CONFERIR: 20 ou 21 projetos (docs/projeto/ORIGEM_DOS_47_BUGS.md diz 21).
+% Conjunto novo (fora dos 47): 14 casos válidos, 3 pendentes. Decidir papel no artigo (avaliação separada ou não).
 \subsection{Pipeline}
-% Detector (LLM), grounding, harness, especificação de tipos, ESBMC, replay em CPython.
+% Detector (LLM), grounding, harness[, especificação de tipos, ESBMC, replay em CPython.
 \subsection{Linhas de comparação}
 % mypy (padrão e --check-untyped-defs); testes do PR; como cada um foi medido.
 \subsection{Critério de acerto}
@@ -54,12 +64,26 @@ Entretanto, as hipóteses de defeitos geradas por LLMs nem sempre correspondem a
 
 \section{Resultados}
 % Tabela comparativa; funil 47 -> hipótese certa -> chega ao ESBMC -> confirmado.
+% Bugs novos: 1 confirmado limpo (solis #448); bleak #1809 com ressalva (timeout e KeyError de stub, não o bug original).
+% Modelo para os casos novos (preencher só com o que o pipeline devolveu):
+% \begin{table}[h]
+% \caption{Casos novos: veredito, exceção confirmada e tokens por caso.}
+% \begin{tabular}{llll}
+% \toprule
+% Caso & Veredito & Exceção confirmada & Tokens \\
+% \midrule
+% \bottomrule
+% \end{tabular}
+% \end{table}
 
 \section{Discussão}
 % Por que o funil afunila; limites do ESBMC-Python; o que cada ferramenta pega que as outras não.
 
 \section{Ameaças à Validade}
 % Mesma amostra usada para corrigir erros; gabarito pela linha; um modelo; ESBMC mutável.
+% Casos novos respondem à primeira ameaça, se forem usados como conjunto separado.
+% Timeout de 180 s no pipeline: no caso bleak #1809 o ESBMC passou do limite na rodada e a prova não ficou completa (unwinding na libc). Não contar como confirmado sem revisão.
+% Categorias dos casos novos foram removidas: não validadas por pessoas. Só o tipo de exceção do PR fica.
 
 \section{Conclusão}
 
