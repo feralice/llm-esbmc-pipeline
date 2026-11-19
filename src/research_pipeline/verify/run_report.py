@@ -45,7 +45,13 @@ def _confirmed(result: dict, root: str | Path | None = None) -> str:
     line = (f"- {_where(result, root)}: `{result['hypothesis'].get('suspect_expression', '')}`"
             f" (evidência: {', '.join(checks) if checks else 'só ESBMC e replay' if result['verdict'] in _CONFIRMED else 'só o CPython'})")
     if replay.get("exception_type"):
-        line += f" levanta `{replay['exception_type']}` com as entradas `{replay.get('inputs')}`"
+        line += f" levanta `{replay['exception_type']}`"
+        if replay.get("arguments") is not None:
+            line += f" com argumentos observados `{replay['arguments']}`"
+        else:
+            line += " (argumentos da função não registrados)"
+        if replay.get("inputs") is not None:
+            line += f"; escolhas nondet do replay: `{replay['inputs']}`"
     state = result.get("harness_state")
     if isinstance(state, dict) and "generated_attributes" in state:
         line += f". Atributos gerados: `{state['generated_attributes']}`"

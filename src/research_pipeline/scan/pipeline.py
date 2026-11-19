@@ -382,7 +382,28 @@ def _detect(analyzer, target: Target, prefilter: bool = False) -> DetectionState
         candidates.append(Candidate(file=target.file, function=target.qualname, expression=expression,
                                     note=finding.explanation,
                                     violated_property=str(finding.metadata.get("violated_property", ""))).to_dict())
-    return {"error": "", "candidates": candidates, "held": held}
+    return {"error": "", "candidates": candidates, "held": _review_held(analyzer, target, held)}
+
+
+def _review_held(analyzer, target: Target, held: list[dict]) -> list[dict]:
+    """Ask the analyzer whether each unverifiable finding names a concrete input. Only annotates ``held``;
+    nothing here sends a finding to ESBMC."""
+    review = getattr(analyzer, "review_held", None)
+    if review is None:
+        return held
+    for entry in held:
+        if "reason" in entry or "review" in entry:
+            continue
+        try:
+            entry["review"] = review(target.unit, entry["expression"], entry["explanation"])
+        except UsageLimitReached:
+            raise
+        except Exception as exc:  # noqa: BLE001 - one failed review must not end the scan
+            entry["review"] = {"error": f"{type(exc).__name__}: {exc}"}
+            continue
+        if not (entry["review"].get("concrete") and entry["review"].get("valid_for_contract")):
+            entry["reason"] = "revisão: sem entrada concreta válida pelo contrato"
+    return held
 
 
 def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
@@ -560,7 +581,10 @@ def summary_markdown(report: dict) -> str:
             replay = result.get("replay") or {}
             lines.append(f"- `{os.path.relpath(h['file'], report['config']['root'])}` `{h['function']}`: "
                          f"`{h['suspect_expression']}`; {replay.get('exception_type') or result['reason'][:120]}"
-                         + (f"; entrada: `{replay['inputs']}`" if replay.get("inputs") else "")
+                         + (f"; argumentos observados no início da função: `{replay['arguments']}`"
+                            if replay.get("arguments") is not None else "; argumentos da função não registrados")
+                         + (f"; escolhas nondet do replay: `{replay['inputs']}`"
+                            if replay.get("inputs") is not None else "")
                          + (f"; programa: `{result['program_path']}`" if result.get("program_path") else "")
                          + (f"; teste: `{result['pytest']['path']}`" if (result.get("pytest") or {}).get("path") else "")
                          + (f"; atributos gerados: `{result['harness_state']['generated_attributes']}`"

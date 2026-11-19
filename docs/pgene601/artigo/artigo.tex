@@ -48,22 +48,51 @@ Diante desse contexto, este trabalho tem como objetivo investigar a combinação
 
 
 \section{Fundamentação e Trabalhos Relacionados}
-% ESBMC-Python; mypy; pytest; LLM para detectar bugs. Só citar o que foi conferido.
+\subsection{Sistemas ciberfísicos e Python}
+% Contexto e fontes escolhidas e lidas pela autora.
+\subsection{Modelos de linguagem e hipóteses de defeitos}
+% O papel da LLM e os limites de uma hipótese sem verificação.
+\subsection{Verificação limitada de modelos e ESBMC-Python}
+% Explicar limites, propriedades e harness; conferir referências originais.
+\subsection{Ferramentas de comparação e trabalhos relacionados}
+% Descrever mypy e testes; incluir Pylint apenas se houver comparação realizada.
+% Selecionar e citar somente trabalhos lidos e avaliados pela autora.
 
 \section{Método}
 \subsection{Conjunto de dados}
-% 47 bugs reais de 20 projetos ciberfísicos; como foram escolhidos; versão com bug e corrigida.
-% CONFERIR: 20 ou 21 projetos (docs/projeto/ORIGEM_DOS_47_BUGS.md diz 21).
-% Conjunto novo (fora dos 47): 14 casos válidos, 3 pendentes. Decidir papel no artigo (avaliação separada ou não).
+% RASCUNHO (notas, escreve a autora)
+% - 47 defeitos, 21 projetos (CONFERIR com ORIGEM_DOS_47_BUGS); um PR aceito por defeito; versão com defeito x corrigida.
+% - Seleção: como os projetos e PRs foram escolhidos (a autora descreve).
+% - Conjunto novo (fora dos 47): só se a decisão sobre seu papel for tomada.
 \subsection{Pipeline}
-% Detector (LLM), grounding, harness[, especificação de tipos, ESBMC, replay em CPython.
+% - Detector: claude-sonnet-5-5 via CLI. Verificação: ESBMC 8.6.0.
+% - Etapas: aterramento, harness, [tipos?, replay em CPython?]. Commit congelado da rodada de referência: preencher.
+% - Distinguir detecção, preparação, verificação e reprodução; informar configuração efetivamente usada.
+\subsection{Varredura exploratória de repositórios}
+% - Seleção de projetos e funções; contexto, revisão das hipóteses e critérios de triagem.
+% - Reproduzir no código real e verificar contrato, alcance e duplicatas antes de relatar.
+% - Registrar que o scan não fornece precisão sem gabarito independente.
 \subsection{Linhas de comparação}
-% mypy (padrão e --check-untyped-defs); testes do PR; como cada um foi medido.
+% - mypy 2.1.0: padrão (2/47) e --check-untyped-defs (5/47; 3 com mensagem certa).
+% - Testes dos PRs em Python: 10 diferenciam versão com defeito x corrigida; 36 sem teste Python.
+% - Pylint: citado na introdução, sem medição. Medir ou tirar.
 \subsection{Critério de acerto}
-% Gabarito pela linha do patch; níveis expressão, função, arquivo.
+% - Dois níveis: expressão e função. Desde 14/11, função é o principal; expressão é apoio.
+% - Definir: o que conta como "encontrado" no nível de função.
 
 \section{Resultados}
 % Tabela comparativa; funil 47 -> hipótese certa -> chega ao ESBMC -> confirmado.
+\subsection{Defeitos conhecidos}
+% Identificar a rodada escolhida, sua configuração e o estado completo ou parcial.
+% Apresentar denominadores e resultados por função e por expressão conforme o critério escolhido.
+\subsection{Comparação com outras ferramentas}
+% Informar versões, comandos, denominadores e o que cada comparação realmente mede.
+\subsection{Varredura em repositórios reais}
+% Resumir projetos examinados, casos reproduzidos, issues e seu estado em data de consulta.
+% Separar defeitos, melhorias, duplicatas e hipóteses ainda não conferidas.
+% Exemplos e evidências: registros de scan de 17 e 18/11/2026; conferir antes de usar números.
+\subsection{Limitações encontradas na verificação}
+% Separar recusas, tempo esgotado, falhas de harness e reprodução apenas em CPython.
 % Bugs novos: 1 confirmado limpo (solis #448); bleak #1809 com ressalva (timeout e KeyError de stub, não o bug original).
 % Modelo para os casos novos (preencher só com o que o pipeline devolveu):
 % \begin{table}[h]
@@ -78,6 +107,7 @@ Diante desse contexto, este trabalho tem como objetivo investigar a combinação
 
 \section{Discussão}
 % Por que o funil afunila; limites do ESBMC-Python; o que cada ferramenta pega que as outras não.
+% A autora interpreta os resultados, a complementaridade e os limites das comparações.
 
 \section{Ameaças à Validade}
 % Mesma amostra usada para corrigir erros; gabarito pela linha; um modelo; ESBMC mutável.
@@ -86,9 +116,12 @@ Diante desse contexto, este trabalho tem como objetivo investigar a combinação
 % Categorias dos casos novos foram removidas: não validadas por pessoas. Só o tipo de exceção do PR fica.
 
 \section{Conclusão}
+% A autora retoma objetivo e evidências, responde ao que foi investigado e delimita trabalhos futuros.
 
 \section*{Declaração de uso de IA}
-% Declarar o uso real (código e análise de dados; revisão de texto), conforme as diretrizes.
+% A autora deve declarar o uso real de IA, incluindo apoio em código, experimentos,
+% análise de resultados, organização do esqueleto e redação das issues, quando pertinente.
+% Conferir a declaração final e não afirmar revisão humana que não tenha ocorrido.
 
 \bibliographystyle{IEEEtran}
 % \bibliography{referencias}

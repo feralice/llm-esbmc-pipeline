@@ -68,6 +68,22 @@ def test_context_without_callers_says_so(tmp_path: Path) -> None:
     assert caller_context(_graph(tmp_path, "def f(x):\n    return x\n"), "m:f") == NO_CALLERS
 
 
+def test_context_includes_earlier_validation_in_short_caller(tmp_path: Path) -> None:
+    source = '''def target(value):
+    return 1 / value
+def caller(value):
+    if value is None:
+        raise ValueError("value required")
+    a = 1
+    b = 2
+    c = 3
+    return target(value)
+'''
+    text = caller_context(_graph(tmp_path, source), "m:target")
+    assert 'if value is None:' in text
+    assert 'raise ValueError("value required")' in text
+
+
 def _unit(context: str) -> CodeUnit:
     return CodeUnit(path=Path("m.py"), name="f", qualname="f", source="def f(x):\n    return 1 / x\n",
                     start_line=1, end_line=2, parameters=["x"], type_hints={}, operations=[], loops=[],

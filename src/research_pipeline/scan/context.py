@@ -54,6 +54,9 @@ def _block(graph: CallGraph, site: CallSite, before: int, after: int, level: int
     if caller is not None:
         # Never show the code of a neighbouring function: only the caller's own lines.
         low, high = max(low, caller.start_line), min(high, caller.end_line)
+        # Short callers fit in the prompt: include earlier checks, including early raises.
+        if before == 3 and site.line - caller.start_line <= 30:
+            low = caller.start_line
         where = f"{caller.qualname}, {site.file}"
     else:
         where = f"module level, {site.file}" if site.caller.endswith(MODULE_CALLER) else site.file
@@ -63,6 +66,6 @@ def _block(graph: CallGraph, site: CallSite, before: int, after: int, level: int
     if caller is not None and caller.start_line < low:
         out.append(f"{caller.start_line:>5} | {lines[caller.start_line - 1].rstrip()}")
         if caller.start_line + 1 < low:
-            out.append("      | ...")
+            out.append("      | ... (earlier code omitted; it may contain validation)")
     out.extend(f"{n:>5} | {lines[n - 1].rstrip()}" for n in range(low, high + 1))
     return "\n".join(out)

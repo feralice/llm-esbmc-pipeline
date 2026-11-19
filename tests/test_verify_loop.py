@@ -355,6 +355,7 @@ def test_refinement_stops_after_two_rounds(tmp_path, monkeypatch):
     result = loop.verify_hypothesis(h, llm=llm, source=SOURCE, esbmc_command=["esbmc"], bound=5,
                                     timeout_seconds=30, work_dir=tmp_path, max_repairs=0)
     assert result.verdict == "OTHER_FAILURE" and len(result.attempts) == 3
+    assert result.program_path == str(tmp_path / f"{h.hypothesis_id}_a0.py")
 
 
 def test_a_rejected_last_spec_does_not_hide_that_an_earlier_attempt_reached_esbmc(tmp_path, monkeypatch):

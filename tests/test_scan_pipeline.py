@@ -1,6 +1,7 @@
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -130,7 +131,7 @@ def test_execute_sends_caller_context_and_only_verifiable_findings_to_verify(tmp
     assert report["detection"]["hypotheses"] == 1 and report["detection"]["held"] == 1
     assert report["detection"]["tokens"] == 50 and report["verification"]["by_verdict"]["CONFIRMED"] == 1
     summary = (tmp_path / "out" / "scan_summary.md").read_text(encoding="utf-8")
-    assert "`calc.py` `ratio`: `a / b`; ZeroDivisionError; entrada: `[1, 0]`" in summary
+    assert "`calc.py` `ratio`: `a / b`; ZeroDivisionError; argumentos da função não registrados; escolhas nondet do replay: `[1, 0]`" in summary
     assert json.loads((tmp_path / "out" / "scan_report.json").read_text(encoding="utf-8"))["results"]
 
 
@@ -713,3 +714,62 @@ def test_scan_report_adds_up_the_cost_of_the_priced_calls(tmp_path: Path) -> Non
     report = execute_scan(plan_scan(_repo(tmp_path), tmp_path / "out"), analyzer=_Analyzer(), spec_llm=spec_llm,
                           verify=_fake_verify([]))
     assert report["cost_usd"] == {"detection": None, "spec": 0.75}
+
+
+from research_pipeline.scan import pipeline
+
+
+class _ReviewingAnalyzer:
+    def __init__(self, verdicts):
+        self.verdicts = verdicts
+        self.calls = []
+
+    def review_held(self, unit, expression, explanation):
+        self.calls.append(expression)
+        verdict = self.verdicts[expression]
+        if isinstance(verdict, Exception):
+            raise verdict
+        return verdict
+
+
+def _held_target():
+    return SimpleNamespace(unit=SimpleNamespace(source="def f(x): return 1 / x"))
+
+
+def test_held_without_concrete_input_is_dropped_by_review():
+    analyzer = _ReviewingAnalyzer({"1 / x": {"concrete": False, "input": "", "reason": "guarded"}})
+    held = pipeline._review_held(analyzer, _held_target(), [{"expression": "1 / x", "explanation": "e"}])
+    assert held[0]["reason"] == "revisão: sem entrada concreta válida pelo contrato"
+    assert held[0]["review"]["concrete"] is False
+
+
+def test_held_with_concrete_input_is_kept_without_reason():
+    analyzer = _ReviewingAnalyzer({"1 / x": {"concrete": True, "valid_for_contract": True, "input": "x=0", "reason": "zero"}})
+    held = pipeline._review_held(analyzer, _held_target(), [{"expression": "1 / x", "explanation": "e"}])
+    assert "reason" not in held[0]
+    assert held[0]["review"]["input"] == "x=0"
+
+
+def test_prefiltered_entries_are_not_reviewed_again():
+    analyzer = _ReviewingAnalyzer({})
+    held = pipeline._review_held(analyzer, _held_target(), [{"expression": "a", "explanation": "e", "reason": "r"}])
+    assert analyzer.calls == []
+    assert held[0]["reason"] == "r"
+
+
+def test_concrete_but_invalid_for_contract_is_dropped():
+    analyzer = _ReviewingAnalyzer({"1 / x": {"concrete": True, "valid_for_contract": False, "input": "x=-1", "reason": "neg"}})
+    held = pipeline._review_held(analyzer, _held_target(), [{"expression": "1 / x", "explanation": "e"}])
+    assert held[0]["reason"] == "revisão: sem entrada concreta válida pelo contrato"
+
+
+def test_failed_review_keeps_entry_and_records_error():
+    analyzer = _ReviewingAnalyzer({"1 / x": RuntimeError("cli down")})
+    held = pipeline._review_held(analyzer, _held_target(), [{"expression": "1 / x", "explanation": "e"}])
+    assert "reason" not in held[0]
+    assert "cli down" in held[0]["review"]["error"]
+
+
+def test_analyzer_without_review_leaves_held_unchanged():
+    entry = {"expression": "1 / x", "explanation": "e"}
+    assert pipeline._review_held(object(), _held_target(), [dict(entry)]) == [entry]

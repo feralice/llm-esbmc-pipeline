@@ -31,6 +31,7 @@ class ReplayVerdict:
     raised_at: int | None = None  # innermost line of the program in the traceback
     target_range: tuple[int, int] | None = None  # the target function's lines in the replayed program
     draws: list | None = None  # "function:intrinsic" of each nondet call, in call order
+    arguments: dict | None = None  # primitive arguments observed on entry to the target
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -168,4 +169,5 @@ def concrete_replay(program: Program, function: str, *, max_runs: int = 400,
         raised_at=data.get("raised_at"),
         target_range=tuple(target_range),
         draws=data.get("draws"),
+        arguments=data.get("arguments"),
     )

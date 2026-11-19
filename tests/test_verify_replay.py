@@ -23,6 +23,24 @@ main()
 '''
 
 
+def test_replay_distinguishes_nondet_choices_from_effective_arguments():
+    source = '''def target(value):
+    return 1 / value
+
+def main() -> None:
+    value = None
+    if nondet_bool():
+        value = nondet_int()
+    target(value)
+
+main()
+'''
+    verdict = concrete_replay(_program(source, 2), "target", inputs=[False])
+    assert verdict.status == "reproduced"
+    assert verdict.inputs == [False]
+    assert verdict.arguments == {"value": None}
+
+
 def test_reachable_division_by_zero_is_reproduced_at_the_suspect_line():
     verdict = concrete_replay(_program(DIV, 4), "ratio")
     assert (verdict.status, verdict.exception_type, verdict.line) == ("reproduced", "ZeroDivisionError", 4)

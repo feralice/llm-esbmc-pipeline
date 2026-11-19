@@ -326,7 +326,7 @@ def verify_hypothesis(
         verdict = final_verdict(reading, replay, caught)
         if verdict == OTHER_FAILURE and held is None and strategy == "repair" and refinements < MAX_REFINEMENTS \
                 and _failed_before_target(replay):
-            held = (replay.to_dict(), reading.message, result.harness_state)
+            held = (replay.to_dict(), reading.message, result.harness_state, result.program_path, result.transforms)
         if held is not None and verdict != CONFIRMED:
             if verdict == OTHER_FAILURE and refinements < MAX_REFINEMENTS and _failed_before_target(replay):
                 refinements, limit = refinements + 1, limit + 1
@@ -335,6 +335,7 @@ def verify_hypothesis(
                 continue
             result.replay = held[0]
             result.harness_state = held[2]
+            result.program_path, result.transforms = held[3], held[4]
             return finish(OTHER_FAILURE, held[1])
         if verdict == CONFIRMED:
             origin = stubbed_response_origin(source, grounded, replay.exception_type)
@@ -347,6 +348,7 @@ def verify_hypothesis(
     if held is not None:
         result.replay = held[0]
         result.harness_state = held[2]
+        result.program_path, result.transforms = held[3], held[4]
         return finish(OTHER_FAILURE, held[1])
     if reached and last_problems:
         # An earlier attempt reached ESBMC and was refused; a later spec the checks reject does not undo that.

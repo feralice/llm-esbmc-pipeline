@@ -49,7 +49,16 @@ from .value_oracle import engine_property, value_outcome
 
 AGENT_FAILED = "AGENT_FAILED"
 # What Claude Code prints when its session never reached the model (network, DNS, an outage, a usage limit).
-_SESSION_ERRORS = ("API Error", "You've hit your", "You’ve hit your")
+_SESSION_ERRORS = ("API Error", "You've hit your", "You’ve hit your", "Failed to authenticate")
+
+
+def _has_ellipsis_placeholder(source: str) -> bool:
+    try:
+        nodes = list(ast.walk(ast.parse(source)))
+    except SyntaxError:
+        return False
+    statements = {id(n.value) for n in nodes if isinstance(n, ast.Expr)}
+    return any(isinstance(n, ast.Constant) and n.value is Ellipsis and id(n) not in statements for n in nodes)
 
 
 def session_failed(result: dict) -> bool:
@@ -397,6 +406,8 @@ def run_agent_arm(
         if not harness_path.exists():
             return AGENT_FAILED, "agent wrote no harness.py", attempt
         harness = harness_path.read_text(encoding="utf-8", errors="replace")
+        if _has_ellipsis_placeholder(harness):
+            return UNSUPPORTED, "harness has a `...` placeholder in an expression", attempt
         verdict, reason = evaluate_harness(h, harness, original, case_dir, attempt, esbmc_command=esbmc_command,
                                            bound=bound, timeout_seconds=timeout_seconds, fixed=fixed,
                                            output_dir=output_dir, original_path=Path(source_path or h.file),

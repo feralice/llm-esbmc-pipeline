@@ -81,16 +81,21 @@ class PreparedHarness:
     program: Program
 
 
+def _bare_suspect(expression: str) -> str:
+    return re.split(r"\s+\[", expression, maxsplit=1)[0].strip()
+
+
 def prepare_harness(h: BugHypothesis, harness: str, original: str, postcondition: str = "",
                     returns: str = "") -> PreparedHarness | str:
     try:
         tree, original_tree = ast.parse(harness), ast.parse(original)
     except SyntaxError as exc:
         return f"harness does not parse: {exc.msg}"
-    target = locate(tree, h.function, h.suspect_expression)
+    suspect = _bare_suspect(h.suspect_expression)
+    target = locate(tree, h.function, suspect)
     if target is None:
         return f"target {h.function} missing from the harness"
-    nodes = [node for node in expression_nodes(target, h.suspect_expression)
+    nodes = [node for node in expression_nodes(target, suspect)
              if isinstance(node, (ast.expr, ast.stmt))]
     if not nodes:
         return "suspect expression missing from the harness target"

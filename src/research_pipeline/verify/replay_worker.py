@@ -225,11 +225,24 @@ def _run_once(code, chooser, domains, max_list, target):
     property violation; any other exception follows the usual rules."""
     function, spans, first, last, property_line = target
     real_stdout = sys.stdout
+    original_profile = sys.getprofile()
+    arguments = {}
+
+    def capture(frame, event, arg):
+        if (event == "call" and frame.f_code.co_filename == "<program>"
+                and frame.f_code.co_name == function and (not last or first <= frame.f_code.co_firstlineno <= last)):
+            count = frame.f_code.co_argcount + frame.f_code.co_kwonlyargcount
+            names = frame.f_code.co_varnames[:count]
+            values = frame.f_locals
+            arguments[id(frame)] = {name: values[name] if type(values[name]) in (str, int, float, bool, type(None))
+                                    else "<non-scalar; not captured>" for name in names if name in values}
+
     sys.stdout = io.StringIO()
     signal.setitimer(signal.ITIMER_REAL, RUN_SECONDS)
     try:
         safe_builtins = dict(vars(builtins))
         safe_builtins["__import__"] = _sandbox_import
+        sys.setprofile(capture)
         exec(code, {"__name__": "__main__", "__builtins__": safe_builtins,
                     **_intrinsics(chooser, domains, max_list)})  # noqa: S102 - the replay is the point; host_replay_problem gates it
     except _Discard:
@@ -244,13 +257,20 @@ def _run_once(code, chooser, domains, max_list, target):
                     "draws": chooser.sites}
         # Name and line range together: another class's method may share the name.
         in_target = [f for f in frames if f.name == function and (not last or first <= f.lineno <= last)]
+        tb = exc.__traceback__
+        target_arguments = None
+        while tb:
+            if id(tb.tb_frame) in arguments:
+                target_arguments = arguments[id(tb.tb_frame)]
+            tb = tb.tb_next
         line = in_target[-1].lineno if in_target else (frames[-1].lineno if frames else None)
         reproduced = bool(in_target) and any(start <= line <= end for start, end in spans)
         return {"status": "reproduced" if reproduced else "other_failure",
                 "exception_type": type(exc).__name__, "line": line, "inputs": chooser.values,
                 "message": str(exc)[:300], "raised_at": frames[-1].lineno if frames else None,
-                "draws": chooser.sites}
+                "draws": chooser.sites, "arguments": target_arguments}
     finally:
+        sys.setprofile(original_profile)
         signal.setitimer(signal.ITIMER_REAL, 0)
         sys.stdout = real_stdout
     return None

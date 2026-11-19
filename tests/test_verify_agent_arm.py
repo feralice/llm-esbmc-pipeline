@@ -770,3 +770,32 @@ def test_a_safe_esbmc_verdict_is_not_overridden_by_cpython(tmp_path, monkeypatch
     result = run_agent_arm(_hypothesis(tmp_path), work_dir=tmp_path / "work", run_agent=_agent(PRESERVED),
                            esbmc_command=None, bound=5, timeout_seconds=30)
     assert result["verdict"] != agent_arm.REPRODUCED_CPYTHON, result
+
+
+def test_session_failed_when_oauth_expires():
+    result = {"agent_output": "Failed to authenticate: OAuth session expired and could not be refreshed"}
+    assert agent_arm.session_failed(result)
+
+
+def test_ellipsis_placeholder_in_expression_is_detected():
+    assert agent_arm._has_ellipsis_placeholder("x = ...\n")
+    assert agent_arm._has_ellipsis_placeholder("f(...)\n")
+
+
+def test_ellipsis_as_statement_body_is_not_a_placeholder():
+    assert not agent_arm._has_ellipsis_placeholder("def f():\n    ...\n")
+    assert not agent_arm._has_ellipsis_placeholder("class P(Protocol):\n    def m(self): ...\n")
+
+
+def test_suspect_with_bracketed_note_still_finds_the_expression():
+    from research_pipeline.verify.agent_validation import prepare_harness
+    original = "def f(sigs):\n    for mpx_name, mpx_vals in sigs.items():\n        return mpx_vals\n"
+    harness = "def f(sigs):\n    (mpx_name, mpx_vals), = sigs.items()\n    return mpx_vals\n"
+    h = BugHypothesis("x.py", "f", "(mpx_name, mpx_vals), = sigs.items()  [then mpx_vals.items() fails]")
+    assert not isinstance(prepare_harness(h, harness, original), str)
+
+
+def test_suspect_without_note_unchanged():
+    from research_pipeline.verify.agent_validation import _bare_suspect
+    assert _bare_suspect("total // count") == "total // count"
+    assert _bare_suspect("a[0]  [note]") == "a[0]"

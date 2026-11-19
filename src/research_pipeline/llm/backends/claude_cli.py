@@ -76,6 +76,29 @@ def turn_failure(command: str, result: object) -> RuntimeError:
     return call_failure(f"{command} -p: turno falhou: {result}", str(result))
 
 
+_REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "concrete": {"type": "boolean"},
+        "valid_for_contract": {"type": "boolean"},
+        "input": {"type": "string"},
+        "reason": {"type": "string"},
+    },
+    "required": ["concrete", "valid_for_contract", "input", "reason"],
+    "additionalProperties": False,
+}
+_REVIEW_SYSTEM = (
+    "You review one suspected defect in a Python function. Set concrete=true only when you can name a "
+    "specific argument value for this function that makes the suspect expression raise or return a wrong "
+    "value, using only this function's own code. Set valid_for_contract=true only when that value is one the "
+    "function is meant to receive: the declared types, the documented range, and a value that normal callers "
+    "can produce. Negative lengths for unsigned fields, wrong types, malformed input, and values the code "
+    "rejects on purpose with an explicit raise are not valid for the contract. Answer false for concrete when "
+    "the claim depends on callers, configuration, hardware or the environment, when the code already guards "
+    "the case, or when the claim is about style. Answer only with JSON."
+)
+
+
 class ClaudeCliAnalyzer:
     """LLM analyzer backed by the local `claude -p` CLI (Claude Code).
 
@@ -104,6 +127,10 @@ class ClaudeCliAnalyzer:
         self.v2_detection = v2_detection
         self.v2_variants = v2_variants
         self.telemetry_events: list[dict] = []
+
+    def review_held(self, unit: CodeUnit, expression: str, explanation: str) -> dict:
+        user = f"Function:\n{unit.source}\n\nSuspect expression: {expression}\nClaim: {explanation}"
+        return self._run_cli(_REVIEW_SYSTEM, user, schema=_REVIEW_SCHEMA)["payload"]
 
     def analyze(self, unit: CodeUnit) -> list[Finding]:
         started = time.monotonic()
