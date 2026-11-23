@@ -80,6 +80,24 @@ Regras que definem o método (detalhes em [`docs/desenho/motor_verify.md`](docs/
 | **V2 (principal)** | `--mode hybrid` / `--mode benchmark` | Detecção pela LLM e verificação pelo motor descrito acima |
 | **Scan** | `--mode scan` | Varre um repositório: grafo de chamadas, detecção por função e motor verify |
 
+### Rodar o scan em um repositório
+
+Sem `--yes`, o scan só conta as chamadas à LLM e não gasta nada. Com `--yes`, confirma o gasto.
+`--resume` retoma uma rodada interrompida na mesma pasta de saída.
+
+```bash
+.venv/bin/python -u src/main.py --mode scan \
+  --input ~/alvos/REPO --output-dir artifacts/scan/REPO \
+  --scan-rank pagerank --scan-limit 40 \
+  --scan-repository-context evidence --scan-prefilter --scan-dedupe \
+  --backend claude_cli --synth-backend claude_cli --model sonnet \
+  --esbmc-command /caminho/esbmc --bound 5 --timeout 180 --yes
+```
+
+Opções úteis: `--scan-duplicates` (busca issues e PRs do projeto no GitHub pelo nome da função de cada achado apresentado; precisa do `gh` autenticado), `--scan-skip N` (próximo lote do ranking), `--scan-only FUNÇÃO`, `--scan-context-retry`
+(exige `--scan-prefilter`), `--scan-verify agent`, `--scan-smells` (exploratório) e `--workers N`.
+O resumo lista, para cada achado apresentado, os testes do projeto que citam a função. Antes de abrir issue de um achado, confira duplicatas, o contrato do projeto e se ele não está arquivado.
+
 O código da V1 (fluxos A/B/C, benchmark V1 e ensemble) foi removido. Ficam os resultados em
 `archive/v1_reports/json/v1_benchmark/` e `archive/v1_logs/`, o dataset em `dataset/v1_sintetico/` e a descrição em `docs/historico/v1/`.
 

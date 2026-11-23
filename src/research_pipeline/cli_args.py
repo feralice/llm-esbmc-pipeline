@@ -371,6 +371,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--scan-smells", action="store_true",
                         help="Modo scan: smells de arquitetura pelo grafo e candidatos a Feature Envy em "
                              "scan_smells.json; com --yes, o LLM julga cada candidato (exploratório, sem gabarito).")
+    parser.add_argument("--no-contract-review", dest="contract_review", action="store_false",
+                        help="Modo scan: não pergunta à LLM se cada confirmação é alcançável por um chamador real "
+                             "(uma chamada por confirmação, repetida só para as que ainda não têm revisão salva).")
+    parser.add_argument("--scan-duplicates", action="store_true",
+                        help="Modo scan: busca issues e PRs do projeto no GitHub (gh) pelo nome da função de cada "
+                             "confirmação plausível e de cada achado retido com entrada concreta.")
     parser.add_argument("--yes", action="store_true",
                         help="Modo scan: confirma o gasto com a LLM; sem ele, só monta o grafo e a seleção.")
     return parser

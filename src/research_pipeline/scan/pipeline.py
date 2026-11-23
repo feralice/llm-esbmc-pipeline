@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -42,6 +43,7 @@ from ..verify.outcome import CONFIRMED
 from ..verify.report import summarize
 from ..verify.run_report import render_run_report
 from .callgraph import CallGraph, build_callgraph
+from .project_tests import find_test_mentions, project_test_files
 from .dedupe import deduplicate, duplicates_markdown, function_ast
 from .context_retry import missing_context, retry_context
 from .context import caller_context
@@ -408,6 +410,7 @@ def _review_held(analyzer, target: Target, held: list[dict]) -> list[dict]:
 
 def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
                  verify: Callable[..., list[dict]] | None = None, capabilities: dict | None = None,
+                 remote_lookup: Callable[[str], dict] | None = None, contract_review: bool = True,
                  **verify_kwargs) -> dict:
     """``capabilities`` (the probes' report) only goes into the report; the rule set it gave reaches the
     verifier as the ``rules`` verify setting."""
@@ -439,7 +442,7 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
         print(f"  [{index}/{len(plan.targets)}] {Path(target.file).name}::{target.qualname}")
         save_context("sent_to_detection", target.key)
         pending = done is not None and done.get("context_retry_pending")
-        state = done if pending else _detect(analyzer, target, plan.prefilter)
+        state = done if pending and done is not None else _detect(analyzer, target, plan.prefilter)
         if plan.context_retry and (pending or not state["error"]):
             definitions = retry_context(plan.graph, target, state["held"])
             if definitions:
@@ -466,7 +469,7 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
     candidates = [Candidate.from_dict(c) for t in plan.targets for c in checkpoint["detection"][t.key]["candidates"]]
     hypotheses = list({h.hypothesis_id: h for h in map(BugHypothesis.from_candidate, candidates)}.values())
 
-    duplicates = []
+    duplicates: list = []
     if plan.dedupe:
         bodies = {(t.file, t.qualname): function_ast(_read_module(t.file), t.qualname) for t in plan.targets}
         hypotheses, duplicates = deduplicate(hypotheses, lambda h: bodies.get((h.file, h.function)))
@@ -485,6 +488,16 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
                  if h.hypothesis_id in saved and saved[h.hypothesis_id].get("verdict") != "PIPELINE_ERROR"}
     results = (verify or run_verify)(hypotheses, llm=spec_llm, output_dir=plan.output_dir, completed=completed,
                      on_result=on_result, **verify_kwargs) if hypotheses else []
+    if contract_review:
+        _review_confirmed(analyzer, plan, results)
+        for result in results:
+            saved_result = checkpoint["verify_results"].get(str((result.get("hypothesis") or {}).get("hypothesis_id")))
+            if saved_result is not None and result.get("contract_review"):
+                saved_result["contract_review"] = result["contract_review"]
+        save()
+    _annotate_test_mentions(plan, checkpoint["detection"], results)
+    if remote_lookup is not None:
+        _annotate_duplicates(remote_lookup, plan, checkpoint["detection"], results)
     report = _report(plan, checkpoint["detection"], hypotheses, results, analyzer, spec_llm,
                      agent=getattr(verify, "label", "").startswith("agent"), capabilities=capabilities)
     if plan.dedupe:
@@ -502,6 +515,108 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
     return report
 
 
+def _review_confirmed(analyzer, plan: ScanPlan, results: list[dict]) -> None:
+    """Ask the analyzer whether each isolated confirmation is something a real caller can trigger. Only
+    annotates ``contract_review``; the verdict stays what ESBMC and the replay decided."""
+    review = getattr(analyzer, "review_confirmed", None)
+    if review is None:
+        return
+    units = {(t.file, t.qualname): t.unit for t in plan.targets}
+    for result in results:
+        h = result.get("hypothesis") or {}
+        unit = units.get((str(h.get("file")), str(h.get("function"))))
+        if result.get("verdict") != CONFIRMED or unit is None or "plausible" in (result.get("contract_review") or {}):
+            continue
+        replay = result.get("replay") or {}
+        try:
+            result["contract_review"] = review(unit, h.get("suspect_expression", ""), replay.get("exception_type", ""),
+                                               str(replay.get("message", "")), str(replay.get("arguments")),
+                                               str(replay.get("draws") or replay.get("inputs")))
+        except UsageLimitReached:
+            raise
+        except Exception as exc:  # noqa: BLE001 - one failed review must not end the scan
+            result["contract_review"] = {"error": f"{type(exc).__name__}: {exc}"}
+
+
+def _presented(plan: ScanPlan, detection: dict, results: list[dict]) -> list[tuple[dict, str]]:
+    """What the summary asks a reader to look at: confirmations a reviewer did not reject, and held findings that
+    name a concrete valid input, each with the function it is about."""
+    items = [(result, result["hypothesis"]["function"]) for result in results
+             if result.get("verdict") == CONFIRMED and (result.get("contract_review") or {}).get("plausible") is not False]
+    for target in plan.targets:
+        for entry in detection[target.key]["held"]:
+            review = entry.get("review") or {}
+            if review.get("concrete") and review.get("valid_for_contract"):
+                items.append((entry, target.qualname))
+    return items
+
+
+def _annotate_duplicates(lookup: Callable[[str], dict], plan: ScanPlan, detection: dict, results: list[dict]) -> None:
+    """Search the project's issues and pull requests for what the summary presents. Only annotates
+    ``remote_duplicates``."""
+    cache: dict[str, dict] = {}
+    for item, function in _presented(plan, detection, results):
+        if function not in cache:
+            try:
+                cache[function] = lookup(function)
+            except Exception:  # noqa: BLE001 - a failed search is recorded as not checked, never fatal
+                cache[function] = {"checked": False, "items": []}
+        item["remote_duplicates"] = cache[function]
+
+
+def _annotate_test_mentions(plan: ScanPlan, detection: dict, results: list[dict]) -> None:
+    """Where the project's own tests name each presented function. Only annotates ``test_mentions``."""
+    items = _presented(plan, detection, results)
+    if not items:
+        return
+    files, cache = project_test_files(plan.root), {}
+    for item, function in items:
+        if function not in cache:
+            cache[function] = find_test_mentions(plan.root, function, files)
+        item["test_mentions"] = cache[function]
+
+
+def _tests_text(item: dict) -> str:
+    mentions = item.get("test_mentions")
+    if mentions is None:
+        return ""
+    if not mentions:
+        return "; nenhum teste do projeto cita a função"
+    return "; testes do projeto que citam a função, para conferir se afirmam o comportamento: " + ", ".join(
+        f"`{m['file']}:{m['line']}` `{m['text']}`" for m in mentions)
+
+
+def _duplicate_text(item: dict) -> str:
+    found = item.get("remote_duplicates")
+    if not found:
+        return ""
+    if not found.get("checked"):
+        return "; duplicatas não conferidas (a busca no GitHub falhou)"
+    if not found["items"]:
+        return "; nenhuma issue ou PR com o nome da função na busca"
+    return "; possível duplicata: " + ", ".join(
+        f"{row['kind']} #{row['number']} ({row['state']}) {str(row['title'])[:70]}" for row in found["items"][:4])
+
+
+def _git_state(path: Path, *, at_root: bool = False) -> dict:
+    """HEAD commit and whether the tree has uncommitted changes; empty when ``path`` is not a git checkout. With
+    ``at_root``, a directory that only sits inside another repository's work tree is not that repository."""
+    def git(*args: str) -> str | None:
+        try:
+            done = subprocess.run(["git", "-C", str(path), *args], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return done.stdout.strip() if done.returncode == 0 else None
+
+    if at_root:
+        top = git("rev-parse", "--show-toplevel")
+        if top is None or Path(top).resolve() != Path(path).resolve():
+            return {}
+    commit = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain", "--untracked-files=no")
+    return {} if commit is None else {"commit": commit, "dirty": bool(status)}
+
+
 def _report(plan: ScanPlan, detection: dict, hypotheses: list[BugHypothesis], results: list[dict],
             analyzer, spec_llm=None, agent: bool = False, capabilities: dict | None = None) -> dict:
     levels = agent_levels(results) if agent else consolidate(results)
@@ -511,7 +626,8 @@ def _report(plan: ScanPlan, detection: dict, hypotheses: list[BugHypothesis], re
         "created_at": datetime.now(timezone.utc).isoformat(),
         "config": {"root": str(plan.root), "variants": list(plan.variants),
                    "model": getattr(analyzer, "model", ""), "caller_depth": plan.caller_depth,
-                   "capabilities": capabilities},
+                   "capabilities": capabilities, "repository": _git_state(plan.root, at_root=True),
+                   "pipeline": _git_state(Path(__file__).resolve().parent)},
         "graph": plan.graph.stats(),
         "detection": {"functions": len(rows), "failed": sum(1 for r in rows if r["error"]),
                       "hypotheses": len(hypotheses), "held": sum(len(r["held"]) for r in rows),
@@ -544,6 +660,15 @@ def _levels_text(by_level: dict[str, int]) -> str:
     return "; ".join(f"{_LEVEL_NAMES.get(level, level)}: {count}" for level, count in by_level.items()) or "nenhum"
 
 
+def _contract_tag(result: dict) -> str:
+    review = result.get("contract_review")
+    if not review or "plausible" not in review:
+        return ""
+    if review["plausible"]:
+        return "**plausível** "
+    return f"**provável falso positivo ({review.get('cause', '')}: {str(review.get('reason', ''))[:200]})** "
+
+
 def summary_markdown(report: dict) -> str:
     graph, detection = report["graph"], report["detection"]
     verdicts = {k: v for k, v in report["verification"]["by_verdict"].items() if v}
@@ -565,6 +690,15 @@ def summary_markdown(report: dict) -> str:
             lines.append(f"- `{row['file']}::{row['function']}` `{entry['expression']}`: "
                          "hipótese original refeita com definições; preservada como histórico."
                          + (f" Falha na refação: {entry['retry_error']}" if entry.get("retry_error") else ""))
+    concrete = [(row, entry) for row in detection.get("functions_detail", []) for entry in row.get("held", [])
+                if (entry.get("review") or {}).get("concrete") and entry["review"].get("valid_for_contract")]
+    if concrete:
+        lines += ["", "## Retidas pela LLM com entrada concreta (reproduza no código real; o ESBMC não decidiu)", ""]
+        for row, entry in concrete:
+            review = entry["review"]
+            lines.append(f"- `{row['file']}::{row['function']}` `{entry['expression']}`: "
+                         f"entrada `{review.get('input', '')}`; {str(review.get('reason', ''))[:300]}"
+                         + _tests_text(entry) + _duplicate_text(entry))
     for title, verdict in (("Confirmados isolados: ESBMC e replay (o alcance no projeto ainda não foi verificado)", CONFIRMED),
                            ("Reproduzidos só no CPython (o ESBMC não decidiu)", REPRODUCED_CPYTHON)):
         lines += ["", f"## {title}", ""]
@@ -576,10 +710,12 @@ def summary_markdown(report: dict) -> str:
             lines.append("O replay executa o programa gerado. Ele não demonstra, sozinho, que o estado usado "
                          "seja um estado alcançável no projeto.")
             lines.append("")
+        if verdict == CONFIRMED:
+            found.sort(key=lambda r: (r.get("contract_review") or {}).get("plausible") is False)
         for result in found:
             h = result["hypothesis"]
             replay = result.get("replay") or {}
-            lines.append(f"- `{os.path.relpath(h['file'], report['config']['root'])}` `{h['function']}`: "
+            lines.append(f"- {_contract_tag(result)}`{os.path.relpath(h['file'], report['config']['root'])}` `{h['function']}`: "
                          f"`{h['suspect_expression']}`; {replay.get('exception_type') or result['reason'][:120]}"
                          + (f"; argumentos observados no início da função: `{replay['arguments']}`"
                             if replay.get("arguments") is not None else "; argumentos da função não registrados")
@@ -591,6 +727,7 @@ def summary_markdown(report: dict) -> str:
                             if isinstance(result.get("harness_state"), dict)
                             and "generated_attributes" in result["harness_state"]
                             else "; estado do harness não registrado"))
+            lines[-1] += _tests_text(result) + _duplicate_text(result)
             assignments = (result.get("harness_state") or {}).get("dict_assignments") or []
             if assignments:
                 lines.append("  Atribuições no código analisado, para conferir; não comprovam que foram executadas:")

@@ -94,6 +94,12 @@ def test_skipped_directories_and_tests_unless_asked(tmp_path: Path) -> None:
         "a.py", "conftest.py", "test_a.py", "test_b.py"]
 
 
+def test_test_helper_directories_are_skipped_like_tests(tmp_path: Path) -> None:
+    root = _repo(tmp_path, {"app.py": "", "test_tools/stubber.py": "", "integ_tests/helper.py": "",
+                            "testimony/real.py": ""})
+    assert sorted(p.name for p in python_files(root)) == ["app.py", "real.py"]
+
+
 def test_redefined_function_is_ambiguous_and_not_verifiable(tmp_path: Path) -> None:
     root = _repo(tmp_path, {"m.py": "def f():\n    return 1\ndef f():\n    return 2\n"
                                     "if True:\n    def g():\n        return 3\n"})

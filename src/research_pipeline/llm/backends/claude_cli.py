@@ -99,6 +99,37 @@ _REVIEW_SYSTEM = (
 )
 
 
+_CONFIRMED_REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "plausible": {"type": "boolean"},
+        "cause": {"type": "string", "enum": ["reachable", "invalid_input", "library_contract", "stub_value", "other"]},
+        "reason": {"type": "string"},
+    },
+    "required": ["plausible", "cause", "reason"],
+    "additionalProperties": False,
+}
+_CONFIRMED_REVIEW_SYSTEM = (
+    "A verifier reproduced an exception in one Python function. It ran the function in isolation: it chose the "
+    "argument values, and every call to code outside the function returned an unconstrained stand-in value. Decide "
+    "whether a real program can reach the failing line with a failing value.\n"
+    "Answer plausible=true, cause reachable, when the failing value has the declared type but is an edge case that "
+    "real data or configuration can produce: an empty or short string or bytes, zero, a negative number, an empty "
+    "list, a zero-width range (minimum equal to maximum), or None or a missing field in data that comes from a "
+    "device, a file, a network peer, a user or a configuration, or that an earlier step may not have set yet. "
+    "Hardware, files and networks deliver truncated, empty and malformed data, so unless the function or the callers "
+    "shown validate it, such a value counts. Maintainers fix crashes of this kind.\n"
+    "Answer plausible=false only for one of these causes. invalid_input: the failing value has the wrong type for "
+    "the declared annotation or documented contract, or the function, its documentation or the callers shown "
+    "explicitly exclude it (a validation, an assert, a documented precondition, a framework that always passes a "
+    "string). library_contract: the failure needs a call into an external library or service to return something its "
+    "documented behavior rules out, such as a key of an API response that the service always sets. stub_value: the "
+    "failing value exists only because a stand-in was unconstrained, and the real behavior of the code it stands for "
+    "rules it out. other: any other reason the claim does not hold. When the evidence for plausible=false is only "
+    "that the value looks unusual, answer plausible=true. Use only the code shown. Answer only with JSON."
+)
+
+
 class ClaudeCliAnalyzer:
     """LLM analyzer backed by the local `claude -p` CLI (Claude Code).
 
@@ -131,6 +162,14 @@ class ClaudeCliAnalyzer:
     def review_held(self, unit: CodeUnit, expression: str, explanation: str) -> dict:
         user = f"Function:\n{unit.source}\n\nSuspect expression: {expression}\nClaim: {explanation}"
         return self._run_cli(_REVIEW_SYSTEM, user, schema=_REVIEW_SCHEMA)["payload"]
+
+    def review_confirmed(self, unit: CodeUnit, expression: str, exception: str, message: str,
+                         arguments: str, draws: str) -> dict:
+        user = (f"Function:\n{unit.source}\n\nCallers:\n{unit.caller_context or '(none shown)'}\n\n"
+                f"Suspect expression: {expression}\nException: {exception}: {message}\n"
+                f"Arguments the verifier chose: {arguments}\n"
+                f"Values drawn for the function's inputs and for calls it could not see: {draws}")
+        return self._run_cli(_CONFIRMED_REVIEW_SYSTEM, user, schema=_CONFIRMED_REVIEW_SCHEMA)["payload"]
 
     def analyze(self, unit: CodeUnit) -> list[Finding]:
         started = time.monotonic()

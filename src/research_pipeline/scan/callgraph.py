@@ -145,7 +145,8 @@ def python_files(root: Path, *, include_tests: bool = False) -> list[Path]:
 
 def _is_test_path(parts: tuple[str, ...]) -> bool:
     name = parts[-1]
-    return (any(part in TEST_DIRS for part in parts[:-1]) or name.startswith("test_")
+    return (any(part in TEST_DIRS or part.startswith("test_") or part.endswith("_tests") for part in parts[:-1])
+            or name.startswith("test_")
             or name.endswith("_test.py") or name == "conftest.py")
 
 

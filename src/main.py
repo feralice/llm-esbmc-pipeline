@@ -58,6 +58,7 @@ from research_pipeline.llm.rate_limit import USAGE_LIMIT_EXIT, UsageLimitReached
 from research_pipeline.llm.schema import v2_findings_schema
 from research_pipeline.preprocess import preprocess_file
 from research_pipeline.scan.pipeline import DEFAULT_VARIANTS as DEFAULT_SCAN_VARIANTS
+from research_pipeline.scan.remote_duplicates import find_remote_duplicates, github_repository
 from research_pipeline.scan.pipeline import execute_scan, judge_smells, plan_scan
 from research_pipeline.verify.candidate import Candidate
 from research_pipeline.verify.capabilities import resolve_rules
@@ -642,7 +643,16 @@ def mode_scan(args: argparse.Namespace) -> int:
     try:
         if args.scan_smells:
             judge_smells(plan, spec_llm)
-        report = execute_scan(plan, analyzer=analyzer, spec_llm=spec_llm, resume=args.resume, **verifier,
+        remote_lookup = None
+        if args.scan_duplicates:
+            repository = github_repository(plan.root)
+            if repository is None:
+                print("--scan-duplicates: o origin do repositório não é do GitHub; duplicatas não serão buscadas.")
+            else:
+                remote_lookup = lambda function: find_remote_duplicates(repository, function)  # noqa: E731
+        report = execute_scan(plan, analyzer=analyzer, spec_llm=spec_llm, resume=args.resume, remote_lookup=remote_lookup,
+                              contract_review=args.contract_review,
+                              **verifier,
                               esbmc_command=args.esbmc_command, bound=args.bound, timeout_seconds=args.timeout,
                               strategy=args.spec_strategy, spec_context=args.spec_context, graph=plan.graph,
                               healer=build_healer(args.heal, llm=spec_llm, esbmc_command=args.esbmc_command,

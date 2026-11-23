@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -612,6 +613,26 @@ def test_summary_lists_cpython_only_reproductions_apart_from_esbmc_confirmations
     assert "`f`" in esbmc and "`g`" not in esbmc and "`g`: `x[0]`; IndexError" in cpython
 
 
+def test_summary_lists_held_hypotheses_that_name_a_concrete_valid_input() -> None:
+    from research_pipeline.scan.pipeline import summary_markdown
+
+    def held(expression, **review):
+        return {"expression": expression, "explanation": "x", "review": review}
+    rows = [{"file": "a.py", "function": "f", "held": [
+        held("keep()", concrete=True, valid_for_contract=True, input="value='{a=b, c}'", reason="drops c"),
+        held("skip_invalid()", concrete=True, valid_for_contract=False, input="None", reason="bad type"),
+        held("skip_vague()", concrete=False, valid_for_contract=True, input="", reason="depends on caller"),
+        {"expression": "skip_unreviewed()", "explanation": "x"}]}]
+    report = {"config": {"root": "/r"},
+              "graph": {"functions": 1, "modules": 1, "resolved_calls": 0, "call_sites": 0},
+              "detection": {"functions": 1, "failed": 0, "hypotheses": 0, "held": 4, "functions_detail": rows},
+              "verification": {"by_verdict": {}}, "levels": {"summary": {"by_level": {}}}, "results": []}
+    text = summary_markdown(report)
+    section = text.split("## Retidas pela LLM com entrada concreta")[1].split("## Confirmados")[0]
+    assert "`a.py::f` `keep()`: entrada `value='{a=b, c}'`; drops c" in section
+    assert "skip_" not in section
+
+
 def test_summary_identifies_harness_state_and_unknown_for_old_results() -> None:
     from research_pipeline.scan.pipeline import summary_markdown
 
@@ -773,3 +794,218 @@ def test_failed_review_keeps_entry_and_records_error():
 def test_analyzer_without_review_leaves_held_unchanged():
     entry = {"expression": "1 / x", "explanation": "e"}
     assert pipeline._review_held(object(), _held_target(), [dict(entry)]) == [entry]
+
+
+def test_scan_report_records_the_commit_of_the_scanned_repository(tmp_path: Path, monkeypatch) -> None:
+    repo = _repo(tmp_path)
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "x"], check=True)
+    head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    monkeypatch.setattr(main, "build_analyzer", lambda **kw: _Analyzer())
+    monkeypatch.setattr(main, "LLMClient", lambda **kw: type("C", (), {"model": kw["model"]})())
+    monkeypatch.setattr("research_pipeline.scan.pipeline.run_verify", _fake_verify([]))
+    out = tmp_path / "out"
+    assert _run_main(monkeypatch, ["--mode", "scan", "--input", str(repo), "--output-dir", str(out),
+                                   "--backend", "openai", "--model", "gpt-5.5", "--yes",
+                                   "--esbmc-command", "esbmc", "--no-capability-probes"]) == 0
+    config = json.loads((out / "scan_report.json").read_text(encoding="utf-8"))["config"]
+    assert config["repository"] == {"commit": head, "dirty": False}
+    assert config["pipeline"] == {} or len(config["pipeline"]["commit"]) == 40
+
+
+class _ConfirmedReviewer(_Analyzer):
+    def __init__(self, answer):
+        super().__init__()
+        self.answer, self.asked = answer, []
+
+    def review_confirmed(self, unit, expression, exception, message, arguments, draws):
+        self.asked.append((unit.qualname, expression, exception))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+def _scan_with(tmp_path: Path, monkeypatch, analyzer) -> dict:
+    monkeypatch.setattr(main, "build_analyzer", lambda **kw: analyzer)
+    monkeypatch.setattr(main, "LLMClient", lambda **kw: type("C", (), {"model": kw["model"]})())
+    monkeypatch.setattr("research_pipeline.scan.pipeline.run_verify", _fake_verify([]))
+    out = tmp_path / "out"
+    assert _run_main(monkeypatch, ["--mode", "scan", "--input", str(_repo(tmp_path)), "--output-dir", str(out),
+                                   "--backend", "openai", "--model", "gpt-5.5", "--yes",
+                                   "--esbmc-command", "esbmc", "--no-capability-probes"]) == 0
+    return json.loads((out / "scan_report.json").read_text(encoding="utf-8")), (out / "scan_summary.md").read_text(encoding="utf-8")
+
+
+def test_confirmed_results_get_a_contract_review_that_the_summary_shows(tmp_path: Path, monkeypatch) -> None:
+    analyzer = _ConfirmedReviewer({"plausible": False, "cause": "library_contract", "reason": "the service always sets it"})
+    report, summary = _scan_with(tmp_path, monkeypatch, analyzer)
+    confirmed = [r for r in report["results"] if r["verdict"] == "CONFIRMED"]
+    assert confirmed and all(r["contract_review"]["cause"] == "library_contract" for r in confirmed)
+    assert analyzer.asked and all(asked[2] == "ZeroDivisionError" for asked in analyzer.asked)
+    assert "provável falso positivo (library_contract: the service always sets it)" in summary
+    assert all(r["verdict"] == "CONFIRMED" for r in confirmed)
+
+
+def test_a_failed_contract_review_is_recorded_and_the_scan_goes_on(tmp_path: Path, monkeypatch) -> None:
+    report, summary = _scan_with(tmp_path, monkeypatch, _ConfirmedReviewer(RuntimeError("boom")))
+    confirmed = [r for r in report["results"] if r["verdict"] == "CONFIRMED"]
+    assert confirmed and all("RuntimeError: boom" in r["contract_review"]["error"] for r in confirmed)
+    assert "provável falso positivo" not in summary and "plausível" not in summary
+
+
+def test_summary_lists_plausible_confirmations_before_probable_false_positives() -> None:
+    from research_pipeline.scan.pipeline import summary_markdown
+
+    def result(function, review):
+        return {"verdict": "CONFIRMED", "reason": "", "contract_review": review,
+                "replay": {"exception_type": "KeyError"},
+                "hypothesis": {"file": "/r/a.py", "function": function, "suspect_expression": "d[k]"}}
+    report = {"config": {"root": "/r"},
+              "graph": {"functions": 1, "modules": 1, "resolved_calls": 0, "call_sites": 0},
+              "detection": {"functions": 1, "failed": 0, "hypotheses": 3, "held": 0},
+              "verification": {"by_verdict": {"CONFIRMED": 3}}, "levels": {"summary": {"by_level": {}}},
+              "results": [result("bad", {"plausible": False, "cause": "invalid_input", "reason": "None"}),
+                          result("unreviewed", None),
+                          result("good", {"plausible": True, "cause": "reachable", "reason": "x"})]}
+    text = summary_markdown(report)
+    assert text.index("`good`") < text.index("`bad`") and "**plausível** `a.py`" in text
+    assert "**provável falso positivo (invalid_input: None)** `a.py` `bad`" in text
+
+
+class _FullReviewer(_ConfirmedReviewer):
+    def review_held(self, unit, expression, explanation):
+        return {"concrete": True, "valid_for_contract": True, "input": "b=0", "reason": "zero"}
+
+
+def _scan_with_duplicates(tmp_path: Path, monkeypatch, analyzer):
+    looked_up: list[str] = []
+
+    def lookup(repository: str, function: str) -> dict:
+        looked_up.append(function)
+        return {"checked": True, "items": [{"kind": "pr", "number": 9, "state": "open", "title": "same", "url": "u"}]}
+    monkeypatch.setattr(main, "github_repository", lambda root: "o/r")
+    monkeypatch.setattr(main, "find_remote_duplicates", lookup)
+    monkeypatch.setattr(main, "build_analyzer", lambda **kw: analyzer)
+    monkeypatch.setattr(main, "LLMClient", lambda **kw: type("C", (), {"model": kw["model"]})())
+    monkeypatch.setattr("research_pipeline.scan.pipeline.run_verify", _fake_verify([]))
+    out = tmp_path / "out"
+    assert _run_main(monkeypatch, ["--mode", "scan", "--input", str(_repo(tmp_path)), "--output-dir", str(out),
+                                   "--backend", "openai", "--model", "gpt-5.5", "--yes", "--esbmc-command", "esbmc",
+                                   "--no-capability-probes", "--scan-duplicates"]) == 0
+    return json.loads((out / "scan_report.json").read_text(encoding="utf-8")), \
+        (out / "scan_summary.md").read_text(encoding="utf-8"), looked_up
+
+
+def test_scan_duplicates_flag_searches_plausible_confirmations_and_concrete_held_findings(tmp_path: Path, monkeypatch) -> None:
+    analyzer = _FullReviewer({"plausible": True, "cause": "reachable", "reason": "ok"})
+    report, summary, looked_up = _scan_with_duplicates(tmp_path, monkeypatch, analyzer)
+    assert looked_up == ["ratio"]
+    confirmed = [r for r in report["results"] if r["verdict"] == "CONFIRMED"]
+    assert confirmed and all(r["remote_duplicates"]["items"][0]["number"] == 9 for r in confirmed)
+    assert summary.count("possível duplicata: pr #9 (open) same") >= 2
+
+
+def test_scan_duplicates_flag_skips_confirmations_the_review_rejected(tmp_path: Path, monkeypatch) -> None:
+    class _Rejecting(_FullReviewer):
+        def review_held(self, unit, expression, explanation):
+            return {"concrete": False, "valid_for_contract": False, "input": "", "reason": "x"}
+    analyzer = _Rejecting({"plausible": False, "cause": "invalid_input", "reason": "x"})
+    report, _, looked_up = _scan_with_duplicates(tmp_path, monkeypatch, analyzer)
+    assert looked_up == [] and all("remote_duplicates" not in r for r in report["results"])
+
+
+def test_scan_annotates_presented_findings_with_the_tests_that_name_the_function(tmp_path: Path, monkeypatch) -> None:
+    repo = _repo(tmp_path)
+    (repo / "tests").mkdir(exist_ok=True)
+    (repo / "tests" / "test_ratio.py").write_text("def test_ratio():\n    assert ratio(4, 2) == 2\n", encoding="utf-8")
+    analyzer = _FullReviewer({"plausible": True, "cause": "reachable", "reason": "ok"})
+    monkeypatch.setattr(main, "build_analyzer", lambda **kw: analyzer)
+    monkeypatch.setattr(main, "LLMClient", lambda **kw: type("C", (), {"model": kw["model"]})())
+    monkeypatch.setattr("research_pipeline.scan.pipeline.run_verify", _fake_verify([]))
+    out = tmp_path / "out"
+    assert _run_main(monkeypatch, ["--mode", "scan", "--input", str(repo), "--output-dir", str(out), "--backend", "openai",
+                                   "--model", "gpt-5.5", "--yes", "--esbmc-command", "esbmc", "--no-capability-probes",
+                                   "--scan-include-tests"]) == 0
+    summary = (out / "scan_summary.md").read_text(encoding="utf-8")
+    assert "`tests/test_ratio.py:2` `assert ratio(4, 2) == 2`" in summary
+
+
+def _git_repo(path: Path) -> None:
+    git = ["git", "-C", str(path), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "x"], check=True)
+
+
+def test_git_state_at_root_ignores_a_directory_that_only_sits_inside_another_repository(tmp_path: Path) -> None:
+    from research_pipeline.scan.pipeline import _git_state
+    (tmp_path / "vendored").mkdir()
+    (tmp_path / "vendored" / "m.py").write_text("x = 1\n", encoding="utf-8")
+    _git_repo(tmp_path)
+    assert _git_state(tmp_path, at_root=True)["dirty"] is False
+    assert _git_state(tmp_path / "vendored", at_root=True) == {}
+    assert "commit" in _git_state(tmp_path / "vendored")
+
+
+def _scan_twice_args(tmp_path: Path, *extra: str) -> list[str]:
+    return ["--mode", "scan", "--input", str(_repo(tmp_path)), "--output-dir", str(tmp_path / "out"), "--backend",
+            "openai", "--model", "gpt-5.5", "--yes", "--esbmc-command", "esbmc", "--no-capability-probes", *extra]
+
+
+def _prepare_scan(monkeypatch, analyzer) -> None:
+    monkeypatch.setattr(main, "build_analyzer", lambda **kw: analyzer)
+    monkeypatch.setattr(main, "LLMClient", lambda **kw: type("C", (), {"model": kw["model"]})())
+    monkeypatch.setattr("research_pipeline.scan.pipeline.run_verify", _fake_verify([]))
+
+
+def test_a_resumed_scan_does_not_ask_for_the_contract_reviews_it_already_has(tmp_path: Path, monkeypatch) -> None:
+    answer = {"plausible": True, "cause": "reachable", "reason": "ok"}
+    first = _ConfirmedReviewer(answer)
+    _prepare_scan(monkeypatch, first)
+    assert _run_main(monkeypatch, _scan_twice_args(tmp_path)) == 0
+    assert first.asked
+    second = _ConfirmedReviewer(answer)
+    _prepare_scan(monkeypatch, second)
+    assert _run_main(monkeypatch, _scan_twice_args(tmp_path, "--resume")) == 0
+    assert second.asked == []
+    report = json.loads((tmp_path / "out" / "scan_report.json").read_text(encoding="utf-8"))
+    assert all(r["contract_review"]["plausible"] for r in report["results"] if r["verdict"] == "CONFIRMED")
+
+
+def test_a_failed_contract_review_is_asked_again_on_resume(tmp_path: Path, monkeypatch) -> None:
+    _prepare_scan(monkeypatch, _ConfirmedReviewer(RuntimeError("boom")))
+    assert _run_main(monkeypatch, _scan_twice_args(tmp_path)) == 0
+    retry = _ConfirmedReviewer({"plausible": True, "cause": "reachable", "reason": "ok"})
+    _prepare_scan(monkeypatch, retry)
+    assert _run_main(monkeypatch, _scan_twice_args(tmp_path, "--resume")) == 0
+    assert retry.asked
+
+
+def test_no_contract_review_flag_skips_the_review_calls(tmp_path: Path, monkeypatch) -> None:
+    analyzer = _ConfirmedReviewer({"plausible": False, "cause": "invalid_input", "reason": "x"})
+    _prepare_scan(monkeypatch, analyzer)
+    assert _run_main(monkeypatch, _scan_twice_args(tmp_path, "--no-contract-review")) == 0
+    report = json.loads((tmp_path / "out" / "scan_report.json").read_text(encoding="utf-8"))
+    assert analyzer.asked == [] and all("contract_review" not in r for r in report["results"])
+
+
+def test_a_lookup_that_raises_is_recorded_as_not_checked_and_the_report_is_still_written(tmp_path: Path, monkeypatch) -> None:
+    def broken(repository: str, function: str) -> dict:
+        raise TypeError("unexpected gh output")
+    monkeypatch.setattr(main, "github_repository", lambda root: "o/r")
+    monkeypatch.setattr(main, "find_remote_duplicates", broken)
+    _prepare_scan(monkeypatch, _FullReviewer({"plausible": True, "cause": "reachable", "reason": "ok"}))
+    assert _run_main(monkeypatch, _scan_twice_args(tmp_path, "--scan-duplicates")) == 0
+    report = json.loads((tmp_path / "out" / "scan_report.json").read_text(encoding="utf-8"))
+    confirmed = [r for r in report["results"] if r["verdict"] == "CONFIRMED"]
+    assert confirmed and all(r["remote_duplicates"] == {"checked": False, "items": []} for r in confirmed)
+
+
+def test_scan_duplicates_outside_github_says_so_and_searches_nothing(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setattr(main, "github_repository", lambda root: None)
+    monkeypatch.setattr(main, "find_remote_duplicates", lambda *a: pytest.fail("searched without a GitHub origin"))
+    _prepare_scan(monkeypatch, _FullReviewer({"plausible": True, "cause": "reachable", "reason": "ok"}))
+    assert _run_main(monkeypatch, _scan_twice_args(tmp_path, "--scan-duplicates")) == 0
+    assert "duplicatas não serão buscadas" in capsys.readouterr().out
