@@ -210,6 +210,11 @@ def _exception_contexts(prompt: str) -> str:
     return _swap("A21", prompt, "## OUTPUT: valid JSON", rules + "\n## OUTPUT: valid JSON")
 
 
+def _no_finding_allowed(prompt: str) -> str:
+    rules = (_DIR / "A23_sem_achado.txt").read_text(encoding="utf-8")
+    return _swap("A23", prompt, "## OUTPUT: valid JSON", rules + "\n## OUTPUT: valid JSON")
+
+
 VARIANTS: dict[str, Callable[[str], str]] = {"A1": _report_without_context, "A2": _input_checklist, "A3": _ranked,
                                              "A6": _any_wrong_behaviour, "A7": _reason_first,
                                              "A8": _worked_examples, "A9": _cause_and_crash,
@@ -218,7 +223,7 @@ VARIANTS: dict[str, Callable[[str], str]] = {"A1": _report_without_context, "A2"
                                              "A15": _wrong_result, "A16": _consistency,
                                              "A17": _real_names, "A18": _valid_input, "A19": _callees,
                                              "A20": _caller_slices, "A21": _exception_contexts,
-                                             "A22": _decorators}
+                                             "A22": _decorators, "A23": _no_finding_allowed}
 
 
 def apply_variants(prompt: str, names: tuple[str, ...]) -> str:

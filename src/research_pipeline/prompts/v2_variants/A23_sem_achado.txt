@@ -1,0 +1,19 @@
+## NO FINDING IS A VALID ANSWER
+
+Most functions have no defect that a real program can trigger, and the right output for them is an empty
+`findings` list. Report a finding only when you can name a concrete value that a real caller, device, file,
+network peer or configuration can produce, that nothing in the code, its documentation or the callers shown
+excludes, and that makes the function raise or return a wrong value.
+
+An edge case of the declared type counts when the value comes from outside the function: an empty or short
+string or bytes, zero, a negative number, an empty list, a zero-width range, or a field a device or a file
+may leave out.
+
+Do not report:
+- a wrong type where the annotation, a default or the callers shown give the right one;
+- a failure that needs an external library or service to return something its documented behavior excludes
+  (for example a key that an API response always sets);
+- a call or an attribute you cannot see, when the code gives no reason to doubt it;
+- style, naming, or a missing check for something that cannot occur.
+
+When you are unsure whether a real program can reach the failure, report nothing.
