@@ -514,10 +514,33 @@ def _is_text(node: ast.expr | None) -> bool:
     return isinstance(node, ast.Constant) and isinstance(node.value, str)
 
 
-def drop_text_annotations(module: str) -> tuple[str, list[str]]:
+def type_checking_names(tree: ast.Module) -> frozenset[str]:
+    """Names the module imports only under ``if TYPE_CHECKING:``: the slice drops that block's meaning, so an
+    annotation naming one of them (``url: URL`` beside ``from __future__ import annotations``) is undefined there."""
+    guarded: set[str] = set()
+    elsewhere: set[str] = set()
+    for node in tree.body:
+        is_guard = (isinstance(node, ast.If) and (
+            (isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING")
+            or (isinstance(node.test, ast.Attribute) and node.test.attr == "TYPE_CHECKING")))
+        target = guarded if is_guard else elsewhere
+        for child in ast.walk(node):
+            if isinstance(child, (ast.Import, ast.ImportFrom)):
+                target.update((a.asname or a.name).split(".")[0] for a in child.names)
+            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not is_guard:
+                elsewhere.add(child.name)
+    return frozenset(guarded - elsewhere)
+
+
+def drop_text_annotations(module: str, hidden: frozenset[str] = frozenset()) -> tuple[str, list[str]]:
     """Text annotations (``data: "DataFrame"``, ``-> "Report"``) name things the slice may not hold, often
     imported only under ``TYPE_CHECKING``; CPython ignores them, so dropping them changes no behaviour and
-    lets render annotate from the spec. Single-line ones only, so every line keeps its number."""
+    lets render annotate from the spec. The same holds for an annotation naming a ``hidden`` (TYPE_CHECKING-only)
+    name. Single-line ones only, so every line keeps its number."""
+    def droppable(note: ast.expr | None) -> bool:
+        return _is_text(note) or (note is not None and any(
+            isinstance(n, ast.Name) and n.id in hidden for n in ast.walk(note)))
+
     tree = ast.parse(module)
     lines = [line.encode("utf-8") for line in module.splitlines()]
     cuts: list[tuple[int, int, int]] = []  # (row, start, end) in UTF-8 bytes
@@ -527,10 +550,10 @@ def drop_text_annotations(module: str) -> tuple[str, list[str]]:
         for arg in [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs,
                     *filter(None, (node.args.vararg, node.args.kwarg))]:
             note = arg.annotation
-            if _is_text(note) and note.lineno == note.end_lineno == arg.lineno:
+            if droppable(note) and note.lineno == note.end_lineno == arg.lineno:
                 cuts.append((arg.lineno - 1, arg.col_offset + len(arg.arg.encode("utf-8")), note.end_col_offset))
         note = node.returns
-        if _is_text(note) and note.lineno == note.end_lineno:
+        if droppable(note) and note.lineno == note.end_lineno:
             row = lines[note.lineno - 1]
             arrow = row.rfind(b"->", 0, note.col_offset)
             if arrow >= 0:
@@ -626,7 +649,7 @@ def stub_imports(module: str, refused: frozenset[str] = frozenset()) -> tuple[st
     module, flattened = _flatten_chains(module, external)
     if flattened:
         transforms.append("external_chains_flattened:" + ",".join(sorted(flattened)))
-    plan = _plan(ast.parse(module), external | flattened | set(members), set())
+    plan = _plan(ast.parse(module), external | flattened | set(members) | {r for r in results if "." not in r}, set())
     for name, origin in members.items():
         if origin in MEMBER_MODELS and (name in plan.calls or name in plan.classes):
             plan.calls.pop(name, None)

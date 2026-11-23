@@ -1,3 +1,4 @@
+import ast
 import pytest
 
 from research_pipeline.verify.candidate import Candidate
@@ -252,6 +253,36 @@ def test_dropping_text_annotations_keeps_every_line():
     assert out == 'def f(a,\n      b: int):\n    return a\n'
     assert transforms == ["text_annotations_dropped:2"]
     assert drop_text_annotations("def g(a: int) -> int:\n    return a\n") == ("def g(a: int) -> int:\n    return a\n", [])
+
+
+TYPE_CHECKING_ANNOTATIONS = '''from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine.url import URL
+
+
+class Dialect:
+    def connect_args(self, url: URL, extra: dict[str, Any]) -> int:
+        return int(url.query["port"])
+'''
+
+
+def test_annotation_naming_a_type_checking_only_import_leaves_the_verified_module():
+    # PyAthena AthenaDialect._create_connect_args: `url: URL`, URL imported only under TYPE_CHECKING.
+    grounded = ground(BugHypothesis("t.py", "Dialect.connect_args", "int(url.query[\"port\"])"),
+                      TYPE_CHECKING_ANNOTATIONS)
+    assert isinstance(grounded, Grounded)
+    assert "url: URL" not in grounded.module and "extra: dict[str, Any]" in grounded.module
+    assert "text_annotations_dropped:1" in grounded.transforms
+
+
+def test_type_checking_names_ignores_names_bound_outside_the_guard():
+    from research_pipeline.verify.slicing import type_checking_names
+    tree = ast.parse("from typing import TYPE_CHECKING\nimport a\nif TYPE_CHECKING:\n    from m import A, B\n"
+                     "    import c.d\nfrom n import A\n")
+    assert type_checking_names(tree) == {"B", "c"}
 
 
 COMPAT = '''from youtube_dl.compat import compat_chr, compat_urlparse

@@ -30,6 +30,7 @@ from .slicing import (
     prune_class,
     reslice,
     stub_imports,
+    type_checking_names,
 )
 
 
@@ -709,7 +710,7 @@ def ground(h: BugHypothesis, source: str, refused: frozenset[str] = frozenset(),
     subclass = False
     if module and not problem:
         transforms = list(transforms)
-        module, dropped = drop_text_annotations(module)
+        module, dropped = drop_text_annotations(module, type_checking_names(tree))
         transforms += dropped
         if cls is not None:
             # Only a method gets a shell; every other entry keeps the real constructor.

@@ -238,7 +238,7 @@ def _header_expression(text: str) -> ast.expr | None:
     return None
 
 
-def _matching(function: ast.FunctionDef, expression: str) -> list[ast.AST]:
+def _matching(function: ast.FunctionDef | ast.AsyncFunctionDef, expression: str) -> list[ast.AST]:
     try:
         suspect: ast.AST = ast.parse(expression, mode="eval").body
         kind: type = ast.expr
@@ -268,7 +268,7 @@ def body_signature(function: ast.FunctionDef) -> list[str]:
     return [ast.dump(stmt, include_attributes=False) for stmt in body]
 
 
-def expression_nodes(function: ast.FunctionDef, expression: str) -> list[ast.AST]:
+def expression_nodes(function: ast.FunctionDef | ast.AsyncFunctionDef, expression: str) -> list[ast.AST]:
     """Nodes equal to the suspect; datasets give either an expression or one statement."""
     for reading in _readings(expression):
         nodes = _matching(function, reading)

@@ -725,6 +725,14 @@ def test_a_member_of_a_stub_result_gets_its_own_stub():
     assert "external_result_members_flattened:np.finfo__tiny" in grounded.transforms
 
 
+def test_a_member_of_an_imported_class_result_gets_a_stub_the_precheck_accepts():
+    # PyAthena S3Core.call: `raise S3ClientError(e).os_error from e`, S3ClientError imported from the repo.
+    from research_pipeline.verify.loop import precheck
+    source = ("from helper import Err\n\n\ndef f(e, d: dict):\n    code = Err(e).code\n    return d[code]\n")
+    grounded, verdict, reason = precheck(BugHypothesis("n.py", "f", "d[code]"), source)
+    assert (verdict, reason) == ("", "") and "Err__code" in grounded.stub_keys
+
+
 def test_an_opaque_value_accepts_logger_calls():
     source = ("import logging\nlog = logging.getLogger('x')\n\n\ndef f(x):\n"
               "    log.debug('fmt %s', x)\n    log.exception('a')\n    return 1 // x\n")
