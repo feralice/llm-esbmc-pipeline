@@ -45,3 +45,33 @@ recall, o que é o que medimos na revisão: a primeira versão perdia 4 de 8 def
 
 Claude Code fez a busca, rodou a verificação de citações e conferiu os resumos na API do arXiv. A escolha dos
 trabalhos a citar e a interpretação são de Fernanda e precisam de leitura dos textos completos.
+
+## Artigo adicional: Model-Bench (23/11/2026)
+
+Chen, Cao, Wu, Xu e Cheung (2026), *Can Large Language Models Model Programs Formally?*, arXiv 2604.01851. A referência
+existe no arXiv (conferida com a ferramenta de citações) e o texto completo foi lido (21 páginas).
+
+**O que o artigo faz.** Pede a um modelo de linguagem que escreva um modelo TLA+ de cada programa Python (400 programas de
+HumanEval, MBPP e LiveCodeBench) e verifica com o TLC. Mede se o modelo roda (Runnable@k) e quanto dos estados se parece
+com um modelo de referência escrito à mão. Melhor resultado: 66,25% rodam e 49,55% de similaridade de estados. Sobre os
+fatores: o prompt com exemplos melhora muito (17,6 pontos de Runnable@1 em média); reescrever o programa como máquina de
+estados (grafo de fluxo de controle) aumenta a similaridade, mas reduz um pouco os modelos que rodam; programas com mais
+complexidade ciclomática, laços aninhados e variáveis falham mais.
+
+**O que serve para o nosso pipeline.**
+- *Para o texto (revisão da literatura).* Dá respaldo à nossa escolha de não pedir à LLM que escreva o modelo formal: só
+  pedimos tipos em JSON, e o harness é montado por código e verificado pelo ESBMC, que lê o Python direto. Com o modelo
+  escrito pela LLM, o melhor caso do artigo roda em dois terços e parece com a referência em metade dos estados. É outro
+  formalismo (TLA+), outros modelos e programas curtos de benchmark, então não é comparação direta.
+- *Dado nosso, medido.* O artigo diz que a complexidade do código prevê a dificuldade da modelagem. Nos nossos 6 scans
+  (234 hipóteses cuja função foi localizada, 25 decididas pelo ESBMC), a taxa de hipóteses decididas cai com a
+  complexidade: ciclomática 1 a 3: 19%; 4 a 7: 11%; 8 a 12: 3%; 13 ou mais: 0 de 25. Por linhas: até 10 linhas, 22%; mais de
+  50, 0 de 20. Por variáveis locais: até 3, 16%; 13 ou mais, 0 de 13. É um padrão monótono, mas com poucos casos decididos,
+  hipóteses não independentes e repositórios misturados; não é teste estatístico.
+- *Não aplicável.* A transformação para máquina de estados, as métricas de similaridade de estados e a conversão de
+  strings em arrays de números são específicas do TLA+/TLC.
+
+**Uso possível, não implementado (decisão científica da autora):** incluir a complexidade da função na ordenação do scan,
+para gastar mais chamadas em funções que o ESBMC consegue decidir. O custo é deslocar a seleção para funções mais simples.
+
+**Uso de IA:** Claude Code baixou e leu o artigo e fez a contagem acima; a interpretação é da autora.

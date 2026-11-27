@@ -39,7 +39,7 @@ cd "$root"
 .venv/bin/python -u src/main.py --mode scan \
   --input "$input" --output-dir "$out" \
   --scan-rank pagerank --scan-limit "$limit" --scan-skip "$skip" \
-  --scan-repository-context evidence --scan-prefilter --scan-dedupe --scan-duplicates \
+  --scan-repository-context evidence --scan-prefilter --scan-dedupe --claude-isolated --scan-duplicates \
   --backend "$backend" --synth-backend "$backend" --model "$model" \
   --esbmc-command "$ESBMC" --bound 5 --timeout 180 \
   "${resume[@]}" "${confirm[@]}"

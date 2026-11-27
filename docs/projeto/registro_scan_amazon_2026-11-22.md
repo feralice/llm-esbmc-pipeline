@@ -247,3 +247,59 @@ um deles falso. A causa provável é que o revisor vê só até 3 linhas ao redo
 da `scan`, o `if self.credentials is None: raise` de `add_auth`). A extração de guardas que o pipeline já tem
 (`verify/caller_facts.py`) trata guardas sobre argumentos, não sobre atributos de `self`, então não resolve esse caso
 sem mudança; é melhoria possível, ainda não feita nem medida.
+
+## Esqueleto do JSON de especificação (23/11/2026, `scripts/medir_esqueleto_especificacao.py`)
+
+Ideia: nas primeiras respostas de especificação rejeitadas por formato (48 hipóteses nas varreduras da Amazon/AWS e na
+rodada dos 47), 78 de 119 problemas eram "stub sem tipo de retorno", isto é, a LLM esquecia chaves que o prompt listava.
+Testei se entregar um esqueleto do JSON com todas as chaves exigidas (a LLM só preenche os tipos) evita isso, inspirado
+na transformação em máquina de estados do Model-Bench (arXiv 2604.01851), que aproxima a entrada da forma da saída.
+
+Medição offline, só a checagem de formato (`prepare_spec`), sem ESBMC, 16 hipóteses cuja 1ª resposta tinha sido rejeitada,
+uma chamada por braço, mesmo contexto nos dois (sem o grafo do repositório):
+
+| Braço | Respostas que passam no formato | Tokens |
+|---|---|---|
+| Prompt atual | 9 de 16 | 684 mil |
+| Com esqueleto | 12 de 16 | 682 mil |
+
+Leitura: **o problema original não se reproduziu**. Nenhuma das 32 respostas reaplicadas teve "stub sem tipo de retorno",
+nem sem o esqueleto: a omissão era intermitente. As 3 hipóteses que mudaram de rejeitada para aceita tinham outras causas
+(duas suposições mal formadas e um JSON com texto extra), que o esqueleto não ataca diretamente; a instrução junto
+("deixe assumptions vazio, salvo se o código garantir") pode ter ajudado. Com 16 casos e uma amostra por braço, 9 contra
+12 não se distingue de variação. **Decisão: não alterar o prompt de especificação.** Custo igual nos dois braços.
+
+## Achado de custo: o modo isolado do claude_cli (23/11/2026)
+
+As varreduras da Amazon/AWS rodaram **sem** `--claude-isolated`. Medida direta numa mesma chamada de especificação:
+com o modo isolado, **16 mil tokens**; sem ele, **87 mil**. Sem o modo, cada chamada carrega o contexto do próprio Claude
+Code (ferramentas, skills, servidores MCP e os arquivos `CLAUDE.md` do repositório). O perfil congelado dos 47 bugs já
+usa o modo isolado; as varreduras não usaram, o que (a) multiplicou o consumo da assinatura por 3 a 5 e (b) deixou o
+modelo ver as instruções do projeto, o que é uma diferença de configuração em relação à rodada dos 47. Os scripts de
+scan (`scan_amazon_2026-11-22.sh` e `scan_amazon_lote.sh`) agora passam `--claude-isolated`. As varreduras já feitas
+precisam dessa ressalva no texto. Não medi se o resultado das hipóteses muda com o modo isolado.
+
+## Correção: o conjunto novo já tinha sido rodado (23/11/2026)
+
+Eu havia dito que faltava a primeira rodada completa do conjunto novo (`dataset/bugs_novos_2026-11-17`). Estava errado: em
+17/11 os 14 casos foram rodados em quatro lotes (`artifacts/pgene601/bugs_novos_2026-11-17/`, resumo em `RESUMO.md`), no perfil
+`congelado`, variantes A1 e A2, Sonnet 5.5, ESBMC 8.6.0 (master `f389d9f`), **sem `--bound` (padrão 20)** e com ~4,3 milhões de
+tokens. Pela regra de acerto por função (os `avaliacao_funcoes.md` de cada lote): **1 de 14** apontado e reproduzido com a
+exceção esperada e confirmado pelo ESBMC (solis #448); bleak #1809 foi confirmado, mas com outra exceção (KeyError em vez de
+AttributeError), então não conta. Nos 47 que orientaram o desenvolvimento foram 13 reproduzidos e 8 confirmados (28% e 17%).
+Diferenças de configuração em relação à rodada dos 47: `--bound` 20 contra 5, ESBMC build `linux` contra `bw`, lotes de 3 a 4
+casos. Com 14 casos não dá para concluir: o intervalo de 95% (Wilson) é 1% a 31% para 1 de 14, contra 17% a 42% para 13 de 47 e 9% a 30% para 8 de 47. O
+teste exato de Fisher dá p = 0,16 (13 de 47 contra 1 de 14, reproduzidos) e p = 0,67 (8 de 47 contra 1 de 14, confirmados pelo ESBMC),
+ou seja, **a diferença não é estatisticamente distinguível**; o sentido é o esperado de um conjunto de desenvolvimento enviesado, mas não é evidência.
+Por isso **não rodei de novo** (a regra do protocolo é "só vale a primeira rodada completa"). Uma repetição agora, com o `HEAD`
+e o ESBMC mais novo, só faria sentido como rodada 2 para estimar variação, e custaria perto de 4 milhões de tokens.
+
+## Delineamento: o que repetir (skill experimental-design, 23/11/2026)
+
+A unidade independente do estudo é o **bug**; as execuções do modelo sobre o mesmo bug são réplicas técnicas, não independentes.
+Repetir os 47 mede a variação de execução do modelo (útil para dizer se 8 contra 9 confirmados é ruído), mas não amplia a evidência
+sobre generalização e é pseudorreplicação se lido como tal. Para estimar uma taxa de acerto de bugs novos com margem de ±10 pontos
+(95%) são necessários cerca de 25 bugs independentes se a taxa verdadeira for de 7%, 49 se for de 15% e 81 se for de 30%.
+Hoje há 14 casos no conjunto novo (3 pendentes de rotulagem). Pelo delineamento, o melhor ganho de evidência é **aumentar o conjunto
+independente**, com regra de escolha registrada antes de rodar, e não repetir o conjunto de desenvolvimento. Se o professor pedir
+estimativa de variação, a repetição só vale como rodada 2 do mesmo código (tag `v2-congelado-2026-11f`), e deve ser declarada como tal.
