@@ -1,0 +1,2383 @@
+{
+  "created_at": "2026-11-18T17:02:46.282633+00:00",
+  "config": {
+    "root": "/home/fernanda/cps_scan/pyvisa",
+    "variants": [
+      "A1",
+      "A2",
+      "A12"
+    ],
+    "model": "",
+    "caller_depth": 1,
+    "capabilities": null
+  },
+  "graph": {
+    "modules": 35,
+    "skipped_files": 0,
+    "functions": 589,
+    "verifiable_functions": 549,
+    "call_sites": 2347,
+    "resolved_calls": 509,
+    "external_calls": 1838,
+    "functions_with_callers": 164
+  },
+  "detection": {
+    "functions": 20,
+    "failed": 0,
+    "hypotheses": 10,
+    "held": 7,
+    "tokens": 1862200,
+    "functions_detail": [
+      {
+        "key": "pyvisa.thirdparty.prettytable:PrettyTable._get_padding_widths",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._get_padding_widths",
+        "line": 1181,
+        "callers": 7,
+        "risky_operations": 6,
+        "centrality": 0.007218,
+        "position": 1,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "pyvisa.rname:_ResourceNameBase.from_string",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+        "function": "_ResourceNameBase.from_string",
+        "line": 171,
+        "callers": 3,
+        "risky_operations": 7,
+        "centrality": 0.006434,
+        "position": 2,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "if parts and parts[-1] in _RESOURCE_CLASSES[interface_type]:",
+            "explanation": "Item 1: parts[-1] comes from the caller's string, which is free. Item 2: no guard normalizes case, while the interface type is matched in uppercase. Item 4: for the input 'TCPIP0::192.168.0.1::inst0::instr', parts[-1] is 'instr', which is not in the uppercase class set, so the code falls back to the default resource class. The 'instr' token then stays in parts and goes to from_parts, which likely raises TypeError or ValueError, and that is re-raised as InvalidResourceName. Whether this is a bug depends on the VISA spec and the from_parts contract, which are not in the context."
+          }
+        ]
+      },
+      {
+        "key": "pyvisa.thirdparty.prettytable:PrettyTable.__init__",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable.__init__",
+        "line": 86,
+        "callers": 8,
+        "risky_operations": 38,
+        "centrality": 0.005376,
+        "position": 3,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "self._end = kwargs['end'] or None",
+            "explanation": "Item 1: `end` is a free kwarg. Item 2: no guard separates `end=0` from a missing `end`, because `kwargs['end'] or None` maps 0 to None. Item 4: calling with `end=0` gives `self._end = None`, so the table shows all rows instead of the empty selection that `end=0` asks for. Item 5: this is a wrong result, not an exception, so no ESBMC property is violated."
+          },
+          {
+            "expression": "self._padding_width = kwargs['padding_width'] or 1",
+            "explanation": "Item 1: `padding_width` is a free kwarg. Item 2: `or 1` has no guard, so an explicit 0 is treated as omitted. Item 4: calling with `padding_width=0` stores 1, so the rendered cells get one space of padding where the caller asked for none. Item 5: the output has the wrong width and no exception is raised, so this is not verifiable by ESBMC."
+          }
+        ]
+      },
+      {
+        "key": "pyvisa.thirdparty.prettytable:PrettyTable.get_string",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable.get_string",
+        "line": 1234,
+        "callers": 3,
+        "risky_operations": 8,
+        "centrality": 0.005084,
+        "position": 4,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "pyvisa.resources.messagebased:MessageBasedResource.write_raw",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/resources/messagebased.py",
+        "function": "MessageBasedResource.write_raw",
+        "line": 158,
+        "callers": 3,
+        "risky_operations": 1,
+        "centrality": 0.004545,
+        "position": 5,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "pyvisa.thirdparty.prettytable:PrettyTable._format_value",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._format_value",
+        "line": 1116,
+        "callers": 1,
+        "risky_operations": 4,
+        "centrality": 0.004253,
+        "position": 6,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "pyvisa.highlevel:get_wrapper_class",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+        "function": "get_wrapper_class",
+        "line": 2832,
+        "callers": 3,
+        "risky_operations": 3,
+        "centrality": 0.003987,
+        "position": 7,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "_WRAPPERS[backend_name] = cls = pkg.WRAPPER_CLASS",
+            "explanation": "Item 1: backend_name is a free string argument. Item 2: no guard on pkg; the try only catches ImportError. Item 3: the AttributeError is not caught, so it escapes as AttributeError instead of the ValueError the function promises. Item 4: a concrete input exists when an installed module named pyvisa_<x> lacks WRAPPER_CLASS, e.g. target_function('x') with that module present. Whether such a module exists depends on the environment, so the failure is not formally verifiable from the arguments alone."
+          },
+          {
+            "expression": "pkg = cast(PyVISAModule, import_module('pyvisa_' + backend_name))",
+            "explanation": "Item 1: backend_name is free. Item 2: the except ImportError at line 2845 also covers ImportErrors raised while executing the wrapper module itself, not only the missing-module case. Item 3: the ImportError is converted to ValueError, so it is not left uncaught, but its message wrongly says no package exists. Item 4: a concrete case is backend_name='py' with pyvisa_py installed but one of its dependencies missing; the raised message then names a package that is present. The result is a misleading diagnostic, and whether it happens depends on the installed environment."
+          }
+        ]
+      },
+      {
+        "key": "pyvisa.util:from_binary_block",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "from_binary_block",
+        "line": 954,
+        "callers": 5,
+        "risky_operations": 3,
+        "centrality": 0.003673,
+        "position": 8,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "array_length = effective_data_length // element_length  ;  return np.frombuffer(block, _numpy_datatype(endianess, datatype), array_length, offset)",
+            "explanation": "Item 1: data_length is a free Optional[int] parameter with no sign restriction. Item 2: the only guard (line 959) checks divisibility, which a negative multiple satisfies, and no path blocks negative values. Item 3: nothing catches it. Item 4: data_length=-4, datatype='f', a numpy container and block of 8 bytes gives array_length=-1, and np.frombuffer(count=-1) returns 2 floats where the struct path (line 967 onward) would raise ValueError for the same input (fullfmt '<-1f' gives struct.error). The result is silently different between the two branches."
+          }
+        ]
+      },
+      {
+        "key": "pyvisa.thirdparty.prettytable:PrettyTable._get_rows",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._get_rows",
+        "line": 1192,
+        "callers": 4,
+        "risky_operations": 14,
+        "centrality": 0.003135,
+        "position": 9,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+            "function": "PrettyTable._get_rows",
+            "category": "",
+            "expression": "rows.sort(reverse=options['reversesort'], key=options['sort_key'])",
+            "note": "Item 1: options['sortby'] and the cell values in self._rows are free data from the caller. Item 2: no guard checks type or None before rows.sort. Item 3: no try/except. Item 4: a table whose sortby column holds [1, None] (valid, since prettytable stores raw values) with sortby set and default sort_key makes sort() compare None < 1, raising TypeError. Item 5: a Python TypeError raised at run time is a property ESBMC checks.",
+            "violated_property": "TypeError at rows.sort: '<' not supported between NoneType and int (or int and str) when sortby column has incomparable values",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.thirdparty.prettytable:PrettyTable._justify",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._justify",
+        "line": 219,
+        "callers": 3,
+        "risky_operations": 8,
+        "centrality": 0.002916,
+        "position": 10,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "return text + excess * ' '",
+            "explanation": "Item 1: width and text are free parameters, and text can be any title or cell string. Item 2: no guard clamps excess at zero, so only the value of excess matters. Item 3: no try/except is involved. Item 4: for a title longer than the table (width = len(self._hrule) - 2), excess is negative and the function returns text (or text with no padding) that is wider than width, so the table border is misaligned. Nothing raises, so this is a wrong-value bug."
+          }
+        ]
+      },
+      {
+        "key": "pyvisa.util:parse_ieee_block_header",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "parse_ieee_block_header",
+        "line": 431,
+        "callers": 3,
+        "risky_operations": 5,
+        "centrality": 0.002894,
+        "position": 11,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+            "function": "parse_ieee_block_header",
+            "category": "",
+            "expression": "data_length = int(block[begin + 2:offset])",
+            "note": "Item 1: block is a free parameter; its length is not constrained by the function. Item 2: the only guard is header_length > 0. A block such as b'#1' gives begin=0, header_length=1, offset=3, and the slice block[2:3] is b'', so int(b'') raises ValueError. A block such as b'#2ab' gives int(b'ab') raising ValueError. Item 3: this ValueError is not caught, unlike the first int on line 443, which is caught and treated as header_length=0. Item 4: b'#1' (truncated read) or b'#2ab' passes all guards and reaches the failing call. The same malformed-header input is tolerated at the first int but crashes at the second, so the two steps are inconsistent.",
+            "violated_property": "ValueError at int(block[begin + 2:offset]) for block=b'#1' (empty slice) or block=b'#2ab' (non-digit slice)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.errors:LibraryError.from_wrong_arch",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/errors.py",
+        "function": "LibraryError.from_wrong_arch",
+        "line": 724,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002848,
+        "position": 12,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "pyvisa.util:parse_rs_block_header",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "parse_rs_block_header",
+        "line": 525,
+        "callers": 2,
+        "risky_operations": 3,
+        "centrality": 0.002699,
+        "position": 13,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+            "function": "parse_rs_block_header",
+            "category": "",
+            "expression": "data_length = int(block[begin + 2:offset - 1])",
+            "note": "Item 1: the header bytes block[begin+2:header_end] come straight from the input block. Item 2: the only guards are the range checks on header_length at lines 537 and 540, and neither excludes an empty or non-numeric header. Item 3: no try/except wraps line 545. Item 4: block=b'#()DATA' gives begin=0, header_length=0, empty slice, so int(b'') raises ValueError; block=b'#(abc)DATA' raises ValueError from int(b'abc'). Malformed headers are not rejected with the RuntimeError used for the other header faults. The sign case b'#(-5)' gives a negative data_length with no error.",
+            "violated_property": "ValueError at int(block[begin + 2:offset - 1]) for empty or non-digit header (e.g. b'#()', b'#(abc)'); a malformed header should raise RuntimeError, not an uncaught ValueError",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.thirdparty.prettytable:PrettyTable._get_options",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._get_options",
+        "line": 950,
+        "callers": 3,
+        "risky_operations": 4,
+        "centrality": 0.002681,
+        "position": 14,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+            "function": "PrettyTable._get_options",
+            "category": "",
+            "expression": "options[option] = getattr(self, '_' + option)",
+            "note": "Item 1: the else branch reads object state (self._options and attributes '_' + option), not a free parameter. Item 2: no guard; getattr has no default, so a missing attribute is not caught. Item 3: no try/except. Item 4: if any name in self._options has no matching self._<name> attribute, any call whose kwargs omit that option raises AttributeError. Whether this is reachable depends on __init__, which is not in the provided context, so the finding is reported with that dependency noted.",
+            "violated_property": "AttributeError at getattr(self, '_' + option): object has no attribute '_<option>' for an option listed in self._options and absent from kwargs",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.resources.messagebased:MessageBasedResource.read",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/resources/messagebased.py",
+        "function": "MessageBasedResource.read",
+        "line": 489,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002616,
+        "position": 15,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/resources/messagebased.py",
+            "function": "MessageBasedResource.read",
+            "category": "",
+            "expression": "message = self._read_raw().decode(enco)",
+            "note": "Item 1: the bytes come from the device through _read_raw(), and enco comes from the free parameter encoding or from self._encoding. Item 2: there is no guard on the decoded content and no try/except, so any byte sequence invalid in enco is passed through. Item 3: the exception is not caught. Item 4: encoding='ascii' with device bytes b'\\xff' raises UnicodeDecodeError at line 493 (or line 496 in the else branch when termination is passed), so the function raises instead of returning a str. The rule is documented and depends only on the bytes and the encoding argument.",
+            "violated_property": "UnicodeDecodeError at self._read_raw().decode(enco) when the received bytes are not valid in enco (e.g. encoding='ascii', bytes b'\\xff'); the function raises instead of returning str. Verifiable: the harness can model _read_raw() as nondet bytes and the CPython re-execution can confirm the same exception.",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.util:get_system_details",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "get_system_details",
+        "line": 1204,
+        "callers": 1,
+        "risky_operations": 4,
+        "centrality": 0.002499,
+        "position": 16,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "pyvisa.thirdparty.prettytable:TableHandler.generate_table",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "TableHandler.generate_table",
+        "line": 1842,
+        "callers": 1,
+        "risky_operations": 7,
+        "centrality": 0.002383,
+        "position": 17,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+            "function": "TableHandler.generate_table",
+            "category": "",
+            "expression": "for i in range(1, appends):",
+            "note": "Item 1: row[0] is taken from parsed HTML cells, so its length is free. Item 2: the guard len(row[0]) < self.max_row_width admits every short row, and nothing blocks the off-by-one. Item 3: no try/except. Item 4: concrete input self.max_row_width=3 and row[0]=['a'] gives appends=2, range(1,2) adds one '-', so len(row[0])=2, not 3. If self.max_row_width was set by a prior full-width header row, the later table.add_row(row[0]) receives a row one cell short of the field names and prettytable raises ValueError. Item 5: the property is a Python exception raised by a library rule that depends only on the row length.",
+            "violated_property": "ValueError at table.add_row(row[0]): padded row length max_row_width-1 != len(field_names) (row padded one short, prettytable row-length rule)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.highlevel:VisaLibraryBase.__uninstall_all_handlers_helper",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+        "function": "VisaLibraryBase.__uninstall_all_handlers_helper",
+        "line": 374,
+        "callers": 2,
+        "risky_operations": 5,
+        "centrality": 0.002383,
+        "position": 18,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+            "function": "VisaLibraryBase.__uninstall_all_handlers_helper",
+            "category": "",
+            "expression": "for element in self.handlers[session]",
+            "note": "Item 1: session is a free parameter of the public uninstall_all_visa_handlers, so any VISASession value reaches it. Item 2: nothing checks membership in self.handlers, and the caller only checks session is not None. Item 3: no try/except. Item 4: a session that never had a handler installed, or a second call for the same session after the first call's del on line 377 removed its key, makes self.handlers[session] raise KeyError on a plain dict. Whether this is a bug depends on the type of self.handlers, which is not shown.",
+            "violated_property": "KeyError at self.handlers[session] when session has no registered handlers (e.g. uninstall_all_visa_handlers called twice on the same session, or on a session with no installed handlers)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.highlevel:ResourceManager.register_resource_class",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+        "function": "ResourceManager.register_resource_class",
+        "line": 2955,
+        "callers": 1,
+        "risky_operations": 3,
+        "centrality": 0.002383,
+        "position": 19,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+            "function": "ResourceManager.register_resource_class",
+            "category": "",
+            "expression": "attributes.AttributesPerResource[interface_type, resource_class]",
+            "note": "Item 1: interface_type and resource_class come from the caller's decorator arguments with no restriction in the caller. Item 2: no guard blocks an unknown pair before the subscript at line 2959. Item 3: no try/except around the loop. Item 4: a pair such as (InterfaceType.usb, 'SOME_NEW_CLASS') that has no entry in AttributesPerResource would reach the subscript. Whether this raises depends on the container type, which is not in the provided context, so the result is reported as a hypothesis, not a confirmed defect.",
+            "violated_property": "KeyError at AttributesPerResource[interface_type, resource_class] for a registration whose pair has no entry (raises only if AttributesPerResource is a plain dict, not a defaultdict)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "pyvisa.rname:_ResourceNameBase.from_kwargs",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+        "function": "_ResourceNameBase.from_kwargs",
+        "line": 236,
+        "callers": 1,
+        "risky_operations": 2,
+        "centrality": 0.002383,
+        "position": 20,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+            "function": "_ResourceNameBase.from_kwargs",
+            "category": "",
+            "expression": "subclass = _SUBCLASSES[interface_type, resource_class]",
+            "note": "resource_class is a free kwarg with no type restriction: it comes from kwargs.pop at line 242 or 244, and the caller forwards user kwargs unchanged. Calling with resource_class=['INSTR'] (or any unhashable value) and an interface_type valid for either branch makes the tuple key unhashable at line 248. The TypeError escapes the function because the only handler there is except KeyError. The documented function contract converts lookup failures into InvalidResourceName, so this leaks a different exception.",
+            "violated_property": "TypeError: unhashable type 'list' at _SUBCLASSES[interface_type, resource_class] (uncaught; contract expects InvalidResourceName)",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+            "function": "_ResourceNameBase.from_kwargs",
+            "category": "",
+            "expression": "interface_type = kwargs.pop('interface_type')",
+            "note": "The first statement pops interface_type with no default and no guard. A call without that key, for example assemble_canonical_name(resource_class=...) reaching this function through **kwargs, raises KeyError before the InvalidResourceName check at line 238-239 runs. The function's own error contract for invalid interface input is InvalidResourceName, so callers catching that type miss this path.",
+            "violated_property": "KeyError: 'interface_type' at kwargs.pop (uncaught; contract expects InvalidResourceName)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      }
+    ]
+  },
+  "verification": {
+    "n": 10,
+    "by_verdict": {
+      "CONFIRMED": 0,
+      "ESBMC_MISSED": 0,
+      "UNVALIDATED": 1,
+      "OTHER_FAILURE": 1,
+      "NOT_CONFIRMED": 0,
+      "GROUNDING_FAILED": 0,
+      "MISSING_DEPENDENCY": 2,
+      "UNSUPPORTED": 1,
+      "SPEC_FAILED": 0,
+      "ESBMC_TIMEOUT": 0,
+      "ESBMC_ERROR": 0,
+      "PIPELINE_ERROR": 0,
+      "NO_SOURCE": 0,
+      "VALUE_CONFIRMED": 0,
+      "VALUE_VIOLATION": 0,
+      "PROPERTY_REJECTED": 0,
+      "LLM_ONLY": 0,
+      "BOUND_INCONCLUSIVE": 0,
+      "DEPENDS_ON_LIBRARY": 0,
+      "HANDLED_BY_CALLER": 0,
+      "AGENT_FAILED": 4,
+      "REPRODUCED_CPYTHON": 1
+    },
+    "same_function_other_line": 1,
+    "operational_failures": {
+      "count": 0,
+      "by_reason": {}
+    },
+    "reached_llm": 0,
+    "success_at_k": {
+      "1": null,
+      "2": null,
+      "3": null
+    }
+  },
+  "cost_usd": {
+    "detection": 0.202484,
+    "spec": null
+  },
+  "verification_tokens": null,
+  "levels": {
+    "summary": {
+      "hypotheses": 10,
+      "by_level": {
+        "llm_only": 7,
+        "esbmc_agent": 2,
+        "cpython_only": 1
+      },
+      "esbmc_verdict": 2,
+      "confirmed": 0,
+      "confirmed_by_level": {},
+      "value_confirmed": 0,
+      "value_confirmed_by_level": {},
+      "confirmed_simplified": 0,
+      "reproduced_cpython": 1,
+      "llm_only_by_limit": {
+        "harness_context": 0,
+        "esbmc_language": 3,
+        "esbmc_crash": 0,
+        "esbmc_timeout": 0,
+        "esbmc_bound": 0,
+        "llm_spec": 0,
+        "locate_function": 0,
+        "network": 0,
+        "pipeline_error": 0,
+        "agent_rewrote_function": 0,
+        "harness_vacuous": 0,
+        "other": 4
+      }
+    },
+    "rows": [
+      {
+        "hypothesis_id": "37becc10f9ab",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._get_rows",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "439974efaa67",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "parse_ieee_block_header",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: unsupported: non-constant argument in str % formatting",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      },
+      {
+        "hypothesis_id": "740fdd59b441",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "parse_rs_block_header",
+        "agent_verdict": "OTHER_FAILURE",
+        "verdict": "OTHER_FAILURE",
+        "reason": "Unsupported conversion '%r' in str % formatting; uncaught exception: RuntimeError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "369d2e6b4ab4",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._get_options",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent did not finish: TimeoutExpired",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "39f6ac35fcdd",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/resources/messagebased.py",
+        "function": "MessageBasedResource.read",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: subscripting a value whose type is not known is not supported); under CPython MessageBasedResource.read raises UnicodeDecodeError at the suspect expression with inputs []",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "d323fa6b3e1b",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "TableHandler.generate_table",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent did not finish: TimeoutExpired",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "ea6f225651d9",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+        "function": "VisaLibraryBase.__uninstall_all_handlers_helper",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "e926aabb4fbb",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+        "function": "ResourceManager.register_resource_class",
+        "agent_verdict": "UNVALIDATED",
+        "verdict": "UNVALIDATED",
+        "reason": "uncaught exception: KeyError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "5fa64258c368",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+        "function": "_ResourceNameBase.from_kwargs",
+        "agent_verdict": "MISSING_DEPENDENCY",
+        "verdict": "MISSING_DEPENDENCY",
+        "reason": "ERROR: Object \"kwargs\" not found.",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      },
+      {
+        "hypothesis_id": "0d3edf69d447",
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+        "function": "_ResourceNameBase.from_kwargs",
+        "agent_verdict": "MISSING_DEPENDENCY",
+        "verdict": "MISSING_DEPENDENCY",
+        "reason": "ERROR: Object \"kwargs\" not found.",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      }
+    ]
+  },
+  "results": [
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._get_rows",
+        "suspect_expression": "rows.sort(reverse=options['reversesort'], key=options['sort_key'])",
+        "line": 0,
+        "trigger_condition": "Item 1: options['sortby'] and the cell values in self._rows are free data from the caller. Item 2: no guard checks type or None before rows.sort. Item 3: no try/except. Item 4: a table whose sortby column holds [1, None] (valid, since prettytable stores raw values) with sortby set and default sort_key makes sort() compare None < 1, raising TypeError. Item 5: a Python TypeError raised at run time is a property ESBMC checks.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "37becc10f9ab"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/37becc10f9ab/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "That notification only says the watcher I started has exited, which matches ESBMC finishing. Nothing about the result changes.\n\n`harness.py` is done. ESBMC gave `VERIFICATION SUCCESSFUL`, with 0 of 19 properties failed. The suspect sort was changed to `rows.sort(reverse=...)` with no `key=`, so the hypothesis is not tested. ESBMC also treated the `None` in `[[1], [None]]` as an int, so `None < 1` could not raise.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 664.46,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "parse_ieee_block_header",
+        "suspect_expression": "data_length = int(block[begin + 2:offset])",
+        "line": 0,
+        "trigger_condition": "Item 1: block is a free parameter; its length is not constrained by the function. Item 2: the only guard is header_length > 0. A block such as b'#1' gives begin=0, header_length=1, offset=3, and the slice block[2:3] is b'', so int(b'') raises ValueError. A block such as b'#2ab' gives int(b'ab') raising ValueError. Item 3: this ValueError is not caught, unlike the first int on line 443, which is caught and treated as header_length=0. Item 4: b'#1' (truncated read) or b'#2ab' passes all guards and reaches the failing call. The same malformed-header input is tolerated at the first int but crashes at the second, so the two steps are inconsistent.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "439974efaa67"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: unsupported: non-constant argument in str % formatting",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/439974efaa67/harness.py",
+      "retried": true,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/source/introduction/rvalues.rst:114\nmethod. See the tqdm package documentation for more information.\n\nA helper function (pyvisa.util.message_length) can be used to calculate the total\nnumber of bytes in a data transfer, including the header and termination character.\n\nAn implementation of a progress bar might look like:\n\ndocs/source/introduction/rvalues.rst:122\n\n    from pyvisa import resource_manager\n    from pyvisa.util import message_length\n\n    inst = resource_manager.open_resource(...)\n",
+      "agent_output": "e-block `msg`:** it is a constant string, because ESBMC rejected the `%` formatting with `repr()`. I dropped the `warnings.warn(msg, UserWarning)` call, so a block with `#` far from the start now only raises when `raise_on_late_block` is set.\n- **`length_before_block`:** the Optional conditional became an `if`/`else` through a local `limit`. The parameter is annotated `int = None`.\n- **Imports and return type:** I dropped the `typing` imports and wrote `tuple[int, int]`.\n- **Driver:** `parse_ieee_block_header(nondet_bytes(6))`, since ESBMC needs a constant length. A 6-byte block covers `b'#1'` and `b'#2ab'`.\n\nThe `int(block[begin + 2 : offset])` suspect line and the `header_length > 0` guard are unchanged, with no asserts added. I did not call `graph.py` for the stubs. I didn't run `harness.py` under CPython either.\n\nI read the two skills through the Skill tool, because the `.claude/skills/...` paths in your message did not exist from this directory. I removed my temporary probe files.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 8,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 9,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 10,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 11,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 12,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 13,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 14,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 15,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 16,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "first_attempt": {
+        "target_preserved": false,
+        "replay": {
+          "status": "other_failure",
+          "exception_type": "ValueError",
+          "line": 53,
+          "runs": 100,
+          "reason": "",
+          "inputs": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          "message": "Could not find hash sign (\"#\") indicating the start of the block. The block begins with b'\\xff\\xff\\xff\\xff\\xff\\xff'",
+          "raised_at": 53,
+          "target_range": [
+            13,
+            104
+          ],
+          "draws": [
+            "_WarningsModule.__init__:nondet_int",
+            "<module>:nondet_bytes"
+          ],
+          "arguments": {
+            "block": "<non-scalar; not captured>",
+            "length_before_block": null,
+            "raise_on_late_block": false
+          }
+        },
+        "esbmc_status": "violation_found",
+        "smoke": {
+          "status": "other_failure",
+          "exception_type": "ValueError",
+          "line": 20,
+          "runs": 400,
+          "reason": "",
+          "inputs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "message": "Could not find hash sign (\"#\") indicating the start of the block.",
+          "raised_at": 20,
+          "target_range": [
+            13,
+            54
+          ],
+          "draws": [
+            "_WarningsModule.__init__:nondet_int",
+            "<module>:nondet_bytes"
+          ],
+          "arguments": {
+            "block": "<non-scalar; not captured>",
+            "length_before_block": null,
+            "raise_on_late_block": false
+          }
+        },
+        "unwind": 20,
+        "timeout_escalated": 300,
+        "replayed_original_body": true,
+        "verdict": "OTHER_FAILURE",
+        "reason": "uncaught exception: ValueError"
+      },
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "unsupported_case",
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 23,
+        "runs": 400,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "message": "Could not find hash sign (\"#\") indicating the start of the block. The block begins with b'\\x00\\x00\\x00\\x00\\x00\\x00'",
+        "raised_at": 23,
+        "target_range": [
+          16,
+          74
+        ],
+        "draws": [
+          "_WarningsModule.__init__:nondet_int",
+          "<module>:nondet_bytes"
+        ],
+        "arguments": {
+          "block": "<non-scalar; not captured>",
+          "length_before_block": null,
+          "raise_on_late_block": false
+        }
+      },
+      "unwind": 20,
+      "seconds": 731.284,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/util.py",
+        "function": "parse_rs_block_header",
+        "suspect_expression": "data_length = int(block[begin + 2:offset - 1])",
+        "line": 0,
+        "trigger_condition": "Item 1: the header bytes block[begin+2:header_end] come straight from the input block. Item 2: the only guards are the range checks on header_length at lines 537 and 540, and neither excludes an empty or non-numeric header. Item 3: no try/except wraps line 545. Item 4: block=b'#()DATA' gives begin=0, header_length=0, empty slice, so int(b'') raises ValueError; block=b'#(abc)DATA' raises ValueError from int(b'abc'). Malformed headers are not rejected with the RuntimeError used for the other header faults. The sign case b'#(-5)' gives a negative data_length with no error.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "740fdd59b441"
+      },
+      "verdict": "OTHER_FAILURE",
+      "reason": "Unsupported conversion '%r' in str % formatting; uncaught exception: RuntimeError",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/740fdd59b441/harness.py",
+      "retried": true,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/source/introduction/rvalues.rst:114\nmethod. See the tqdm package documentation for more information.\n\nA helper function (pyvisa.util.message_length) can be used to calculate the total\nnumber of bytes in a data transfer, including the header and termination character.\n\nAn implementation of a progress bar might look like:\n\ndocs/source/introduction/rvalues.rst:122\n\n    from pyvisa import resource_manager\n    from pyvisa.util import message_length\n\n    inst = resource_manager.open_resource(...)\n",
+      "agent_output": "der` e `from_rs_block`) passam `bytes` e usam os mesmos defaults. O grafo diz que a função não chama nada de `original.py`, então não há outros stubs a derivar.\n\n**Erros de conversão já corrigidos**\n- A formatação `%` com argumento não constante.\n- A anotação `Union[bytes, bytearray]` e o `nondet_bytes()` sem tamanho.\n- O `UserWarning` indefinido, que deixei de passar ao `warn`.\n\n**Por que parei**\n- O erro atual é uma exceção interna do ESBMC, não uma conversão que eu consiga corrigir mudando o harness.\n- Tirar o `UserWarning` da chamada não mudou o erro.\n- A regra 8 manda não reescrever o harness para fugir de um crash. Esse erro não é exatamente um dos casos listados (exit 134/139 ou \"Couldn't convert expression\"), então tratei como crash do ESBMC.\n- Não consegui confirmar o código de saída: o shell bloqueou os comandos que o capturavam. Também não rodei uma variante com `block` literal para saber se o problema está em `nondet_bytes` ou em `find`/fatiamento de bytes.\n\n**ESBMC_CRASH**",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 8,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 9,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 10,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 11,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 12,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 13,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 14,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 15,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 16,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 17,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 18,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 19,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 20,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 21,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 22,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 23,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 24,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 25,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 26,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 27,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 28,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 29,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "first_attempt": {
+        "target_preserved": false,
+        "replay": {
+          "status": "unavailable",
+          "exception_type": "",
+          "line": null,
+          "runs": 0,
+          "reason": "ESBMC produced no verdict to validate",
+          "inputs": null,
+          "message": "",
+          "raised_at": null,
+          "target_range": null,
+          "draws": null,
+          "arguments": null
+        },
+        "esbmc_status": "tool_error",
+        "smoke": {
+          "status": "other_failure",
+          "exception_type": "ValueError",
+          "line": 37,
+          "runs": 400,
+          "reason": "",
+          "inputs": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "message": "Could not find the standard block header",
+          "raised_at": 37,
+          "target_range": [
+            30,
+            65
+          ],
+          "draws": [
+            "_Warnings.__init__:nondet_int",
+            "<module>:nondet_bytes"
+          ],
+          "arguments": {
+            "block": "<non-scalar; not captured>",
+            "length_before_block": null,
+            "raise_on_late_block": false
+          }
+        },
+        "unwind": 20,
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: uncaught exception [16irep2_cast_error]: irep2: struct_union_member_names() called on incompatible type (type_id = pointer)"
+      },
+      "target_preserved": true,
+      "replay": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 63,
+        "runs": 500,
+        "reason": "",
+        "inputs": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "message": "Could not find the standard block header (\"#(\") indicating the start of the block. The block begins with b'\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xff'",
+        "raised_at": 63,
+        "target_range": [
+          27,
+          115
+        ],
+        "draws": [
+          "_Warnings.__init__:nondet_int",
+          "<module>:nondet_bytes"
+        ],
+        "arguments": {
+          "block": "<non-scalar; not captured>",
+          "length_before_block": null,
+          "raise_on_late_block": false
+        }
+      },
+      "esbmc_status": "violation_found",
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 63,
+        "runs": 400,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "message": "Could not find the standard block header (\"#(\") indicating the start of the block. The block begins with b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'",
+        "raised_at": 63,
+        "target_range": [
+          27,
+          115
+        ],
+        "draws": [
+          "_Warnings.__init__:nondet_int",
+          "<module>:nondet_bytes"
+        ],
+        "arguments": {
+          "block": "<non-scalar; not captured>",
+          "length_before_block": null,
+          "raise_on_late_block": false
+        }
+      },
+      "unwind": 20,
+      "timeout_escalated": 300,
+      "seconds": 899.787,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "PrettyTable._get_options",
+        "suspect_expression": "options[option] = getattr(self, '_' + option)",
+        "line": 0,
+        "trigger_condition": "Item 1: the else branch reads object state (self._options and attributes '_' + option), not a free parameter. Item 2: no guard; getattr has no default, so a missing attribute is not caught. Item 3: no try/except. Item 4: if any name in self._options has no matching self._<name> attribute, any call whose kwargs omit that option raises AttributeError. Whether this is reachable depends on __init__, which is not in the provided context, so the finding is reported with that dependency noted.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "369d2e6b4ab4"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent did not finish: TimeoutExpired",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/369d2e6b4ab4/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "timeout",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"title\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "timeout",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"title\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 902.497,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/resources/messagebased.py",
+        "function": "MessageBasedResource.read",
+        "suspect_expression": "message = self._read_raw().decode(enco)",
+        "line": 0,
+        "trigger_condition": "Item 1: the bytes come from the device through _read_raw(), and enco comes from the free parameter encoding or from self._encoding. Item 2: there is no guard on the decoded content and no try/except, so any byte sequence invalid in enco is passed through. Item 3: the exception is not caught. Item 4: encoding='ascii' with device bytes b'\\xff' raises UnicodeDecodeError at line 493 (or line 496 in the else branch when termination is passed), so the function raises instead of returning a str. The rule is documented and depends only on the bytes and the encoding argument.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "39f6ac35fcdd"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: subscripting a value whose type is not known is not supported); under CPython MessageBasedResource.read raises UnicodeDecodeError at the suspect expression with inputs []",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/39f6ac35fcdd/harness.py",
+      "retried": true,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "README.rst:107\n--------------\n\nThe documentation can be read online at https://pyvisa.readthedocs.org\n\n\nCiting\n\ndocs/source/advanced/backends.rst:109\nrequire:\n\n    - **read**: Reads data from device or interface synchronously.\n    - **write**: Writes data to device or interface synchronously.\n\nFor other usages or devices, you might need to implement other functions. Is\n\ndocs/source/advanced/backends.rst:184\n    def poke_32(self, session, address, data):\n    def poke_64(self, session, address, data):\n    def read(self, session, count):\n    def read_asynchronously(self, session, count):\n    def read_stb(self, session):\n    def read_to_file(self, session, filename, count):\n\ndocs/source/faq/migrating.rst:247\n\nHistorically, the method ``ask`` has been used in PyVISA to do a ``write`` followed\nby a ``read``. But in many other programs this operation is called ``query``. Thereby\nwe have decided to switch the name, keeping an alias to help with the transition.\n\nHowever, ``ask_for_values`` has not been aliased to ``query_values`` because the API",
+      "agent_output": "ce.\n\nThe three failing properties are in `strlen`, `__ESBMC_list_size` (`TypeError: object of this type has no len()`) and `read` itself. They look like they come from `len(termination)` and the slice at the end, not from the `.decode(enco)` suspect line. I didn't check which one the `read` property is. So the verdict doesn't yet show the `UnicodeDecodeError` from your hypothesis.\n\nHow the stubs differ from the real code:\n- **`_read_raw`:** it always returns the fixed `b'\\xff'`, not a nondeterministic value. ESBMC rejected a `-> bytes` return it couldn't size and doesn't support `bytearray`. The real function returns a `bytearray`.\n- **Class attributes:** `_encoding` and `_read_termination` are set from constructor arguments, and `encoding`, `termination` and the construction arguments are `nondet_str()`.\n- **`read_termination_context`:** it returns a stub context manager.\n- **`warnings`:** ESBMC has no model for it, so I replaced it with a stub module object whose `warn` does nothing.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 8,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 9,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 10,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 11,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 12,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 13,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 14,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 15,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 16,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 17,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 18,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 19,
+          "kind": "crash",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 20,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 21,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 22,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "first_attempt": {
+        "target_preserved": false,
+        "replay": {
+          "status": "unavailable",
+          "exception_type": "",
+          "line": null,
+          "runs": 0,
+          "reason": "no counterexample values to replay",
+          "inputs": null,
+          "message": "",
+          "raised_at": null,
+          "target_range": null,
+          "draws": null,
+          "arguments": null
+        },
+        "esbmc_status": "violation_found",
+        "smoke": {
+          "status": "reproduced",
+          "exception_type": "LookupError",
+          "line": 51,
+          "runs": 1,
+          "reason": "",
+          "inputs": [
+            0,
+            "",
+            "",
+            "",
+            "",
+            0
+          ],
+          "message": "unknown encoding: ",
+          "raised_at": 51,
+          "target_range": [
+            40,
+            62
+          ],
+          "draws": [
+            "_WarningsModule.__init__:nondet_int",
+            "<module>:nondet_str",
+            "<module>:nondet_str",
+            "<module>:nondet_str",
+            "<module>:nondet_str",
+            "_TermContext.__init__:nondet_int"
+          ],
+          "arguments": {
+            "self": "<non-scalar; not captured>",
+            "termination": "",
+            "encoding": ""
+          }
+        },
+        "unwind": 20,
+        "replayed_original_body": true,
+        "verdict": "UNVALIDATED",
+        "reason": "Unsupported: calling method 'decode' on a value whose class is not known; unwinding assertion loop 2; TypeError: object of this type has no len()"
+      },
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "UnicodeDecodeError",
+        "line": 44,
+        "runs": 1,
+        "reason": "",
+        "inputs": [],
+        "message": "'ascii' codec can't decode byte 0xff in position 0: ordinal not in range(128)",
+        "raised_at": 44,
+        "target_range": [
+          37,
+          58
+        ],
+        "draws": [],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "termination": null,
+          "encoding": null
+        }
+      },
+      "esbmc_status": "unsupported_case",
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "UnicodeDecodeError",
+        "line": 44,
+        "runs": 1,
+        "reason": "",
+        "inputs": [],
+        "message": "'ascii' codec can't decode byte 0xff in position 0: ordinal not in range(128)",
+        "raised_at": 44,
+        "target_range": [
+          37,
+          58
+        ],
+        "draws": [],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "termination": null,
+          "encoding": null
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 1,
+        "total": 1,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "MessageBasedResource.read is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/pyvisa/agent_cases/39f6ac35fcdd/retry/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.06s",
+        "route": "replay"
+      },
+      "seconds": 360.648,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/thirdparty/prettytable.py",
+        "function": "TableHandler.generate_table",
+        "suspect_expression": "for i in range(1, appends):",
+        "line": 0,
+        "trigger_condition": "Item 1: row[0] is taken from parsed HTML cells, so its length is free. Item 2: the guard len(row[0]) < self.max_row_width admits every short row, and nothing blocks the off-by-one. Item 3: no try/except. Item 4: concrete input self.max_row_width=3 and row[0]=['a'] gives appends=2, range(1,2) adds one '-', so len(row[0])=2, not 3. If self.max_row_width was set by a prior full-width header row, the later table.add_row(row[0]) receives a row one cell short of the field names and prettytable raises ValueError. Item 5: the property is a Python exception raised by a library rule that depends only on the row length.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "d323fa6b3e1b"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent did not finish: TimeoutExpired",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/d323fa6b3e1b/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: \"PrettyTable\" has no attribute \"field_names\"; maybe \"_field_names\"?  [attr-defined]",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"__ESBMC_assume\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 2,
+          "kind": "timeout",
+          "warnings": [
+            "body_changed"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 950.522,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+        "function": "VisaLibraryBase.__uninstall_all_handlers_helper",
+        "suspect_expression": "for element in self.handlers[session]",
+        "line": 0,
+        "trigger_condition": "Item 1: session is a free parameter of the public uninstall_all_visa_handlers, so any VISASession value reaches it. Item 2: nothing checks membership in self.handlers, and the caller only checks session is not None. Item 3: no try/except. Item 4: a session that never had a handler installed, or a second call for the same session after the first call's del on line 377 removed its key, makes self.handlers[session] raise KeyError on a plain dict. Whether this is a bug depends on the type of self.handlers, which is not shown.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "ea6f225651d9"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/ea6f225651d9/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/source/advanced/backends.rst:64\nWhat does a minimum backend looks like? Quite simple::\n\n    from pyvisa.highlevel import VisaLibraryBase\n\n    class MyLibrary(VisaLibraryBase):\n        pass\n\ndocs/source/advanced/backends.rst:97\n\n  A |ResourceManager| attribute check for \n  :class:`pyvisa.highlevel.VisaLibraryBase.open_resource` is implemented \n  in order to support custom opening handling by the new backend implementation.\n\nBut of course you cannot do anything interesting with just this. In general you\n\ndocs/source/advanced/backends.rst:118\n:class:`pyvisa.errors.VisaIOWarning` if necessary, and store error code on a\nper session basis. This can be done easily by calling\n:py:meth:`~pyvisa.highlevel.VisaLibraryBase.handle_return_value` with the session\nand return value.\n\n\n\ndocs/source/api/resourcemanager.rst:6\n----------------\n\n.. autoclass:: pyvisa.highlevel.ResourceInfo\n\n.. autoclass:: pyvisa.highlevel.ResourceManager\n    :members: close, session, list_resources, list_resources_info, resource_info, open_bare_resource, open_resource, last_status",
+      "agent_output": "nly if the key is missing after the loop, which doesn't happen on a plain call.\n- ESBMC rejected `defaultdict` (`subscripting a value whose type is not known`), so `_Handlers` stands in for it. Its `__getitem__` returns one list whatever the key, and its `__delitem__` resets that list.\n- The driver seeds one nondeterministic handler tuple, then calls `uninstall_all_visa_handlers(nondet_int())`, which calls the helper.\n\n**Deviations from the rules**\n- I added one line to the target body, `element: tuple[int, int, int, int]`, before the loop. Without it ESBMC fails with \"subscripting a value whose type is not known\".\n- The public method is reduced to the `session is not None` branch.\n\n**ESBMC output**\n- The failures are `IndexError` at line 23, a loop-unwinding failure and a `KeyError` at the `del` (13 of 16 properties failed). My reading is that these come from how ESBMC models my stub, not from the real code. I didn't confirm that, and a CPython replay of `harness.py` should settle it.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 8,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 84.974,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/highlevel.py",
+        "function": "ResourceManager.register_resource_class",
+        "suspect_expression": "attributes.AttributesPerResource[interface_type, resource_class]",
+        "line": 0,
+        "trigger_condition": "Item 1: interface_type and resource_class come from the caller's decorator arguments with no restriction in the caller. Item 2: no guard blocks an unknown pair before the subscript at line 2959. Item 3: no try/except around the loop. Item 4: a pair such as (InterfaceType.usb, 'SOME_NEW_CLASS') that has no entry in AttributesPerResource would reach the subscript. Whether this raises depends on the container type, which is not in the provided context, so the result is reported as a hypothesis, not a confirmed defect.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "e926aabb4fbb"
+      },
+      "verdict": "UNVALIDATED",
+      "reason": "uncaught exception: KeyError",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/e926aabb4fbb/harness.py",
+      "retried": true,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/source/advanced/backends.rst:64\nWhat does a minimum backend looks like? Quite simple::\n\n    from pyvisa.highlevel import VisaLibraryBase\n\n    class MyLibrary(VisaLibraryBase):\n        pass\n\ndocs/source/advanced/backends.rst:97\n\n  A |ResourceManager| attribute check for \n  :class:`pyvisa.highlevel.VisaLibraryBase.open_resource` is implemented \n  in order to support custom opening handling by the new backend implementation.\n\nBut of course you cannot do anything interesting with just this. In general you\n\ndocs/source/advanced/backends.rst:118\n:class:`pyvisa.errors.VisaIOWarning` if necessary, and store error code on a\nper session basis. This can be done easily by calling\n:py:meth:`~pyvisa.highlevel.VisaLibraryBase.handle_return_value` with the session\nand return value.\n\n\n\ndocs/source/api/resourcemanager.rst:6\n----------------\n\n.. autoclass:: pyvisa.highlevel.ResourceInfo\n\n.. autoclass:: pyvisa.highlevel.ResourceManager\n    :members: close, session, list_resources, list_resources_info, resource_info, open_bare_resource, open_resource, last_status",
+      "agent_output": "onsequence of my model, not a confirmed defect. No pyvisa source is in this case folder, so I could not check it.\n\n**Stubs (all in `harness.py`):** `attributes`, `constants`, `logger`, `copy`, `chain`, `getattr`, `hasattr`, `setattr`, and a small `_Set` class for `copy.copy` results. `hasattr` returns a nondeterministic bool and `getattr` returns its default. These are the stubs I chose, not confirmed pyvisa behaviour.\n\n**Other notes:**\n- Three ESBMC conversion errors had to be fixed along the way: a class name referenced inside a method, `getattr` and `setattr` being undefined, and `hasattr` requiring a literal string.\n- One warning remains (`'struct __ESBMC_PyListObj' object has no attribute 'add'`). It comes from the target's `set()` default argument, which my `getattr` stub ignores, so I left it.\n- I did not run the CPython replay, and I did not run the `reparos-aprendidos` procedure because no repair was needed.\n- The `bin/esbmc` wrapper also writes a round folder under `rounds/`.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "first_attempt": {
+        "target_preserved": false,
+        "replay": {
+          "status": "unavailable",
+          "exception_type": "",
+          "line": null,
+          "runs": 0,
+          "reason": "no counterexample values to replay",
+          "inputs": null,
+          "message": "",
+          "raised_at": null,
+          "target_range": null,
+          "draws": null,
+          "arguments": null
+        },
+        "esbmc_status": "violation_found",
+        "smoke": {
+          "status": "unavailable",
+          "exception_type": "",
+          "line": null,
+          "runs": 0,
+          "reason": "not executed on host: uses hasattr without a literal attribute name",
+          "inputs": null,
+          "message": "",
+          "raised_at": null,
+          "target_range": null,
+          "draws": null,
+          "arguments": null
+        },
+        "unwind": 20,
+        "replayed_original_body": true,
+        "verdict": "UNVALIDATED",
+        "reason": "uncaught exception: KeyError"
+      },
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "not executed on host: uses hasattr without a literal attribute name",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "violation_found",
+      "smoke": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "not executed on host: uses hasattr without a literal attribute name",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 223.038,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+        "function": "_ResourceNameBase.from_kwargs",
+        "suspect_expression": "subclass = _SUBCLASSES[interface_type, resource_class]",
+        "line": 0,
+        "trigger_condition": "resource_class is a free kwarg with no type restriction: it comes from kwargs.pop at line 242 or 244, and the caller forwards user kwargs unchanged. Calling with resource_class=['INSTR'] (or any unhashable value) and an interface_type valid for either branch makes the tuple key unhashable at line 248. The TypeError escapes the function because the only handler there is except KeyError. The documented function contract converts lookup failures into InvalidResourceName, so this leaks a different exception.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "5fa64258c368"
+      },
+      "verdict": "MISSING_DEPENDENCY",
+      "reason": "ERROR: Object \"kwargs\" not found.",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/5fa64258c368/harness.py",
+      "retried": true,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "ind 20`. `str()` keeps the text identical for any type.\n4. The registry stub is reduced to `TCPIP/INSTR` (default resource class branch) and `PXI/BACKPLANE` (required resource class branch), and the stub messages are shortened. The full 17-entry table alone pushed the memcpy unwinding over the bound.\n5. The driver calls `from_kwargs` with `TCPIP` and `PXI`, passes a nondeterministic list as `resource_class`, and catches only the documented `InvalidResourceName`. No asserts were added and the suspect expression is unchanged.\n\n**Next step**\n\nThe hypothesis needs CPython replay to be confirmed. ESBMC's dict model does not reproduce the `TypeError`, so an ESBMC-only verdict cannot settle it. Whether to report the unhashable-key modelling gap upstream is your call; per your rules, I would first check whether a workaround exists.\n\nScratch probes are in `/tmp/probe_kw_a` and `/tmp/probe_kw_b`, outside the case folder. The `esbmc` wrapper also wrote round folders under `rounds/` for each call.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 8,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 9,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 10,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 11,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 12,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 13,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 14,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 15,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 16,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 17,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 18,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 19,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 20,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 21,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 22,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 23,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 24,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 25,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 26,
+          "kind": "crash",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 27,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 28,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 29,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 30,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 31,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 32,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 33,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 34,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 35,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 36,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "first_attempt": {
+        "target_preserved": false,
+        "replay": {
+          "status": "other_failure",
+          "exception_type": "TypeError",
+          "line": 67,
+          "runs": 3,
+          "reason": "",
+          "inputs": [
+            0
+          ],
+          "message": "'classmethod' object is not callable",
+          "raised_at": 67,
+          "target_range": [
+            32,
+            62
+          ],
+          "draws": [
+            "<module>:nondet_list"
+          ],
+          "arguments": null
+        },
+        "esbmc_status": "violation_found",
+        "smoke": {
+          "status": "reproduced",
+          "exception_type": "TypeError",
+          "line": 50,
+          "runs": 1,
+          "reason": "",
+          "inputs": [
+            0
+          ],
+          "message": "unhashable type: 'list'",
+          "raised_at": 50,
+          "target_range": [
+            31,
+            61
+          ],
+          "draws": [
+            "<module>:nondet_list"
+          ],
+          "arguments": {}
+        },
+        "unwind": 20,
+        "replayed_original_body": true,
+        "verdict": "OTHER_FAILURE",
+        "reason": "uncaught exception: InvalidResourceName_ptr"
+      },
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 196,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          55,
+          85
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 571.649,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/pyvisa/pyvisa/rname.py",
+        "function": "_ResourceNameBase.from_kwargs",
+        "suspect_expression": "interface_type = kwargs.pop('interface_type')",
+        "line": 0,
+        "trigger_condition": "The first statement pops interface_type with no default and no guard. A call without that key, for example assemble_canonical_name(resource_class=...) reaching this function through **kwargs, raises KeyError before the InvalidResourceName check at line 238-239 runs. The function's own error contract for invalid interface input is InvalidResourceName, so callers catching that type miss this path.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "0d3edf69d447"
+      },
+      "verdict": "MISSING_DEPENDENCY",
+      "reason": "ERROR: Object \"kwargs\" not found.",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/pyvisa/agent_cases/0d3edf69d447/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "- No assertions and no guards around `kwargs.pop(\"interface_type\")`.\n\n**Evidence from the call graph:**\n- `graph.py` reports no callers of `assemble_canonical_name` in `original.py`, so I found no real in-repo call site that omits `interface_type`. The driver follows your hypothesis's example call, not an observed caller. `assemble_canonical_name` is a public function, so external users are the only callers I can point to.\n- Reading the code, the hypothesis holds: `kwargs.pop(\"interface_type\")` has no default, so a missing key raises `KeyError` before the `InvalidResourceName` check. A run should show that as an uncaught exception if ESBMC models it that way.\n\n**Not yet confirmed:**\n- Whether ESBMC accepts `**kwargs` on a classmethod and the tuple-keyed `_SUBCLASSES` dict. These are the likeliest conversion errors.\n- `nondet_str` and `nondet_int` are used without import, following the existing repair examples. The CPython replay will fail on those names unless the replay provides them.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 47,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          ""
+        ],
+        "message": "'interface_type'",
+        "raised_at": 47,
+        "target_range": [
+          45,
+          75
+        ],
+        "draws": [
+          "<module>:nondet_str"
+        ],
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 55.509,
+      "notebook_version": "b59f06d0f221"
+    }
+  ]
+}

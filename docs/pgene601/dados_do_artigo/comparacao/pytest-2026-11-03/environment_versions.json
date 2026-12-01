@@ -1,0 +1,30 @@
+{
+  "pymodbus": {
+    "python": "3.12.3",
+    "pytest": "9.1.1"
+  },
+  "opcua": {
+    "python": "3.12.3",
+    "pytest": "9.2.0"
+  },
+  "cantools": {
+    "python": "3.12.3",
+    "pytest": "7.4.4"
+  },
+  "python-can": {
+    "python": "3.12.3",
+    "pytest": "7.3.2"
+  },
+  "pyrtcm": {
+    "python": "3.12.3",
+    "pytest": "9.2.0"
+  },
+  "gpiozero": {
+    "python": "3.12.3",
+    "pytest": "9.2.0"
+  },
+  "repo_venv": {
+    "python": "3.12.3",
+    "pytest": "9.0.3"
+  }
+}

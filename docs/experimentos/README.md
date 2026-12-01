@@ -1830,3 +1830,29 @@ Escrito em 26/11/2026, depois das rodadas, para registrar versões que faltavam 
 - **Scans de CPS de 18/11.** gpiozero, paho-mqtt, python-snap7, canopen, enviro, cantools, python-can e pyvisa (e GPS, de 12/11), em `artifacts/cps/<projeto>/`. Seleção por PageRank (`scan_selection.json`), 20 funções por projeto, variantes A1, A2 e A12, verificação pelo agente (Claude Code com o plugin do ESBMC). Modelo: Sonnet. ESBMC: 8.6.0 pelos logs; commit não registrado. Pipeline: commit `4e60a6a` no gpiozero e `a5b56ab` no pyvisa, segundo `docs/projeto/registro_scan_cps_2026-11-18.md`; nos demais não conferido.
 - **Pylint nos 47 (23/11).** Pylint 4.1.4, modos padrão e `-E`, sem ESBMC e sem LLM. Saída em `artifacts/pgene601/pylint-2026-11-23/` (`RESUMO.md`); script `scripts/pgene601_pylint_baseline.py`.
 - **Reprodução das issues em terceiros (24 e 25/11).** Harness escrito à mão, sem LLM, em `artifacts/pgene601/reproducao_issues_2026-11-25/`. ESBMC: binário de `~/esbmc-master/build`, que se identifica como 8.7.0 e foi compilado em 23/11 às 11:02 (o mesmo dos scans da Amazon de 22 e 23/11). Commit provável: master `b344afde66`, que era o HEAD do checkout desde as 10:50 do mesmo dia, segundo o reflog do `~/esbmc-master` (conferido em 26/11); o binário não grava o commit.
+
+## Repetição da rodada de referência dos 47 (28/11/2026)
+
+**Estado: concluída em 29/11/2026** (r2 terminou 01:21, r3 04:53; ambas na primeira tentativa, código de saída 0). Registrado antes de qualquer resultado. Escrito pela IA (Claude Code) a pedido de Fernanda; a decisão de repetir é dela, motivada pelo comentário do orientador de 27/11 ("A rodada dos 47 bugs foi única; repita para medir a variância").
+
+- **Objetivo.** Repetir `congelado-2026-11-16-r1` com a mesma configuração para medir quanto o resultado varia entre execuções do modelo. A tentativa anterior (`ruido-2026-11-14-r1`) parou no limite de uso e não vale.
+- **Igual a 16/11.** Commit do pipeline `f086e22` (worktree em `~/llm_esbmc-repeticao`), mesmo comando de `scripts/rodar_47_ruido.sh`, de ponta a ponta (detecção e verificação novas), `claude-sonnet-5-5` via `claude_cli` pela assinatura, perfil `congelado`, `--bound 5`, `--timeout 180`, ESBMC no commit `de72a905e0`.
+- **Diferente de 16/11 (forçado pelo ambiente).** O WSL foi atualizado para Ubuntu 26.04 e o disco E: (onde estava o binário de 16/11) não está montado. O ESBMC foi recompilado do mesmo commit em 28/11 (`~/esbmc-de72a905/build-bw`, Bitwuzla e Z3, sem Boolector, como indicam os logs de 16/11), com GCC 15 e Boost 1.90; o SHA-256 é outro. Python 3.14 em vez de 3.12. A versão do Claude Code CLI de 16/11 não foi registrada; a de agora vai em `commit.txt`.
+- **Conferência do binário antes da rodada.** Os programas de teste dos 13 `CONFIRMED` de 16/11 foram reexecutados com o binário novo (`--unwind` da tentativa, `--no-pointer-check`): 11 deram a mesma exceção; em `gps_127` a tentativa registrada era um timeout e o binário novo achou `TypeError` em vez de `ValueError`; em `pymodbus_2921` a mensagem registrada era "array bounds violated" e a nova leitura pegou `IndexError` (a seleção da linha pela IA pode explicar a diferença; não conferido). Isso não substitui a reprodução completa.
+- **Comando.** `scripts/rodar_47_repeticao_2026-11-28.sh` (saída `artifacts/pgene601/congelado-2026-11-28-r2`) e, em seguida, `scripts/rodar_47_repeticao_2026-11-28_r3.sh` (saída `...-r3`), que só começa quando a r2 grava `fim`. Fernanda pediu ao menos 3 execuções no total (16/11, r2 e r3), decidido antes de qualquer resultado da r2.
+- **Regras contra viés.** As mesmas de 16/11: o código não muda; falha de infraestrutura retoma a mesma rodada; métrica da `REGRA_DE_ACERTO_2026-11-14.md` (por função, dois níveis); vale a primeira execução completa; os números são relatados mesmo que piores.
+- **O que esta repetição permite dizer.** Três execuções dão uma ideia da ordem de grandeza da variação, não uma estimativa dela. As diferenças de ambiente acima também podem mudar o resultado e precisam ser ditas junto.
+
+### Resultado (29/11/2026)
+
+Conferido pela IA (Claude Code) em `v2_verify_report.json` de cada rodada (`evaluation.by_function`, regra por função). `commit.txt` de r2 e r3: `f086e22`, ESBMC 8.6.0 (SHA-256 `ac4bff52…`), Python 3.14.4, Claude Code 2.1.332.
+
+| Rodada | Apontados | Reproduzidos | Confirmados pelo ESBMC | Hipóteses | CONFIRMED (hipóteses) |
+|---|---|---|---|---|---|
+| r1 (16/11) | 47 | 13 | 8 | 106 | 13 |
+| r2 (28/11) | 46 | 11 | 7 | 105 | 13 |
+| r3 (29/11) | 47 | 11 | 8 | 103 | 14 |
+
+- Reproduzidos nas 3 rodadas: 9 defeitos; em 1 ou 2: 5; em nenhuma: 33. Confirmados pelo ESBMC nas 3: 6; em 1 ou 2: 3; em nenhuma: 38.
+- Os que mudam (reproduzido, confirmado) em r1, r2, r3: `dronekit_890` (S,S / N,N / S,S); `mavproxy_1447` (S,N / S,N / N,N); `mavproxy_1572` (N,N / S,S / S,S); `piouart_6` (S,N / N,N / N,N); `pymodbus_2921` (S,S / N,N / N,N).
+- Não separado ainda: quanto da diferença vem do modelo e quanto do ambiente (binário recompilado, Python 3.14).

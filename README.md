@@ -7,6 +7,33 @@ Pipeline de pesquisa que combina análise semântica por LLM com verificação f
 
 ---
 
+## Como reproduzir o artigo (47 defeitos e varreduras)
+
+Branch `feat/disciplina-pgene601`. Há dois caminhos.
+
+**1. Ver os resultados sem rodar nada.** Os relatórios que sustentam cada número do artigo estão em
+[`docs/pgene601/dados_do_artigo/`](docs/pgene601/dados_do_artigo/README.md) (rodadas dos 47, varreduras,
+comparações com mypy, Pylint e pytest, reprodução das issues). O mapa "número do artigo → arquivo" está em
+[`docs/pgene601/artigo/mapa_dados.md`](docs/pgene601/artigo/mapa_dados.md) e
+[`dados_para_o_artigo.md`](docs/pgene601/artigo/dados_para_o_artigo.md).
+
+**2. Rodar de novo.**
+
+- **Ambiente:** seção "Instalação" abaixo; ESBMC com as versões de [`docs/experimentos/ESBMC_VERSOES.md`](docs/experimentos/ESBMC_VERSOES.md)
+  (as rodadas do artigo usaram o commit `de72a905e0`, ESBMC 8.6.0); a LLM foi o Claude Sonnet 5.5 pelo Claude Code.
+- **Os 47 defeitos:** dados em `dataset/disciplina_pgene601/` (origem em
+  [`docs/projeto/ORIGEM_DOS_47_BUGS.md`](docs/projeto/ORIGEM_DOS_47_BUGS.md)). Comando da rodada de referência:
+  `scripts/rodar_47_ruido.sh`; repetições: `scripts/rodar_47_repeticao_2026-11-28.sh` e `_r3.sh`. Ajuste o caminho do
+  `ESBMC` no começo de cada script.
+- **Varreduras (scans):** `scripts/scan_com_retomada.sh <repositório> <saída>` (e os lotes `scan_amazon_*.sh`);
+  resumo com `scripts/relatorio_scans.py`.
+- **Tabelas do artigo:** `scripts/pgene601_tabela.py`, `scripts/funil.py`, `scripts/pareado.py`.
+- **Custo e limites:** a rodada de referência custou cerca de US$ 42; a LLM não é determinística, por isso as repetições
+  r2 e r3 medem a variação entre execuções (`docs/experimentos/README.md`).
+- **Testes sem LLM:** `make test` (não chama API).
+
+---
+
 ## Pipeline atual
 
 O fluxo principal é a **V2**: a LLM aponta onde está o bug no código real, o pipeline monta a
@@ -98,8 +125,8 @@ Opções úteis: `--scan-duplicates` (busca issues e PRs do projeto no GitHub pe
 (exige `--scan-prefilter`), `--scan-verify agent`, `--scan-smells` (exploratório) e `--workers N`.
 O resumo lista, para cada achado apresentado, os testes do projeto que citam a função. Antes de abrir issue de um achado, confira duplicatas, o contrato do projeto e se ele não está arquivado.
 
-O código da V1 (fluxos A/B/C, benchmark V1 e ensemble) foi removido. Ficam os resultados em
-`archive/v1_reports/json/v1_benchmark/` e `archive/v1_logs/`, o dataset em `dataset/v1_sintetico/` e a descrição em `docs/historico/v1/`.
+O código da V1 (fluxos A/B/C, benchmark V1 e ensemble) foi removido. Fica o dataset em `dataset/v1_sintetico/` e a descrição
+em `docs/historico/v1/`. Os relatórios e logs da V1 saíram desta branch e estão na branch `feat/qualificacao`.
 
 ---
 
@@ -161,10 +188,7 @@ nos repositórios originais (commits, issues e pull requests). Repositórios com
 | `patches/` | patch real da correção de cada caso |
 | `ground_truths.json`, `manifest.json` | gabarito e proveniência, lidos só na avaliação |
 
-`dataset/coleta_bugsinpy/` guarda 199 bugs do BugsInPy validados pelos mantenedores e ainda não
-integrados ao dataset (ver o README da pasta).
-
-O mapa de todas as pastas de `dataset/` (inclusive `code_smell/`, `harness_bugs_reais/` e
+O mapa de todas as pastas de `dataset/` (inclusive `harness_bugs_reais/` e
 `disciplina_pgene601/`) está em [`dataset/README.md`](dataset/README.md).
 
 ---
@@ -314,13 +338,11 @@ Scripts da V2:
 | `scripts/v2_reverdict.py` | recalcula vereditos de um relatório sem chamar LLM nem ESBMC |
 | `scripts/v2_agent_arm.py` | braço experimental: Claude Code + plugin ESBMC nos casos que o motor não roda |
 | `scripts/fetch_v2_full_sources.py`, `scripts/fetch_v2_fixed_sources.py` | baixam os arquivos completos com bug e corrigidos |
-| `scripts/collect_validated_bugs.py`, `scripts/label_candidates.py` | coletam e rotulam bugs validados em `dataset/coleta_bugsinpy/` |
 
 ### Resultados V1 (histórico)
 
-A V1 não roda mais neste repositório: o código dos fluxos A/B/C foi removido. Os relatórios do
-benchmark V1 continuam em `archive/v1_reports/json/v1_benchmark/`, os logs em `archive/v1_logs/` e a descrição dos fluxos e
-métricas em [`docs/historico/v1/`](docs/historico/v1).
+A V1 não roda mais neste repositório: o código dos fluxos A/B/C foi removido. Os relatórios e logs
+do benchmark V1 saíram desta branch (estão na `feat/qualificacao`); a descrição dos fluxos e métricas fica em [`docs/historico/v1/`](docs/historico/v1).
 
 ---
 
@@ -419,10 +441,9 @@ llm-esbmc-pipeline/
 ├── dataset/                        # mapa completo em dataset/README.md
 │   ├── bugs_reais/                 # V2: 289 bugs reais (o código com bug de cada um)
 │   ├── harness_bugs_reais/         # harnesses feitos à mão em 09/09 (legado)
-│   ├── coleta_bugsinpy/            # coleta do BugsInPy (origem da coorte de rótulo automático)
 │   ├── v1_sintetico/               # V1: 70 arquivos sintéticos
-│   ├── code_smell/  disciplina_pgene601/
-├── scripts/                        # Rodadas, coleta de dados e utilitários
+│   ├── disciplina_pgene601/        # os 47 defeitos do artigo da PGENE601
+├── scripts/                        # Rodadas, scans e utilitários
 ├── tests/
 ├── docs/
 │   ├── v1/                         # Referência da V1

@@ -4,9 +4,7 @@
 dataset/
   bugs_reais/           o dataset: 289 bugs reais, o código com bug de cada um
   harness_bugs_reais/   harnesses escritos à mão em 09/09 para parte desses bugs (legado)
-  coleta_bugsinpy/      a coleta do BugsInPy que gerou a coorte de rótulo automático
   v1_sintetico/         as 70 funções sintéticas da V1
-  code_smell/           trechos com code smells rotulados por humanos (fora do pipeline)
   disciplina_pgene601/  corpus da disciplina PGENE601: 47 bugs ciber-físicos no formato V2
 ```
 
@@ -26,9 +24,7 @@ dataset/
 |---|---|---|---|---|
 | `bugs_reais/` | **o dataset**: 289 bugs reais de 41 projetos | V2 | sim | **sim** |
 | `harness_bugs_reais/` | harnesses escritos à mão em 09/09 (115 bugs) e os 18 que o ESBMC rodava | V2 antiga | sim | só o avaliador, pelos nomes dos arquivos |
-| `coleta_bugsinpy/` | os 199 bugs coletados do BugsInPy: arquivos baixados e rótulos | V2 | sim | não (o pipeline lê o `bugs_reais/`) |
 | `v1_sintetico/` | 70 funções sintéticas (bugs, funções limpas e code smells) | V1 | não se aplica | só no benchmark V1 |
-| `code_smell/` | 379 trechos com code smells rotulados por humanos (3 fontes externas) | nenhuma | rótulo humano | não |
 | `disciplina_pgene601/` | corpus da disciplina PGENE601 (Python ciber-físico): 47 bugs no formato V2; `geral/` guarda a triagem inicial | nenhuma | ainda não | não |
 
 ## `bugs_reais/`: o dataset
@@ -106,6 +102,8 @@ nomes dos arquivos de `harness_manual_0909/` para casar o gabarito antigo.
 
 ## Regra para o que vem depois
 
-- Bug novo entra primeiro em `coleta_bugsinpy/` (coleta e rótulos) e chega ao `bugs_reais/` pelo
-  `scripts/build_v2_bugsinpy.py`.
+- Bug novo chega ao `bugs_reais/` pelo `scripts/build_v2_bugsinpy.py` (que precisa da coleta de volta; ver a `feat/qualificacao`). A pasta de coleta do BugsInPy (`coleta_bugsinpy/`) e os
+  dados de code smell saíram desta branch e estão na `feat/qualificacao`.
 - Nenhum harness escrito à mão: o pipeline gera o harness (níveis 1 e 2) a cada rodada.
+
+> `coleta_bugsinpy/` e `code_smell/` foram retiradas desta branch em 01/12/2026 por não serem usadas no artigo; estão na `feat/qualificacao`.

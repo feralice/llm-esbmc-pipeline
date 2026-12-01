@@ -1,0 +1,196 @@
+[
+ {
+  "id": "bn_ddt4all_1722",
+  "exc": "TypeError",
+  "lines": [
+   698
+  ],
+  "default": {
+   "698": [
+    "too-many-function-args: Too many positional arguments for function call"
+   ]
+  },
+  "default_total": 203,
+  "default_fixed_same_msg": false,
+  "errors": {
+   "698": [
+    "too-many-function-args: Too many positional arguments for function call"
+   ]
+  },
+  "errors_total": 2,
+  "errors_fixed_same_msg": false
+ },
+ {
+  "id": "bn_ddt4all_1389",
+  "exc": "ValueError",
+  "lines": [
+   643
+  ],
+  "default": {},
+  "default_total": 233,
+  "errors": {},
+  "errors_total": 1
+ },
+ {
+  "id": "bn_miio_1138",
+  "exc": "TypeError",
+  "lines": [
+   182
+  ],
+  "default": {
+   "182": [
+    "consider-using-f-string: Formatting a regular string which could be an f-string"
+   ]
+  },
+  "default_total": 18,
+  "default_fixed_same_msg": true,
+  "errors": {},
+  "errors_total": 2
+ },
+ {
+  "id": "bn_pyxcp_288",
+  "exc": "TypeError",
+  "lines": [
+   1047
+  ],
+  "default": {
+   "1047": [
+    "no-value-for-parameter: No value for argument 'address_ext' in method call"
+   ]
+  },
+  "default_total": 374,
+  "default_fixed_same_msg": false,
+  "errors": {
+   "1047": [
+    "no-value-for-parameter: No value for argument 'address_ext' in method call"
+   ]
+  },
+  "errors_total": 1,
+  "errors_fixed_same_msg": false
+ },
+ {
+  "id": "bn_solis_448",
+  "exc": "TypeError",
+  "lines": [
+   112
+  ],
+  "default": {},
+  "default_total": 37,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "bn_solarman_929",
+  "exc": "KeyError",
+  "lines": [
+   81
+  ],
+  "default": {},
+  "default_total": 63,
+  "errors": {},
+  "errors_total": 24
+ },
+ {
+  "id": "bn_venus_434",
+  "exc": "TypeError",
+  "lines": [
+   1210
+  ],
+  "default": {},
+  "default_total": 225,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "bn_venus_458",
+  "exc": "TypeError",
+  "lines": [
+   979
+  ],
+  "default": {
+   "979": [
+    "line-too-long: Line too long (137/100)"
+   ]
+  },
+  "default_total": 245,
+  "default_fixed_same_msg": true,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "bn_pai_651",
+  "exc": "KeyError",
+  "lines": [
+   876
+  ],
+  "default": {},
+  "default_total": 89,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "bn_bambu_2066",
+  "exc": "AttributeError",
+  "lines": [
+   461
+  ],
+  "default": {},
+  "default_total": 567,
+  "errors": {},
+  "errors_total": 14
+ },
+ {
+  "id": "bn_bambu_2019",
+  "exc": "AttributeError",
+  "lines": [
+   740
+  ],
+  "default": {},
+  "default_total": 143,
+  "errors": {},
+  "errors_total": 9
+ },
+ {
+  "id": "bn_pymavlink_1245",
+  "exc": "AttributeError",
+  "lines": [
+   1754
+  ],
+  "default": {
+   "1754": [
+    "no-member: Instance of 'Popen' has no 'close' member"
+   ]
+  },
+  "default_total": 537,
+  "default_fixed_same_msg": false,
+  "errors": {
+   "1754": [
+    "no-member: Instance of 'Popen' has no 'close' member"
+   ]
+  },
+  "errors_total": 3,
+  "errors_fixed_same_msg": false
+ },
+ {
+  "id": "bn_bleak_1809",
+  "exc": "AttributeError",
+  "lines": [
+   226
+  ],
+  "default": {},
+  "default_total": 54,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "bn_thingsboard_2221",
+  "exc": "TypeError",
+  "lines": [
+   898
+  ],
+  "default": {},
+  "default_total": 409,
+  "errors": {},
+  "errors_total": 9
+ }
+]

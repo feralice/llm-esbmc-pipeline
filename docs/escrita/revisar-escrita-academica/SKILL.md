@@ -28,6 +28,15 @@ Leia [as diretrizes completas](references/diretrizes-integral.txt) antes de trab
 - Registre ferramenta e finalidade reais do uso de IA. Não declare “apenas gramática” se houve reescrita, análise ou interpretação. Não copie a declaração-modelo como se descrevesse automaticamente o trabalho da autora. IA não é coautora.
 - O protocolo do PDF pede leitura e cumprimento do guia, links de todas as referências, seção de declaração de IA e laudos de duas ou mais ferramentas com indicação inferior a 20%. Registre isso como exigência do guia, não como prova científica de autoria. Detectores são falíveis; não prometa pontuação, invente laudos ou altere texto para burlar detecção. Não envie manuscritos a serviços externos sem autorização.
 - O PDF menciona a Portaria CNPq 2664/2026 e políticas editoriais. Preserve essa atribuição; confirme a norma oficial antes de afirmar sua vigência ou alcance jurídico atual.
+- A Portaria CNPq 3.004/2026 (16/11/2026) complementa a 2.664 e detalha a declaração: em todas as fases da pesquisa, com **ferramenta e versão, fase e finalidade específica**, em seção própria do documento quando não houver campo no sistema; a verificação não pode ser delegada à IA. Resumo e fonte em [portaria-cnpq-3004-2026.md](references/portaria-cnpq-3004-2026.md); conferir no DOU oficial antes de citar.
+- Para a declaração, registre durante o trabalho o que a IA fez de fato (código, execução de experimentos, conferência de números, rascunhos marcados como sugestão, perguntas propostas e aceitas). A autora revisa e assina; não use texto pronto.
+
+## Como trabalhar com a autora
+
+- **Pensar junto.** Quando ela pedir para pensar junto, traga os fatos e uma pergunta por vez, em palavras simples; ofereça leituras alternativas como opções a avaliar, com a fraqueza de cada uma; ela responde do jeito dela e escreve o parágrafo. Se ela travar, diminua a pergunta ou mostre um caso real.
+- **Conferir no bruto.** Antes de pôr um número ou uma afirmação técnica no texto, confira no relatório, no log ou no código (com caminho e linha no comentário do `.tex`). Auditorias e resumos anteriores, inclusive os escritos por IA, são ponto de partida, não prova. Se algo que você disse se mostrar errado, diga e corrija.
+- **Marcar a origem.** Texto proposto pela IA leva comentário `% SUGESTÃO DA IA (data)`, com a fonte; revisão do texto dela leva `% Texto da autora ..., revisado pela IA`. Decisões dela ficam registradas como dela.
+- **Trabalhos correlatos.** Leia o artigo junto com ela, em partes (o que faz, dados, resultados, limitações), com trechos literais e o link; ela diz com as palavras dela onde difere do trabalho dela. Só entra referência com metadados conferidos na fonte; preprint marcado como preprint; texto sob embargo, só pelo que o resumo diz.
 
 ## Antes de entregar
 

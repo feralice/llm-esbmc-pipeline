@@ -1,0 +1,2066 @@
+{
+  "created_at": "2026-11-18T18:26:25.873633+00:00",
+  "config": {
+    "root": "/home/fernanda/cps_scan/python-snap7",
+    "variants": [
+      "A1",
+      "A2",
+      "A12"
+    ],
+    "model": "",
+    "caller_depth": 1,
+    "capabilities": null
+  },
+  "graph": {
+    "modules": 38,
+    "skipped_files": 0,
+    "functions": 741,
+    "verifiable_functions": 740,
+    "call_sites": 4501,
+    "resolved_calls": 1307,
+    "external_calls": 3194,
+    "functions_with_callers": 358
+  },
+  "detection": {
+    "functions": 20,
+    "failed": 0,
+    "hypotheses": 17,
+    "held": 13,
+    "tokens": 1891246,
+    "functions_detail": [
+      {
+        "key": "snap7.datatypes:S7DataTypes.get_size_bytes",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/datatypes.py",
+        "function": "S7DataTypes.get_size_bytes",
+        "line": 71,
+        "callers": 8,
+        "risky_operations": 1,
+        "centrality": 0.017567,
+        "position": 1,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/datatypes.py",
+            "function": "S7DataTypes.get_size_bytes",
+            "category": "",
+            "expression": "S7DataTypes.WORD_LEN_SIZE[word_len] * count",
+            "note": "word_len is a free parameter typed S7WordLen and goes straight into a dict subscript with no guard. If any S7WordLen member, or a None or other value, is not a key of WORD_LEN_SIZE, the lookup raises KeyError at line 73. Callers shown do not filter this: write_multi_vars builds S7WordLen(...) (which raises ValueError only for values outside the enum, not for missing dict keys), and _read_chunk_count and write_area pass word_len values whose origin is cut from the context. Whether this is reachable depends on the dict covering every enum member, which the context does not show; the finding is reported on that basis.",
+            "violated_property": "KeyError at S7DataTypes.WORD_LEN_SIZE[word_len] when word_len is an S7WordLen member missing from WORD_LEN_SIZE",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "snap7.client:Client.write_area",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client.write_area",
+        "line": 914,
+        "callers": 16,
+        "risky_operations": 2,
+        "centrality": 0.013276,
+        "position": 2,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+            "function": "Client.write_area",
+            "category": "",
+            "expression": "chunk_offset = offset // S7DataTypes.get_size_bytes(s7_word_len) * self._element_address_step(s7_word_len)",
+            "note": "Item 1: s7_word_len comes from the caller's word_len (free, Optional[WordLen]) or from the area default. Item 2: no guard on the divisor. Item 3: no try/except. Item 4: if some S7WordLen member makes get_size_bytes return 0, the multi-chunk path (taken when len(data) > max_chunk) raises ZeroDivisionError at the first loop iteration. The helper's return values are not in the context, so this is unconfirmed.",
+            "violated_property": "ZeroDivisionError at offset // S7DataTypes.get_size_bytes(s7_word_len) when get_size_bytes returns 0",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "chunk_size = min(remaining, max_chunk)  /  offset += chunk_size",
+            "explanation": "Item 1: max_chunk is the free return value of self._write_chunk_bytes. Item 2: nothing blocks max_chunk <= 0 on the multi-chunk path. Item 3: no exception is raised. Item 4: if max_chunk == 0, chunk_size is 0 and offset never advances, so the while loop never ends. If max_chunk < 0, offset decreases and remaining grows, so the loop also never ends. Nothing raises, so this is a hang, not a checked property.",
+            "review": {
+              "error": "TimeoutError: Timeout ao chamar claude -p."
+            }
+          },
+          {
+            "expression": "chunk_offset = offset // S7DataTypes.get_size_bytes(s7_word_len) * self._element_address_step(s7_word_len)",
+            "explanation": "Item 1: offset is the sum of chunk_size values that come from max_chunk. Item 2: no alignment guard. Item 3: no exception. Item 4: if element size is 2 and max_chunk is 5, the second chunk starts at offset 5. offset // 2 = 2 then drops one byte, so the write address is off by one element and the bytes at the chunk boundary go to the wrong place. This only happens if _write_chunk_bytes can return a non-aligned value, which the context does not show. It is a wrong-value result, not an exception.",
+            "review": {
+              "concrete": false,
+              "input": "none: no argument of write_area makes the wrong offset happen on its own",
+              "reason": "The claim needs max_chunk to be non-aligned to the element size (example max_chunk=5, element size 2). max_chunk comes from self._write_chunk_bytes, which is outside this function, so the failure depends on code the function does not contain. Within this function, offset is always a sum of chunk sizes and // and * raise no exception. The claim is therefore not concrete."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.client:Client._send_receive",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client._send_receive",
+        "line": 252,
+        "callers": 24,
+        "risky_operations": 1,
+        "centrality": 0.010668,
+        "position": 3,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+            "function": "Client._send_receive",
+            "category": "",
+            "expression": "for attempt in range(max_stale_retries + 1):",
+            "note": "For max_stale_retries = -1 (an int, so it passes the type hint), range(0) is empty. The request is sent at line 255, conn.receive_data() is never called, and the function raises S7ProtocolError('Failed to receive valid response') at the final raise. That message is wrong because no response was read. The unread response stays in the connection buffer and can be taken as the reply to a later request. The explicit raise is reached only through the argument value, so the failure is a rule about the argument.",
+            "violated_property": "explicit raise S7ProtocolError reached when max_stale_retries < 0; a negative retry count should be rejected (e.g. ValueError) before sending, not produce a receive-less failure that leaves the socket out of sync",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "snap7.client_base:ClientMixin._map_area",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._map_area",
+        "line": 320,
+        "callers": 4,
+        "risky_operations": 1,
+        "centrality": 0.00941,
+        "position": 4,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "snap7.client_base:ClientMixin._read_chunk_count",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._read_chunk_count",
+        "line": 294,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.005527,
+        "position": 5,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+            "function": "ClientMixin._read_chunk_count",
+            "category": "",
+            "expression": "count = min(self.pdu_length - 18, 8191) // width",
+            "note": "Item 1: width comes from a helper call on word_len, a free parameter. Item 2: nothing before line 296 checks width, and the line 297 guard only tests pdu_length and count, not width. Item 4: if some S7WordLen value makes get_size_bytes return 0, the call reaches line 296 with width = 0 and raises ZeroDivisionError before the S7ProtocolError guard runs. Whether this input exists depends on the helper, which is not in the given context.",
+            "violated_property": "ZeroDivisionError at min(self.pdu_length - 18, 8191) // width when get_size_bytes(word_len) returns 0",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+            "function": "ClientMixin._read_chunk_count",
+            "category": "",
+            "expression": "count = min(self.pdu_length - 18, 8191) // width",
+            "note": "Item 1: self.pdu_length is object state. Item 2: no guard on self.pdu_length precedes the subtraction on line 296, and the intended protection (line 297) runs after it. Item 4: if pdu_length is None (for example, before negotiation), self.pdu_length - 18 raises TypeError on line 296 and the function never reaches the S7ProtocolError raise. Reachability depends on the client's connection state, which the context does not show.",
+            "violated_property": "TypeError: unsupported operand type(s) for -: 'NoneType' and 'int' at self.pdu_length - 18",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "snap7.client_base:ClientMixin._write_chunk_bytes",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._write_chunk_bytes",
+        "line": 303,
+        "callers": 2,
+        "risky_operations": 2,
+        "centrality": 0.004602,
+        "position": 6,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+            "function": "ClientMixin._write_chunk_bytes",
+            "category": "",
+            "expression": "if chunk < width: raise S7ProtocolError('Negotiated PDU cannot hold one write element')  ...  return 1 if word_len == S7WordLen.BIT else chunk",
+            "note": "Input word_len=BIT with self.pdu_length below about 36 + width gives chunk < width, so line 309 raises S7ProtocolError before line 310 can return 1. The BIT path thus depends on the negotiated PDU size, while the code's own BIT branch shows the result should be 1 regardless. Whether a small pdu_length is reachable depends on the negotiation code, which is not in the context.",
+            "violated_property": "S7ProtocolError raised on the BIT path (explicit raise reached) although the function's BIT branch returns 1 independently of PDU size",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+            "function": "ClientMixin._write_chunk_bytes",
+            "category": "",
+            "expression": "if size % width:  ...  chunk = min(self.pdu_length - 35, 8191) // width * width",
+            "note": "If get_size_bytes(word_len) returns 0 for some enum member reachable through the callers (write_area passes BYTE, TIMER, COUNTER, and Client maps WordLen values), then size % width raises ZeroDivisionError on the first line. The function has no guard before it. The helper's semantics are not in the context, so this is a hypothesis to confirm by execution.",
+            "violated_property": "ZeroDivisionError at size % width when get_size_bytes(word_len) == 0 (verifiable only if the helper returns 0 for a reachable word_len)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "snap7.szl:_szl_data",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/szl.py",
+        "function": "_szl_data",
+        "line": 21,
+        "callers": 5,
+        "risky_operations": 1,
+        "centrality": 0.004343,
+        "position": 7,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/szl.py",
+            "function": "_szl_data",
+            "category": "",
+            "expression": "szl.Header.LengthDR",
+            "note": "szl is a free parameter typed S7SZL, and the function reads szl.Header.LengthDR with no guard and no try/except. If the S7SZL object is built with Header=None (for example on a short or malformed reply), evaluating szl.Header.LengthDR raises AttributeError. The callers parse_cpu_info_szl, parse_cpu_state_szl and parse_cp_info_szl do not check Header before calling target_function, so the exception propagates. Whether Header can be None depends on the S7SZL class, which is not in the context.",
+            "violated_property": "AttributeError at szl.Header.LengthDR when szl.Header is None",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/szl.py",
+            "function": "_szl_data",
+            "category": "",
+            "expression": "szl.Data[:szl.Header.LengthDR]",
+            "note": "szl.Data and szl.Header.LengthDR are object state with no guard. If szl.Data is None, the slice raises TypeError. If szl.Data holds non-int elements (for example str), the generator expression b & 255 raises TypeError. If LengthDR is a str or float, the slice raises TypeError. Whether these states are reachable depends on how S7SZL fills Data and Header, which is not in the context.",
+            "violated_property": "TypeError at szl.Data[:szl.Header.LengthDR] or at b & 255 when Data is None or holds non-int elements or LengthDR is not int/None",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "szl.Data[:szl.Header.LengthDR]",
+            "explanation": "LengthDR is object state with no guard on its sign. With LengthDR = -k (k > 0) and len(Data) > k, the slice returns Data without its last k bytes instead of the LengthDR bytes the name promises. No exception is raised, so the function silently returns a wrong-length result. Reachability depends on whether the decoder can produce a negative LengthDR; a 16-bit unsigned wire field would not.",
+            "review": {
+              "concrete": false,
+              "input": "_szl_data: szl.Data[:szl.Header.LengthDR]",
+              "reason": "Witness needs LengthDR = -k, but that depends on the ctypes type of Header.LengthDR, defined outside this function. Claim itself says unsigned 16-bit field makes it unreachable. Function has no sign guard, but reachability is not shown from this code alone."
+            },
+            "reason": "revisão: sem entrada concreta"
+          },
+          {
+            "expression": "szl.Data[:szl.Header.LengthDR]",
+            "explanation": "When LengthDR > len(szl.Data), for example a truncated reply where Data is shorter than the header declares, the slice silently returns fewer bytes than LengthDR, with no exception. parse_cpu_state_szl checks len(data) < 8, but parse_cp_info_szl does not check the length in the shown context, so it can decode a short buffer as if complete. The mismatch is a wrong result inside this function, not a crash.",
+            "review": {
+              "concrete": false,
+              "input": "none",
+              "reason": "Short slice is not a raise. Whether LengthDR > len(szl.Data) can occur depends on the ctypes array size of S7SZL.Data, which is defined outside this function. The claim also rests on caller behavior (parse_cp_info_szl). Using only this code, no concrete argument is shown to produce a wrong value."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.s7protocol:get_return_code_description",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/s7protocol.py",
+        "function": "get_return_code_description",
+        "line": 103,
+        "callers": 12,
+        "risky_operations": 1,
+        "centrality": 0.003945,
+        "position": 8,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "snap7.server:Server.stop",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/server/__init__.py",
+        "function": "Server.stop",
+        "line": 181,
+        "callers": 4,
+        "risky_operations": 1,
+        "centrality": 0.003474,
+        "position": 9,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "client_threads = self.clients[:]  ...  self.clients.clear()  self.client_count = 0",
+            "explanation": "A client connected after the snapshot at line 13 but before clear() at line 18 is dropped from self.clients, and client_count is reset to 0 while its handler thread is still alive, so it is never joined or closed. The lock is released between snapshot and clear, so this window exists whenever the accept path runs concurrently with stop. The result is a wrong internal state (thread alive, count 0), not an exception.",
+            "review": {
+              "concrete": false,
+              "input": "client_threads = self.clients[:] ... self.clients.clear(); self.client_count = 0",
+              "reason": "Race needs a concurrent accept path that appends to self.clients outside this function. No argument value to stop() triggers it, and the function's own code has no exception or wrong-value path here. Depends on callers and thread timing, so not concrete."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.client:Client.read_szl",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client.read_szl",
+        "line": 1969,
+        "callers": 9,
+        "risky_operations": 4,
+        "centrality": 0.003451,
+        "position": 10,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+            "function": "Client.read_szl",
+            "category": "",
+            "expression": "raise RuntimeError(f'Read SZL failed: {desc} (0x{return_code:02x})')",
+            "note": "return_code is taken from the response dict without a value-type check. If the parser yields None, then None != 255 is True, get_return_code_description runs, and the f-string :02x raises TypeError (ValueError for str) instead of the intended RuntimeError. Reachability depends on the protocol layer, which is not in the snippet.",
+            "violated_property": "TypeError at f-string format ':02x' on NoneType (expected RuntimeError); verifiable only if the parser can produce a non-int return_code",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "if return_code != 255: break",
+            "explanation": "A non-success return code on a follow-up fragment ends the loop silently. The function then builds szl from the partial accumulated_data and returns it as success. The first request raises for the same condition, so the caller gets truncated SZL with no signal. This is a wrong result, not an exception.",
+            "review": {
+              "concrete": false,
+              "input": "none: no ssl_id/index value triggers it. Trigger is return_code from a follow-up response via self._send_receive (PLC/environment).",
+              "reason": "Suspect branch fires only when a follow-up PDU returns return_code != 0xFF. That value comes from self._send_receive, i.e. the server, not from ssl_id or index. Claim depends on the environment, so not concrete from this function's own code. The silent truncation is real but the trigger is outside the function."
+            },
+            "reason": "revisão: sem entrada concreta"
+          },
+          {
+            "expression": "for _ in range(100): ... if last_data_unit == 0: break",
+            "explanation": "If the PLC keeps last_data_unit != 0 for 100 iterations, the loop ends with no error and the incomplete accumulated_data is returned as a complete SZL. A valid multi-fragment reply longer than 100 fragments reaches this path. The result is silent truncation.",
+            "review": {
+              "concrete": false,
+              "input": "for _ in range(100): ... if last_data_unit == 0: break",
+              "reason": "Loop outcome depends on last_data_unit from PLC responses, not on ssl_id or index. No argument value in this function fixes it. Silent truncation after 100 fragments is real but needs a server sending 100+ non-final fragments, which is environment behavior. Claim rests on the PLC, so not concrete."
+            },
+            "reason": "revisão: sem entrada concreta"
+          },
+          {
+            "expression": "szl.Header.LengthDR = len(accumulated_data)  /  for i, b in enumerate(accumulated_data[:min(len(accumulated_data), len(szl.Data))]): szl.Data[i] = b",
+            "explanation": "If accumulated_data is longer than len(szl.Data), the copy loop stores only the first len(szl.Data) bytes, but LengthDR gets the full length. The header then claims more bytes than the buffer holds. If the LengthDR field is narrower than the total, ctypes wraps the value silently. Both are wrong values with no exception.",
+            "review": {
+              "concrete": false,
+              "input": "szl.Header.LengthDR = len(accumulated_data) / for i, b in enumerate(accumulated_data[:min(len(accumulated_data), len(szl.Data))]): szl.Data[i] = b",
+              "reason": "No argument value triggers it. len(accumulated_data) grows from the PLC's replies via _send_receive, which this function does not control, so the trigger depends on the environment. The width of LengthDR and the size of szl.Data come from the S7SZL definition outside this function, so the ctypes-wrap half can't be shown from this code. The truncation itself is guarded by the min(), so only the header mismatch remains, and it needs a server response longer than the buffer."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.util.db:parse_specification",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/db.py",
+        "function": "parse_specification",
+        "line": 146,
+        "callers": 1,
+        "risky_operations": 1,
+        "centrality": 0.002732,
+        "position": 11,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "match = regex.match(line.strip()) with pattern (?P<var_name>.*?)\\s+(?P<_type>\\S+)$",
+            "explanation": "Item 1: line and db_specification come from the caller, which passes the text unfiltered (Row.__init__ at line 507). Item 2: the only guards are the empty and comment checks, which do not stop multi-token lines. Item 3: nothing is caught, and no exception is raised. Item 4: the line '0.0 data ARRAY [0..9] OF INT' matches with var_name='data ARRAY [0..9] OF' and _type='INT', and the line '0.0 x INT # note' matches with _type='note', so the function silently stores wrong (name, type) pairs with no failure.",
+            "review": {
+              "concrete": false,
+              "input": "0.0 x INT # note",
+              "reason": "Regex follows the function's own rule: var_name is everything between index and last token, type is last token. Both examples in the claim return what that rule defines. Calling them wrong needs an external table spec (inline comments, multi-token names) that this function's code does not state. Item 1 also depends on the caller."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.client:Client._connect",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client._connect",
+        "line": 468,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002697,
+        "position": 12,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "self.disconnect()",
+            "explanation": "Item 1: self.connection is object state. Item 2: the only protection is the except clause, which does not guard the disconnect() call itself. Item 3: the exception from disconnect() escapes the handler, so S7ConnectionError/S7Error is never raised and the caller sees a different exception type, breaking the documented contract of connect(). Item 4: a concrete path exists only if ISOTCPConnection(...) or connect() raises while disconnect() then fails on the half-initialised state, but the body of disconnect() and the constructor are not in the context, so the path cannot be confirmed from this code alone.",
+            "review": {
+              "concrete": false,
+              "input": "none",
+              "reason": "No argument value named. Whether self.disconnect() raises depends on its body, which is not in this function. Claim Item 4 concedes this. Also, the except clause does not guard disconnect(), but that alone does not make the suspect defective without a concrete raising input."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.tags:PLC4XTag.parse",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/tags.py",
+        "function": "PLC4XTag.parse",
+        "line": 273,
+        "callers": 2,
+        "risky_operations": 7,
+        "centrality": 0.002587,
+        "position": 13,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "snap7.ppi:PPIClient._exchange",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/ppi.py",
+        "function": "PPIClient._exchange",
+        "line": 345,
+        "callers": 3,
+        "risky_operations": 1,
+        "centrality": 0.002414,
+        "position": 14,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/ppi.py",
+            "function": "PPIClient._exchange",
+            "category": "",
+            "expression": "self.protocol.validate_pdu_reference(int(response['sequence']))",
+            "note": "The operand response comes from self.protocol.parse_response(self.transport.exchange(request)), which is external device input with no restriction in this function. No guard precedes response['sequence'], so a response without the key raises KeyError, a None or non-numeric value raises TypeError or ValueError from int(), and a None response raises TypeError on subscript. Each is an exception raised on a path with no try/except in this function. Whether a real device frame can reach this depends on parse_response, which is not in the context, so the reachability of the input is unconfirmed.",
+            "violated_property": "KeyError or ValueError at response['sequence'] / int(response['sequence']) when parse_response yields a dict without an int-convertible 'sequence' (e.g. malformed or short device frame)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "snap7.util.getters:get_bool",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_bool",
+        "line": 13,
+        "callers": 6,
+        "risky_operations": 1,
+        "centrality": 0.002256,
+        "position": 15,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+            "function": "get_bool",
+            "category": "",
+            "expression": "index_value = 1 << bool_index",
+            "note": "bool_index is a free int parameter. Negative values pass every path to the shift with no guard. Row.get_value builds it from user text, so a string such as '0.-1' reaches the shift as -1. Python raises ValueError on a negative shift count, so the function breaks on a valid-typed input.",
+            "violated_property": "ValueError: negative shift count at 1 << bool_index (bool_index = -1)",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+            "function": "get_bool",
+            "category": "",
+            "expression": "byte_value = bytearray_[byte_index]",
+            "note": "byte_index is a free parameter with no bounds check. Row.get_value passes an offset computed by get_offset into a buffer whose length is not checked here, so an offset at or beyond the buffer length is reachable. Indexing a bytearray past its end raises IndexError, which is a rule about the arguments and the buffer length.",
+            "violated_property": "IndexError at bytearray_[byte_index] (byte_index >= len(bytearray_))",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "current_value = byte_value & index_value",
+            "explanation": "For bool_index >= 8 the shift yields a mask above 0xFF, so byte_value & index_value is always 0 and the function returns False for every byte value. No exception is raised, so the bit the caller asked for is silently reported as False. The docstring limits bit_offset to 0-7, but the function does not enforce it on the Row.get_value path.",
+            "review": {
+              "concrete": false,
+              "input": "bytearray_=bytearray([0xFF]), byte_index=0, bool_index=8 -> index_value=256, current_value=0, returns False",
+              "reason": "Mask math is right: bit 8 is not in a byte, so & gives 0. No exception, no guard. But \"wrong value\" needs an intended contract: docstring says bit index but no range, and the claimed defect rests on Row.get_value callers passing 8+. That is caller-dependent, so not concrete from this function alone."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.client:Client._setup_communication",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client._setup_communication",
+        "line": 2696,
+        "callers": 3,
+        "risky_operations": 3,
+        "centrality": 0.002136,
+        "position": 16,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+            "function": "Client._setup_communication",
+            "category": "",
+            "expression": "if negotiated < 64:",
+            "note": "Item 1: params['pdu_length'] comes from the server reply, which the caller does not control. Item 2: the guard 'pdu_length' in params only checks that the key exists, not its type or whether it is None. Item 3: no try/except surrounds the comparison. Item 4: if the parser yields a str or None for this key, 'negotiated < 64' raises TypeError (for example '240' < 64 or None < 64). target_function is called from _do_reconnect and _connect with no validation of the reply, so this path is reachable. The exact type depends on the parser, which is not in the provided context.",
+            "violated_property": "TypeError at 'negotiated < 64' when params['pdu_length'] is not an int (str or None from the server reply)",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "negotiated = 240",
+            "explanation": "Item 1: negotiated comes from the server reply. Item 2: the guard covers only values below 64. Item 3: no exception is involved. Item 4: a valid reply with pdu_length=10 makes the client set self.pdu_length to 240, a value larger than the server negotiated. Values 64 to 239 are kept unchanged even though the log message calls 240 the minimum, so the stated rule and the code disagree. The consequence is a wrong result, not a crash: later requests may be sized above what the server accepts.",
+            "review": {
+              "concrete": false,
+              "input": "negotiated = 240",
+              "reason": "For pdu_length=10 the guard fires and assigns 240, which matches the function's own log text (\"using minimum 240\"), so the code does what it says. The claimed defect is the 64-239 gap, where values are kept even though the log calls 240 the minimum. That is a threshold/intent mismatch, not a wrong result from the suspect assignment. Whether 240 is an acceptable PDU length depends on the server, which is outside this function's code."
+            },
+            "reason": "revisão: sem entrada concreta"
+          }
+        ]
+      },
+      {
+        "key": "snap7.util.getters:get_word",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_word",
+        "line": 55,
+        "callers": 3,
+        "risky_operations": 6,
+        "centrality": 0.002044,
+        "position": 17,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+            "function": "get_word",
+            "category": "",
+            "expression": "data = bytearray_[byte_index:byte_index + 2]; data[1] = data[1] & 255",
+            "note": "Item 1: bytearray_ and byte_index are free parameters. Item 2: no guard; the slice is never length-checked. Item 3: no try/except. Item 4: bytearray_ = bytearray(b'\\x01') with byte_index = 0 gives data = bytearray(b'\\x01'), so data[1] on line 57 raises IndexError. The same happens with an empty slice when byte_index is past the end. The caller _read_typed always passes db_read(..., 2), but _decode_scalar receives its data from a source not shown, so a short buffer may reach this function there.",
+            "violated_property": "IndexError at data[1] when the slice bytearray_[byte_index:byte_index + 2] has fewer than 2 elements",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+            "function": "get_word",
+            "category": "",
+            "expression": "data[1] = data[1] & 255",
+            "note": "Item 1: bytearray_ is typed as Buffer, whose definition is not in the context. Item 2: no type guard. Item 3: no try/except. Item 4: if bytearray_ = b'\\x01\\x02' (bytes), the slice is bytes, and item assignment on line 57 raises TypeError: 'bytes' object does not support item assignment. This only holds if Buffer admits bytes, which the context does not confirm.",
+            "violated_property": "TypeError: 'bytes' object does not support item assignment at data[1] = ... when bytearray_ is an immutable bytes object",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "snap7.demo:_primary_ip",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/demo.py",
+        "function": "_primary_ip",
+        "line": 364,
+        "callers": 2,
+        "risky_operations": 2,
+        "centrality": 0.002026,
+        "position": 18,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "snap7.util.getters:get_string",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_string",
+        "line": 188,
+        "callers": 5,
+        "risky_operations": 3,
+        "centrality": 0.002002,
+        "position": 19,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+            "function": "get_string",
+            "category": "",
+            "expression": "str_length = int(bytearray_[byte_index + 1])",
+            "note": "With byte_index=0 and a buffer of 0 or 1 bytes, the header read bytearray_[byte_index + 1] (or bytearray_[byte_index]) is outside the buffer and raises IndexError. The function's own explicit ValueError for insufficient bytes is therefore never reached for truncated headers. Concrete input: bytearray_=bytearray(b'\\x05'), byte_index=0 raises IndexError: bytearray index out of range, not the intended ValueError. Reachability depends on whether the caller can pass a short buffer (decode_tag data is not length-checked in the visible context).",
+            "violated_property": "IndexError at bytearray_[byte_index + 1] for len(bytearray_) < 2 (uncaught; intended ValueError not raised)",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+            "function": "get_string",
+            "category": "",
+            "expression": "return raw.decode(encoding)",
+            "note": "The payload bytes come from PLC memory and can be any byte value. For a codec that is not single-byte (e.g. utf-8) the decode step raises UnicodeDecodeError on bytes that are a legal S7 string payload. Concrete input: encoding='utf-8', str_length=1, payload b'\\xff' passes both length guards and then raises UnicodeDecodeError. latin-1 never fails, so the error depends on the encoding argument.",
+            "violated_property": "UnicodeDecodeError raised by bytes.decode(encoding) for payload bytes invalid in the given encoding",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "raise TypeError(\"String contains {str_length} chars, but max. {max_string_size} chars are expected or is larger than 254. Bytearray doesn't seem to be a valid string.\")",
+            "explanation": "The message literal has no f prefix, unlike the ValueError on the next check, so the exception text contains the literal braces {str_length} and {max_string_size} instead of the values. The exception type and the branch selection are correct. Only the diagnostic text is wrong, so nothing else breaks.",
+            "review": {
+              "concrete": true,
+              "input": "bytearray_=bytearray([255, 0]), byte_index=0",
+              "reason": "Max size 255 > 254 triggers the raise. The TypeError message is a plain string with no f prefix, so the message text contains literal \"{str_length}\" and \"{max_string_size}\". Provable from this function alone."
+            }
+          }
+        ]
+      },
+      {
+        "key": "snap7.server:mainloop",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/server/__init__.py",
+        "function": "mainloop",
+        "line": 3033,
+        "callers": 2,
+        "risky_operations": 10,
+        "centrality": 0.00194,
+        "position": 20,
+        "error": "",
+        "candidates": [],
+        "held": []
+      }
+    ]
+  },
+  "verification": {
+    "n": 17,
+    "by_verdict": {
+      "CONFIRMED": 1,
+      "ESBMC_MISSED": 0,
+      "UNVALIDATED": 0,
+      "OTHER_FAILURE": 1,
+      "NOT_CONFIRMED": 0,
+      "GROUNDING_FAILED": 0,
+      "MISSING_DEPENDENCY": 1,
+      "UNSUPPORTED": 9,
+      "SPEC_FAILED": 0,
+      "ESBMC_TIMEOUT": 0,
+      "ESBMC_ERROR": 0,
+      "PIPELINE_ERROR": 0,
+      "NO_SOURCE": 0,
+      "VALUE_CONFIRMED": 0,
+      "VALUE_VIOLATION": 0,
+      "PROPERTY_REJECTED": 0,
+      "LLM_ONLY": 0,
+      "BOUND_INCONCLUSIVE": 0,
+      "DEPENDS_ON_LIBRARY": 0,
+      "HANDLED_BY_CALLER": 0,
+      "AGENT_FAILED": 2,
+      "REPRODUCED_CPYTHON": 3
+    },
+    "same_function_other_line": 1,
+    "operational_failures": {
+      "count": 0,
+      "by_reason": {}
+    },
+    "reached_llm": 0,
+    "success_at_k": {
+      "1": null,
+      "2": null,
+      "3": null
+    }
+  },
+  "cost_usd": {
+    "detection": 0.205132,
+    "spec": null
+  },
+  "verification_tokens": null,
+  "levels": {
+    "summary": {
+      "hypotheses": 17,
+      "by_level": {
+        "llm_only": 12,
+        "esbmc_agent": 2,
+        "cpython_only": 3
+      },
+      "esbmc_verdict": 2,
+      "confirmed": 1,
+      "confirmed_by_level": {
+        "esbmc_agent": 1
+      },
+      "value_confirmed": 0,
+      "value_confirmed_by_level": {},
+      "confirmed_simplified": 0,
+      "reproduced_cpython": 3,
+      "llm_only_by_limit": {
+        "harness_context": 5,
+        "esbmc_language": 3,
+        "esbmc_crash": 0,
+        "esbmc_timeout": 0,
+        "esbmc_bound": 0,
+        "llm_spec": 0,
+        "locate_function": 0,
+        "network": 0,
+        "pipeline_error": 0,
+        "agent_rewrote_function": 0,
+        "harness_vacuous": 0,
+        "other": 4
+      }
+    },
+    "rows": [
+      {
+        "hypothesis_id": "9942acc4576a",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/datatypes.py",
+        "function": "S7DataTypes.get_size_bytes",
+        "agent_verdict": "MISSING_DEPENDENCY",
+        "verdict": "MISSING_DEPENDENCY",
+        "reason": "ERROR: Base class not found: IntEnum",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "8f535a6d10c0",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client.write_area",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: Type inference failed at line 136. Variable chunk_offset not found",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      },
+      {
+        "hypothesis_id": "88d6abc12f24",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client._send_receive",
+        "agent_verdict": "OTHER_FAILURE",
+        "verdict": "OTHER_FAILURE",
+        "reason": "uncaught exception: S7ProtocolError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "e2d8ed05103c",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._read_chunk_count",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: Variable 'C@S7WordLen' is not defined in function 'get_size_bytes' at line 21.",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "40024566033c",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._write_chunk_bytes",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "4e1caa8c4ab0",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._write_chunk_bytes",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "b6a1184d8a32",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/szl.py",
+        "function": "_szl_data",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: cannot determine the length of a `-> bytes` return value for '_szl_data'",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "afe642f7185e",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/szl.py",
+        "function": "_szl_data",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: cannot determine the length of a `-> bytes` return value for '_szl_data'",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "f8f9e2abc2f6",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client.read_szl",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython Client.read_szl raises RuntimeError at the suspect expression with inputs [0, 0, 0, '', False, 0, '']",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "ddcabe6303b4",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/ppi.py",
+        "function": "PPIClient._exchange",
+        "agent_verdict": "CONFIRMED",
+        "verdict": "CONFIRMED",
+        "reason": "uncaught exception: ValueError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "c63dfffabe51",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_bool",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: Type inference failed at line 1. Variable bytearray not found); under CPython get_bool raises ValueError at the suspect expression with inputs [-1]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "222af1d9efe7",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_bool",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: bytearray is not supported; use bytes for an immutable byte sequence",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "a7895ce04838",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client._setup_communication",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: Variable 'C@Parameter' is not defined in function '_setup_communication' at line 80.",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "131e0d579928",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_word",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: Type inference failed at line 3. Variable bytearray not found",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      },
+      {
+        "hypothesis_id": "c5e1a98d27a5",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_word",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: Could not resolve type of receiver in member call '.struct.pack()'. Add a type annotation to the function parameter or local variable so the attribute chain can be typed.",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      },
+      {
+        "hypothesis_id": "83806a1ec64a",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_string",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython get_string raises IndexError at the suspect expression with inputs [0, 0, 0]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "e9074887648a",
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_string",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: bytearray is not supported; use bytes for an immutable byte sequence",
+        "level": "llm_only",
+        "limit": "other"
+      }
+    ]
+  },
+  "results": [
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/datatypes.py",
+        "function": "S7DataTypes.get_size_bytes",
+        "suspect_expression": "S7DataTypes.WORD_LEN_SIZE[word_len] * count",
+        "line": 0,
+        "trigger_condition": "word_len is a free parameter typed S7WordLen and goes straight into a dict subscript with no guard. If any S7WordLen member, or a None or other value, is not a key of WORD_LEN_SIZE, the lookup raises KeyError at line 73. Callers shown do not filter this: write_multi_vars builds S7WordLen(...) (which raises ValueError only for values outside the enum, not for missing dict keys), and _read_chunk_count and write_area pass word_len values whose origin is cut from the context. Whether this is reachable depends on the dict covering every enum member, which the context does not show; the finding is reported on that basis.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "9942acc4576a"
+      },
+      "verdict": "MISSING_DEPENDENCY",
+      "reason": "ERROR: Base class not found: IntEnum",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/9942acc4576a/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/datatypes.rst:6\nThe datatypes module provides S7 data type definitions and address encoding.\n\n.. automodule:: snap7.datatypes\n   :members:",
+      "agent_output": "la função alvo.\n- Driver no fim: `S7DataTypes.get_size_bytes(nondet_int(), nondet_int())`. O `word_len` é um inteiro não determinístico. Assim o ESBMC consegue chegar a valores que não são membros do enum, que é onde a hipótese de `KeyError` pode ser disparada.\n\n**O que o código mostra sobre a hipótese:**\n- O dicionário tem as 12 chaves, uma para cada membro de `S7WordLen` (linhas 37-48 contra 56-67). Um membro válido do enum não causa `KeyError`. Só um valor fora do enum, como `0`, `0x09` ou `None`, pode causar.\n- `graph.py callers get_size_bytes` não encontra nenhum chamador em `original.py`. `write_multi_vars`, `_read_chunk_count` e `write_area` não existem neste arquivo, então não dá para ver como passam `word_len`. Isso precisa de outro arquivo do repositório para ser verificado.\n- Ainda não há veredito. Se o ESBMC reportar falha, ela deve estar na linha 73. Se der SUCCESSFUL, a hipótese não foi exercitada com esse driver, e eu revisaria a entrada antes de concluir qualquer coisa.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 37,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          0
+        ],
+        "message": "0",
+        "raised_at": 37,
+        "target_range": [
+          36,
+          37
+        ],
+        "draws": [
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 46.827,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client.write_area",
+        "suspect_expression": "chunk_offset = offset // S7DataTypes.get_size_bytes(s7_word_len) * self._element_address_step(s7_word_len)",
+        "line": 0,
+        "trigger_condition": "Item 1: s7_word_len comes from the caller's word_len (free, Optional[WordLen]) or from the area default. Item 2: no guard on the divisor. Item 3: no try/except. Item 4: if some S7WordLen member makes get_size_bytes return 0, the multi-chunk path (taken when len(data) > max_chunk) raises ZeroDivisionError at the first loop iteration. The helper's return values are not in the context, so this is unconfirmed.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "8f535a6d10c0"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: Type inference failed at line 136. Variable chunk_offset not found",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/8f535a6d10c0/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/ppi.rst:24\n------------\n\nUse :class:`~snap7.ppi.PPIArea` with ``read_area()`` and ``write_area()``:\n\n.. list-table::\n   :header-rows: 1\n\ndoc/reading-writing.rst:318\n\npython-snap7 provides convenience methods for data blocks and merkers, and\nthe generic ``read_area`` / ``write_area`` for all other areas.\n\nData Blocks (DB)\n^^^^^^^^^^^^^^^^\n\ndoc/reading-writing.rst:363\n\n   # Write to QB0\n   client.write_area(Area.PA, 0, 0, bytearray([0x00, 0xFF]))\n\nTimers (T)\n^^^^^^^^^^\n\ndoc/reading-writing.rst:432\n   data = bytearray(2)\n   util.set_int(data, 0, 13824)  # ~50% of 27648\n   client.write_area(Area.PA, 0, 0, data)\n\n.. note::\n",
+      "agent_output": "hin `--unwind 20`. `_write_chunk_bytes` returns at least 1, because a 0 chunk size would loop forever and produce an unwinding failure that says nothing about the bug. `_element_address_step` returns any int. `time` and the protocol object are stubbed.\n\n**What the verdict will and won't mean.** `get_size_bytes`, `S7WordLen`, `_write_chunk_bytes` and `_element_address_step` are defined in `datatypes.py` and `client_base.py`, which are not in this case folder. A `VERIFICATION FAILED` with a division-by-zero would only show that the path is reachable if the helper can return 0. It would not confirm the real helper does. The graph tool confirms those names are not defined in `original.py`.\n\n**What I need from you:** approval to run `./bin/esbmc harness.py --unwind 20 --multi-property` in the case folder. The wrapper also writes a `rounds/NNN` folder and runs the rounds classifier, so approve it knowing that. Once it runs, I'll fix any conversion errors and iterate until there is a verdict.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 400,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          83,
+          147
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 73.477,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client._send_receive",
+        "suspect_expression": "for attempt in range(max_stale_retries + 1):",
+        "line": 0,
+        "trigger_condition": "For max_stale_retries = -1 (an int, so it passes the type hint), range(0) is empty. The request is sent at line 255, conn.receive_data() is never called, and the function raises S7ProtocolError('Failed to receive valid response') at the final raise. That message is wrong because no response was read. The unread response stays in the connection buffer and can be taken as the reply to a later request. The explicit raise is reached only through the argument value, so the failure is a rule about the argument.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "88d6abc12f24"
+      },
+      "verdict": "OTHER_FAILURE",
+      "reason": "uncaught exception: S7ProtocolError",
+      "target_preserved": true,
+      "replay": {
+        "status": "other_failure",
+        "exception_type": "S7ProtocolError",
+        "line": 112,
+        "runs": 426,
+        "reason": "",
+        "inputs": [
+          "",
+          -9223372036854775807
+        ],
+        "message": "Failed to receive valid response",
+        "raised_at": 112,
+        "target_range": [
+          75,
+          112
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "request": "",
+          "max_stale_retries": -9223372036854775807
+        }
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/88d6abc12f24/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/client.rst:36\n---------\n\n.. automodule:: snap7.client\n   :members:\n   :inherited-members:\n\ndoc/advanced.rst:9\nimplement.\n\nThe examples below use :class:`~snap7.client.Client`. The corresponding\n:class:`~snap7.async_client.AsyncClient` methods have the same purpose and must\nbe awaited.\n\n\ndoc/connection-issues.rst:14\n----------------------\n\nThe :class:`~snap7.client.Client` has built-in auto-reconnect with exponential\nbackoff and optional heartbeat monitoring. This is the recommended approach for\nlong-running applications:\n\n\ndoc/introduction.rst:21\n---------------------\n\nUse :class:`s7.Client <snap7.client.Client>` or\n:class:`s7.AsyncClient <snap7.async_client.AsyncClient>` for S7-300/400 PLCs\nand for S7-1200/1500 PLCs configured for PUT/GET. Use\n:class:`s7.PPIClient <snap7.ppi.PPIClient>` for experimental serial access to",
+      "agent_output": "nection, protocol, rate limiter, lock, logger, and the `S7*Error` exception classes. None of the stubs raise.\n- The driver calls `client._send_receive(nondet_str(), nondet_int())` at module level, with no asserts.\n\nTwo other reported failures are probably artefacts of the harness, not of the target:\n- Line 67 (`_get_connection`, `S7ConnectionError`): the `self.connection is None` check is reported as reachable even though the stub always sets a connection.\n- Line 104 (`KeyError`): the `response[\"sequence\"]` lookup on the stub's returned dict.\n\nI did not change the harness to remove these, because the rules say not to dodge results. They do not affect the line 112 result.\n\nOther notes:\n- ESBMC printed `WARNING: typing.Any module-file-not-found`. It did not stop the run.\n- The harness calls `nondet_str()` and `nondet_int()` without defining them, so plain CPython cannot run it. The rules say the CPython replay runs `harness.py` alone; I did not check how that replay supplies these names.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 3,
+          "kind": "verdict",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"msg\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: \"bool\" is invalid as return type for \"__exit__\" that always returns False  [exit-return]",
+            "mypy_new:note: Use \"typing.Literal[False]\" as the return type or change it to \"None\"",
+            "mypy_new:note: If return type of \"__exit__\" implies that it may return True, the context manager may swallow exceptions",
+            "mypy_new:error: Incompatible default for parameter \"data\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"sequence\" (default has type \"None\", parameter has type \"int\")  [assignment]"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "S7ProtocolError",
+        "line": 112,
+        "runs": 400,
+        "reason": "",
+        "inputs": [
+          "",
+          -1
+        ],
+        "message": "Failed to receive valid response",
+        "raised_at": 112,
+        "target_range": [
+          75,
+          112
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "request": "",
+          "max_stale_retries": -1
+        }
+      },
+      "unwind": 20,
+      "seconds": 53.029,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._read_chunk_count",
+        "suspect_expression": "count = min(self.pdu_length - 18, 8191) // width",
+        "line": 0,
+        "trigger_condition": "Item 1: self.pdu_length is object state. Item 2: no guard on self.pdu_length precedes the subtraction on line 296, and the intended protection (line 297) runs after it. Item 4: if pdu_length is None (for example, before negotiation), self.pdu_length - 18 raises TypeError on line 296 and the function never reaches the S7ProtocolError raise. Reachability depends on the client's connection state, which the context does not show.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "e2d8ed05103c"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: Variable 'C@S7WordLen' is not defined in function 'get_size_bytes' at line 21.",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/e2d8ed05103c/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/client-base.rst:8\nconcrete clients.\n\n.. automodule:: snap7.client_base\n   :members:",
+      "agent_output": "pdu_length` is annotated `int`, and the only write in `original.py` is `set_param(value: int)`. Nothing in the file sets it to `None`.\n\n**Limits on the hypothesis**\n- Item 4 (`pdu_length is None` → `TypeError` at line 296) is not exercised. The harness follows the declared `int` contract, and I did not invent a `None` state that no code in the file produces. Negative or small values (`pdu_length < 18`) are explored, and the line-296 subtraction is included in that search.\n- The `get_size_bytes` mapping and the `S7WordLen` values are my assumptions. `datatypes.py` is not in this folder, so they should be checked against the real module.\n- Items 1 and 2 are visible in the code as written: the subtraction at line 296 runs before the guard at line 297.\n\n**To continue**\nApprove running `./bin/esbmc harness.py --unwind 20 --multi-property` in this folder, then I'll iterate on the harness until ESBMC gives a verdict. If the blocker is the Bash sandbox, I won't override it without your say-so.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 16,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          34,
+          41
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 57.003,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._write_chunk_bytes",
+        "suspect_expression": "if chunk < width: raise S7ProtocolError('Negotiated PDU cannot hold one write element')  ...  return 1 if word_len == S7WordLen.BIT else chunk",
+        "line": 0,
+        "trigger_condition": "Input word_len=BIT with self.pdu_length below about 36 + width gives chunk < width, so line 309 raises S7ProtocolError before line 310 can return 1. The BIT path thus depends on the negotiated PDU size, while the code's own BIT branch shows the result should be 1 regardless. Whether a small pdu_length is reachable depends on the negotiation code, which is not in the context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "40024566033c"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/40024566033c/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/client-base.rst:8\nconcrete clients.\n\n.. automodule:: snap7.client_base\n   :members:",
+      "agent_output": "inal.py` line 300 (\"Represent each BIT as one byte\") supports width 1 for BIT.\n- `nondet_int` is not defined in the file, following the approved repairs in `reparos-aprendidos`. If the CPython replay fails on that name, that is the cause.\n\n**Notes on the hypothesis:**\n- The raise is on line 310 and the `if` on line 309. Line 309 does not raise.\n- With width 1, the raise happens when `pdu_length - 35 < 1`, so `pdu_length < 36`. The general condition is `pdu_length < 35 + width`, which is close to your \"36 + width\" but not the same.\n- `graph.py callers _write_chunk_bytes` finds no caller in `original.py`, so I could not ground the driver's inputs on real callers. The only pdu-setting path inside the file is `set_param(PDURequest, value)`, which stores any value without a check (`original.py` lines 265-266). The negotiation code is not in the context.\n- The \"result should be 1\" part of the hypothesis is not checked by the harness, because asserts are banned. It would need a separate test.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 65.113,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client_base.py",
+        "function": "ClientMixin._write_chunk_bytes",
+        "suspect_expression": "if size % width:  ...  chunk = min(self.pdu_length - 35, 8191) // width * width",
+        "line": 0,
+        "trigger_condition": "If get_size_bytes(word_len) returns 0 for some enum member reachable through the callers (write_area passes BYTE, TIMER, COUNTER, and Client maps WordLen values), then size % width raises ZeroDivisionError on the first line. The function has no guard before it. The helper's semantics are not in the context, so this is a hypothesis to confirm by execution.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "4e1caa8c4ab0"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/4e1caa8c4ab0/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/client-base.rst:8\nconcrete clients.\n\n.. automodule:: snap7.client_base\n   :members:",
+      "agent_output": "ER/COUNTER, and the Client's WordLen mapping) are not in this case. I could not check them.\n- `callees` shows nothing from `original.py`, so the stubs come from the function's own usage.\n\n**What needs your decision**\n\n1. Approve running `bin/esbmc harness.py --unwind 20 --multi-property` in this session (or allow Bash for this case folder). I'll run it and iterate on the harness until ESBMC gives a verdict.\n2. Give me `get_size_bytes` from the real `datatypes.py`, if you have it. With the real body, the stub can be replaced by the true mapping, and the hypothesis becomes a test of whether any reachable member actually yields 0.\n\n**Expected risk in the current harness**\n\nThe `raise ValueError` and `raise S7ProtocolError` lines are reachable on normal paths. If ESBMC-Python reports an uncaught exception as `VERIFICATION FAILED`, that verdict would be a false alarm, not the ZeroDivisionError. I'll check which exception the counterexample names before reading any verdict as a confirmation.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 52.491,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/szl.py",
+        "function": "_szl_data",
+        "suspect_expression": "szl.Header.LengthDR",
+        "line": 0,
+        "trigger_condition": "szl is a free parameter typed S7SZL, and the function reads szl.Header.LengthDR with no guard and no try/except. If the S7SZL object is built with Header=None (for example on a short or malformed reply), evaluating szl.Header.LengthDR raises AttributeError. The callers parse_cpu_info_szl, parse_cpu_state_szl and parse_cp_info_szl do not check Header before calling target_function, so the exception propagates. Whether Header can be None depends on the S7SZL class, which is not in the context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "b6a1184d8a32"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: cannot determine the length of a `-> bytes` return value for '_szl_data'",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/b6a1184d8a32/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/szl.rst:7\n``Client.read_szl()`` and ``AsyncClient.read_szl()``.\n\n.. automodule:: snap7.szl\n   :members:\n\ndoc/advanced.rst:27\nFor records without a convenience method, use ``read_szl(szl_id, index)`` or\n``read_szl_list()``. SZL layouts vary between PLC generations; the typed\nhelpers in :mod:`snap7.szl` parse the layouts used by the convenience methods.\n\nCPU state and clock\n-------------------",
+      "agent_output": "`, and `S7SZL` with `Data` and `Header`. `S7SZL` is not in the repo, so these stubs follow what the callers use.\n  - `_szl_data` is copied unchanged from `original.py`.\n  - The driver builds `S7SZL([d0..d3], _Header(n))` with nondet values, then calls `_szl_data`.\n\n**What is not covered yet**\n\n- The `Header=None` branch from your hypothesis is not in the driver. Rule 9 of `regras-harness` says ESBMC does not raise on an attribute read of `None`. So even with that branch added, this harness could not show `AttributeError`. A reachable `None` read will not be reported as a bug by ESBMC here. Your hypothesis would need a different way to observe it.\n- The real `S7SZL` class might type `Data` or `Header` differently from my stubs. I have not checked that, because the source is not in the case folder.\n\n**Next step**\n\nApprove `./bin/esbmc harness.py --unwind 20 --multi-property` and I will run it. If it produces a conversion error, I will fix the harness and rerun until it reaches a verdict.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 400,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          12,
+          13
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 34.385,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/szl.py",
+        "function": "_szl_data",
+        "suspect_expression": "szl.Data[:szl.Header.LengthDR]",
+        "line": 0,
+        "trigger_condition": "szl.Data and szl.Header.LengthDR are object state with no guard. If szl.Data is None, the slice raises TypeError. If szl.Data holds non-int elements (for example str), the generator expression b & 255 raises TypeError. If LengthDR is a str or float, the slice raises TypeError. Whether these states are reachable depends on how S7SZL fills Data and Header, which is not in the context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "afe642f7185e"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: cannot determine the length of a `-> bytes` return value for '_szl_data'",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/afe642f7185e/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/szl.rst:7\n``Client.read_szl()`` and ``AsyncClient.read_szl()``.\n\n.. automodule:: snap7.szl\n   :members:\n\ndoc/advanced.rst:27\nFor records without a convenience method, use ``read_szl(szl_id, index)`` or\n``read_szl_list()``. SZL layouts vary between PLC generations; the typed\nhelpers in :mod:`snap7.szl` parse the layouts used by the convenience methods.\n\nCPU state and clock\n-------------------",
+      "agent_output": "ass the argument straight through, so the stub's only job is to supply `Data` and `Header.LengthDR`.\n\n**Hypothesis coverage gap:** the current driver only exercises the int path. The suspect states in your hypothesis (`Data is None`, non-int elements, `LengthDR` as str or float) are not produced by this driver. The stubs are my assumption about `S7SZL`; the real class is not in this case folder, so I could not check how the callers build it. If `S7SZL` is a ctypes structure with a `c_uint16` length and a `c_byte` array, those states cannot come from real callers, and a TypeError verdict would not be a real finding. I'd need the snap7 `type.py` to confirm that.\n\n**To finish:** approve running `./bin/esbmc harness.py --unwind 20 --multi-property` (and a `python3` syntax check if you want one), and I'll iterate on the harness until ESBMC gives a verdict. Once it does, I can add a variant that drives the `None`, str-element and str-length states, if you want the hypothesis tested directly.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 400,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          12,
+          23
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 43.235,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client.read_szl",
+        "suspect_expression": "raise RuntimeError(f'Read SZL failed: {desc} (0x{return_code:02x})')",
+        "line": 0,
+        "trigger_condition": "return_code is taken from the response dict without a value-type check. If the parser yields None, then None != 255 is True, get_return_code_description runs, and the f-string :02x raises TypeError (ValueError for str) instead of the intended RuntimeError. Reachability depends on the protocol layer, which is not in the snippet.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "f8f9e2abc2f6"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython Client.read_szl raises RuntimeError at the suspect expression with inputs [0, 0, 0, '', False, 0, '']",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "RuntimeError",
+        "line": 99,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0,
+          "",
+          false,
+          0,
+          ""
+        ],
+        "message": "Read SZL failed:  (0x00)",
+        "raised_at": 99,
+        "target_range": [
+          72,
+          145
+        ],
+        "draws": [
+          "S7Protocol.__init__:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "S7Protocol.build_read_szl_request:nondet_str",
+          "Client._send_receive:nondet_bool",
+          "Client._send_receive:nondet_int",
+          "get_return_code_description:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "ssl_id": 0,
+          "index": 0
+        }
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/f8f9e2abc2f6/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/szl.rst:5\n\nHelpers for decoding System Status List records returned by\n``Client.read_szl()`` and ``AsyncClient.read_szl()``.\n\n.. automodule:: snap7.szl\n   :members:\n\ndoc/advanced.rst:25\n   diagnostics = client.read_diagnostic_buffer()\n\nFor records without a convenience method, use ``read_szl(szl_id, index)`` or\n``read_szl_list()``. SZL layouts vary between PLC generations; the typed\nhelpers in :mod:`snap7.szl` parse the layouts used by the convenience methods.\n\n\ndoc/API/client.rst:36\n---------\n\n.. automodule:: snap7.client\n   :members:\n   :inherited-members:\n\ndoc/advanced.rst:9\nimplement.\n\nThe examples below use :class:`~snap7.client.Client`. The corresponding\n:class:`~snap7.async_client.AsyncClient` methods have the same purpose and must\nbe awaited.\n",
+      "agent_output": "urn_code = None if nondet_bool() else nondet_int()` inside `data`, which is the bug hypothesis's None path.\n  - `read_szl` copied from `original.py` lines 1969–2042 with its body unchanged (I wrote the copy by hand from the listing; I did not diff it, because the check command was also refused).\n  - A driver `Client().read_szl(nondet_int(), nondet_int())` at module level.\n\n**Likely ESBMC problems to expect on the first run** (I could not test these):\n- `bytearray(...)` and slicing of it may not convert.\n- The `{return_code:02x}` format spec on a value that may be None may hit \"unsupported\" formatting.\n- The mixed `None`/int dict in `_send_receive` may need a different typing.\n- Reading `self.Data` through `szl` may need the local-variable rewrite from rule 13.\n\n**Next step:** approve the ESBMC command, then I run it, fix `harness.py` against the verdict, and report the result. If the harness still reports a conversion error after a few fixes, I will report it rather than keep patching.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "RuntimeError",
+        "line": 99,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0,
+          "",
+          false,
+          0,
+          ""
+        ],
+        "message": "Read SZL failed:  (0x00)",
+        "raised_at": 99,
+        "target_range": [
+          72,
+          145
+        ],
+        "draws": [
+          "S7Protocol.__init__:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "S7Protocol.build_read_szl_request:nondet_str",
+          "Client._send_receive:nondet_bool",
+          "Client._send_receive:nondet_int",
+          "get_return_code_description:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "ssl_id": 0,
+          "index": 0
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 100,
+        "total": 100,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "Client.read_szl is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/python-snap7/agent_cases/f8f9e2abc2f6/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.08s",
+        "route": "replay"
+      },
+      "seconds": 85.009,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/ppi.py",
+        "function": "PPIClient._exchange",
+        "suspect_expression": "self.protocol.validate_pdu_reference(int(response['sequence']))",
+        "line": 0,
+        "trigger_condition": "The operand response comes from self.protocol.parse_response(self.transport.exchange(request)), which is external device input with no restriction in this function. No guard precedes response['sequence'], so a response without the key raises KeyError, a None or non-numeric value raises TypeError or ValueError from int(), and a None response raises TypeError on subscript. Each is an exception raised on a path with no try/except in this function. Whether a real device frame can reach this depends on parse_response, which is not in the context, so the reachability of the input is unconfirmed.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "ddcabe6303b4"
+      },
+      "verdict": "CONFIRMED",
+      "reason": "uncaught exception: ValueError",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 53,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0,
+          "",
+          "",
+          0,
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 53,
+        "target_range": [
+          48,
+          54
+        ],
+        "draws": [
+          "_Transport.__init__:nondet_int",
+          "_Protocol.__init__:nondet_int",
+          "_Lock.__init__:nondet_int",
+          "_build_request:nondet_str",
+          "_Transport.exchange:nondet_str",
+          "_Response.__init__:nondet_int",
+          "_Response.__getitem__:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "request_builder": "<non-scalar; not captured>"
+        }
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/ddcabe6303b4/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/ppi.rst:8\nsetup, area semantics, and current limitations.\n\n.. automodule:: snap7.ppi\n   :members:\n   :show-inheritance:\n\ndoc/connecting.rst:91\n-----------------\n\nSerial S7-200 connections use :class:`~snap7.ppi.PPIClient`, not rack/slot or\nTSAP addressing::\n\n   from s7 import PPIClient\n\ndoc/introduction.rst:24\n:class:`s7.AsyncClient <snap7.async_client.AsyncClient>` for S7-300/400 PLCs\nand for S7-1200/1500 PLCs configured for PUT/GET. Use\n:class:`s7.PPIClient <snap7.ppi.PPIClient>` for experimental serial access to\nS7-200 PLCs, and :class:`s7.Logo <snap7.logo.Logo>` for LOGO! controllers.\n\nThe ``s7`` and ``snap7`` package names\n\ndoc/plc-support.rst:49\n     - ~1994\n     - Experimental\n     - Use :class:`~snap7.ppi.PPIClient`; see :doc:`ppi` for current limits.\n   * - LOGO! 8\n     - ~2014\n     - Full",
+      "agent_output": "das. The driver passes a module-level `_build_request` instead.\n- The driver is at module level and uses nondeterministic values only.\n\n**Limits of this harness:**\n- A missing key or a `None` response is not modelled. The `KeyError` and `TypeError` paths from your hypothesis are not reachable with this stub, because stubs cannot raise. The harness only exercises `int()` on a nondeterministic string.\n- Reachability of the device frame through the real `S7Protocol.parse_response` is still unconfirmed, as your hypothesis says. The real `s7protocol.py` is not in this case folder.\n- I have not confirmed how ESBMC-Python handles `Callable[[], str]`, `dict[str, Any]` or `with` on a stub lock. These may cause conversion errors on the first run.\n\n**To finish:** approve `./bin/esbmc harness.py --unwind 20 --multi-property` (and optionally the CPython `py_compile` check). Then I will run it, fix any conversion errors within the skill rules, and reply DONE once the verdict is FAILED or SUCCESSFUL.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 53,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0,
+          "",
+          "",
+          0,
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 53,
+        "target_range": [
+          48,
+          54
+        ],
+        "draws": [
+          "_Transport.__init__:nondet_int",
+          "_Protocol.__init__:nondet_int",
+          "_Lock.__init__:nondet_int",
+          "_build_request:nondet_str",
+          "_Transport.exchange:nondet_str",
+          "_Response.__init__:nondet_int",
+          "_Response.__getitem__:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "request_builder": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/python-snap7/agent_cases/ddcabe6303b4/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.08s",
+        "route": "replay"
+      },
+      "pytest_esbmc": {
+        "status": "not_generated",
+        "path": "",
+        "reason": "direct: harness shape not recognised; free function: not_generated, harness shape not recognised",
+        "route": "free_function"
+      },
+      "differential": {
+        "level": "stubs",
+        "agreed": 92,
+        "total": 92,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "PPIClient._exchange is not a free function of the original module"
+      },
+      "seconds": 56.903,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_bool",
+        "suspect_expression": "index_value = 1 << bool_index",
+        "line": 0,
+        "trigger_condition": "bool_index is a free int parameter. Negative values pass every path to the shift with no guard. Row.get_value builds it from user text, so a string such as '0.-1' reaches the shift as -1. Python raises ValueError on a negative shift count, so the function breaks on a valid-typed input.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "c63dfffabe51"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: Type inference failed at line 1. Variable bytearray not found); under CPython get_bool raises ValueError at the suspect expression with inputs [-1]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 5,
+        "runs": 3,
+        "reason": "",
+        "inputs": [
+          -1
+        ],
+        "message": "negative shift count",
+        "raised_at": 5,
+        "target_range": [
+          4,
+          8
+        ],
+        "draws": [
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "bytearray_": "<non-scalar; not captured>",
+          "byte_index": 0,
+          "bool_index": -1
+        }
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/c63dfffabe51/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/reading-writing.rst:44\n     - 4 bytes (DWORD) at offset 20\n   * - DB1.DBX0.3\n     - ``db_read(1, 0, 1)`` then ``get_bool(data, 0, 3)``\n     - Bit 3 of byte 0\n   * - M0.0\n     - ``mb_read(0, 1)`` then ``get_bool(data, 0, 0)``\n\ndoc/reading-writing.rst:47\n     - Bit 3 of byte 0\n   * - M0.0\n     - ``mb_read(0, 1)`` then ``get_bool(data, 0, 0)``\n     - Bit 0 of merker byte 0\n   * - MW10\n     - ``mb_read(10, 2)``\n\ndoc/reading-writing.rst:69\n\n      data = client.db_read(1, 10, 1)  # Read 1 byte starting at offset 10\n      from s7.util import get_bool\n      value = get_bool(data, 0, 3)  # byte_index=0, NOT 10\n\n   You read from PLC offset 10, but ``data[0]`` *is* byte 10 from the PLC.\n\ndoc/reading-writing.rst:70\n      data = client.db_read(1, 10, 1)  # Read 1 byte starting at offset 10\n      from s7.util import get_bool\n      value = get_bool(data, 0, 3)  # byte_index=0, NOT 10\n\n   You read from PLC offset 10, but ``data[0]`` *is* byte 10 from the PLC.\n",
+      "agent_output": "ndex are fixed and valid, so any failure can only come from the shift. `bool_index` is the only nondeterministic input.\n\n**What I checked in the graph:**\n- `graph.py callers get_bool` reports no callers in `original.py`, and `callees` reports that it calls nothing from the file.\n- `Row.get_value` does not exist in `original.py` or anywhere in this case folder. So the path from user text such as `'0.-1'` to the shift cannot be exercised here. The harness lets `bool_index` take any int, which covers the -1 case but does not prove that `Row` can produce it.\n\n**What still needs to happen:**\n1. Approve the `esbmc harness.py --unwind 20 --multi-property` run. Once it returns, I will fix the harness if it hits a conversion error and report the verdict.\n2. Expect a `VERIFICATION FAILED` on the negative shift if the hypothesis holds. In CPython, `1 << -1` raises `ValueError: negative shift count`, which is the basis of the hypothesis. I have not confirmed that ESBMC's Python model reports this.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 5,
+        "runs": 3,
+        "reason": "",
+        "inputs": [
+          -1
+        ],
+        "message": "negative shift count",
+        "raised_at": 5,
+        "target_range": [
+          4,
+          8
+        ],
+        "draws": [
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "bytearray_": "<non-scalar; not captured>",
+          "byte_index": 0,
+          "bool_index": -1
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 28,
+        "total": 28,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "target has parameters other than int, float, bool, str"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/python-snap7/agent_cases/c63dfffabe51/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.07s",
+        "route": "replay"
+      },
+      "seconds": 43.498,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_bool",
+        "suspect_expression": "byte_value = bytearray_[byte_index]",
+        "line": 0,
+        "trigger_condition": "byte_index is a free parameter with no bounds check. Row.get_value passes an offset computed by get_offset into a buffer whose length is not checked here, so an offset at or beyond the buffer length is reachable. Indexing a bytearray past its end raises IndexError, which is a rule about the arguments and the buffer length.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "222af1d9efe7"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: bytearray is not supported; use bytes for an immutable byte sequence",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/222af1d9efe7/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/reading-writing.rst:44\n     - 4 bytes (DWORD) at offset 20\n   * - DB1.DBX0.3\n     - ``db_read(1, 0, 1)`` then ``get_bool(data, 0, 3)``\n     - Bit 3 of byte 0\n   * - M0.0\n     - ``mb_read(0, 1)`` then ``get_bool(data, 0, 0)``\n\ndoc/reading-writing.rst:47\n     - Bit 3 of byte 0\n   * - M0.0\n     - ``mb_read(0, 1)`` then ``get_bool(data, 0, 0)``\n     - Bit 0 of merker byte 0\n   * - MW10\n     - ``mb_read(10, 2)``\n\ndoc/reading-writing.rst:69\n\n      data = client.db_read(1, 10, 1)  # Read 1 byte starting at offset 10\n      from s7.util import get_bool\n      value = get_bool(data, 0, 3)  # byte_index=0, NOT 10\n\n   You read from PLC offset 10, but ``data[0]`` *is* byte 10 from the PLC.\n\ndoc/reading-writing.rst:70\n      data = client.db_read(1, 10, 1)  # Read 1 byte starting at offset 10\n      from s7.util import get_bool\n      value = get_bool(data, 0, 3)  # byte_index=0, NOT 10\n\n   You read from PLC offset 10, but ``data[0]`` *is* byte 10 from the PLC.\n",
+      "agent_output": "ecked\" part of the hypothesis more fully. I can change it if you want that.\n\n**What the code shows about the hypothesis** (from `graph.py` and a grep of `original.py`):\n- `python3 graph.py callers get_bool` reports no callers in `original.py`. So nothing in this file passes an offset to `get_bool`.\n- `get_offset` and `Row` / `Row.get_value` do not exist in `original.py`. The hypothesis's upstream claim cannot be checked from this file.\n- The only bound-related behaviour inside `get_bool` is the index into `bytearray_`, which is the suspect expression. `1 << bool_index` can also fail for a negative `bool_index`. That is a separate property, and the multi-property run will report it alongside the index error.\n\n**To finish:** approve running `./bin/esbmc harness.py --unwind 20 --multi-property` (or allow `./bin/esbmc` in the permissions). Then I will read the output, fix the harness if ESBMC reports a conversion error, and report the verdict. The wrapper also writes each run to `rounds/`.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 17,
+        "runs": 16,
+        "reason": "",
+        "inputs": [
+          0,
+          -1
+        ],
+        "message": "negative shift count",
+        "raised_at": 17,
+        "target_range": [
+          6,
+          20
+        ],
+        "draws": [
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "bytearray_": "<non-scalar; not captured>",
+          "byte_index": 0,
+          "bool_index": -1
+        }
+      },
+      "unwind": 20,
+      "seconds": 33.206,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/client.py",
+        "function": "Client._setup_communication",
+        "suspect_expression": "if negotiated < 64:",
+        "line": 0,
+        "trigger_condition": "Item 1: params['pdu_length'] comes from the server reply, which the caller does not control. Item 2: the guard 'pdu_length' in params only checks that the key exists, not its type or whether it is None. Item 3: no try/except surrounds the comparison. Item 4: if the parser yields a str or None for this key, 'negotiated < 64' raises TypeError (for example '240' < 64 or None < 64). target_function is called from _do_reconnect and _connect with no validation of the reply, so this path is reachable. The exact type depends on the parser, which is not in the provided context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "a7895ce04838"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: Variable 'C@Parameter' is not defined in function '_setup_communication' at line 80.",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/a7895ce04838/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/API/client.rst:36\n---------\n\n.. automodule:: snap7.client\n   :members:\n   :inherited-members:\n\ndoc/advanced.rst:9\nimplement.\n\nThe examples below use :class:`~snap7.client.Client`. The corresponding\n:class:`~snap7.async_client.AsyncClient` methods have the same purpose and must\nbe awaited.\n\n\ndoc/connection-issues.rst:14\n----------------------\n\nThe :class:`~snap7.client.Client` has built-in auto-reconnect with exponential\nbackoff and optional heartbeat monitoring. This is the recommended approach for\nlong-running applications:\n\n\ndoc/introduction.rst:21\n---------------------\n\nUse :class:`s7.Client <snap7.client.Client>` or\n:class:`s7.AsyncClient <snap7.async_client.AsyncClient>` for S7-300/400 PLCs\nand for S7-1200/1500 PLCs configured for PUT/GET. Use\n:class:`s7.PPIClient <snap7.ppi.PPIClient>` for experimental serial access to",
+      "agent_output": "ent and key-absent paths are explored.\n- Classes are defined before use, and the driver is `client = Client(); client._setup_communication()`.\n\n**Call-graph check:** `_setup_communication` is reached from `_connect` (line 491), `connect_routed` (line 570) and `_do_reconnect` (line 361). Those callers pass no arguments and the reply is produced inside the client, so the harness calls the method with no arguments.\n\n**Limit to know before reading the verdict:** the real parser type is not in this case folder (only `original.py` is here), so I could not confirm whether `pdu_length` is an int, str or None. With the int model, `negotiated < 64` cannot raise TypeError, so a SUCCESSFUL verdict would not test your hypothesis. If you want to test the str or None case, I can add a variant where the stub returns a nondet string or None for `pdu_length`. That is a different program from the one the real client receives, so the result should be reported as a hypothesis check, not as a confirmed bug.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 400,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          66,
+          81
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 50.313,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_word",
+        "suspect_expression": "data = bytearray_[byte_index:byte_index + 2]; data[1] = data[1] & 255",
+        "line": 0,
+        "trigger_condition": "Item 1: bytearray_ and byte_index are free parameters. Item 2: no guard; the slice is never length-checked. Item 3: no try/except. Item 4: bytearray_ = bytearray(b'\\x01') with byte_index = 0 gives data = bytearray(b'\\x01'), so data[1] on line 57 raises IndexError. The same happens with an empty slice when byte_index is past the end. The caller _read_typed always passes db_read(..., 2), but _decode_scalar receives its data from a source not shown, so a short buffer may reach this function there.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "131e0d579928"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: Type inference failed at line 3. Variable bytearray not found",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/131e0d579928/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/reading-writing.rst:150\n   # Read DB1.DBW20\n   data = client.db_read(1, 20, 2)\n   value = util.get_word(data, 0)\n   print(f\"DB1.DBW20 = {value}\")\n\n   # Write",
+      "agent_output": "ondet int, and calls `get_word(buf, byte_index)`. The 0–3 bounds only limit the input size. They do not guard the suspect line.\n- There are no stubs, because `get_word` calls nothing else in `original.py`. The only non-trivial dependency is `struct`, which the frontend may or may not model.\n\n**What the call graph shows about the hypothesis**\n- `get_word` has exactly one caller in `original.py`: `get_uint`, line 125, which passes its own `bytearray_` and `byte_index` through.\n- `_read_typed` and `_decode_scalar` do not exist in `original.py`, so I could not check the hypothesis's claim about them. Item 4's claim that a short buffer may reach `_decode_scalar` is unverified.\n- The suspect line is 75 (`data[1] = data[1] & 0xFF`), not line 57 as the hypothesis says. Line 76 has the same pattern for `data[0]`.\n- The mechanism in item 4 is real. A 1-byte slice gives `data[1]` an out-of-range index, and an empty slice fails on `data[0]` first. The driver is built so ESBMC can reach both cases.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "not executed on host: imports struct",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 46.005,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_word",
+        "suspect_expression": "data[1] = data[1] & 255",
+        "line": 0,
+        "trigger_condition": "Item 1: bytearray_ is typed as Buffer, whose definition is not in the context. Item 2: no type guard. Item 3: no try/except. Item 4: if bytearray_ = b'\\x01\\x02' (bytes), the slice is bytes, and item assignment on line 57 raises TypeError: 'bytes' object does not support item assignment. This only holds if Buffer admits bytes, which the context does not confirm.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "c5e1a98d27a5"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: Could not resolve type of receiver in member call '.struct.pack()'. Add a type annotation to the function parameter or local variable so the attribute chain can be typed.",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/c5e1a98d27a5/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/reading-writing.rst:150\n   # Read DB1.DBW20\n   data = client.db_read(1, 20, 2)\n   value = util.get_word(data, 0)\n   print(f\"DB1.DBW20 = {value}\")\n\n   # Write",
+      "agent_output": "ing do not admit `bytes`. A `bytes` input would be a contract violation, not evidence against `get_word`. So I left bytes out of the driver. If you want that path exercised, it needs a separate case, and its result should be read as \"outside the contract\".\n- The line number is off: the suspect line is `original.py:73` (`data[1] = data[1] & 0xFF`), not 57.\n- Items 2 and 3 are accurate: there is no type guard and no try/except.\n- Callers: `graph.py callers get_word` finds only `get_uint` (line 125), which passes its own buffer through. `graph.py callers get_uint` finds nothing in the repo. The `client.db_read` example comes from the repository documentation excerpt, which I have not checked against snap7's source, so I can't confirm the real caller passes a `bytearray`.\n\n**Needed from you:** approve the `bin/esbmc` run (or tell me the approved way to run it), and I'll iterate on `harness.py` until ESBMC gives a verdict. Note that `bin/esbmc` also writes a `rounds/NNN` folder on each run.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "not executed on host: imports struct",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 64.879,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_string",
+        "suspect_expression": "str_length = int(bytearray_[byte_index + 1])",
+        "line": 0,
+        "trigger_condition": "With byte_index=0 and a buffer of 0 or 1 bytes, the header read bytearray_[byte_index + 1] (or bytearray_[byte_index]) is outside the buffer and raises IndexError. The function's own explicit ValueError for insufficient bytes is therefore never reached for truncated headers. Concrete input: bytearray_=bytearray(b'\\x05'), byte_index=0 raises IndexError: bytearray index out of range, not the intended ValueError. Reachability depends on whether the caller can pass a short buffer (decode_tag data is not length-checked in the visible context).",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "83806a1ec64a"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython get_string raises IndexError at the suspect expression with inputs [0, 0, 0]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "IndexError",
+        "line": 13,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0
+        ],
+        "message": "bytearray index out of range",
+        "raised_at": 13,
+        "target_range": [
+          12,
+          28
+        ],
+        "draws": [
+          "_Logger.__init__:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "bytearray_": "<non-scalar; not captured>",
+          "byte_index": 0,
+          "encoding": "latin-1"
+        }
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/83806a1ec64a/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/reading-writing.rst:278\n   max_length = 20\n   data = client.db_read(1, 10, max_length + 2)  # 20 + 2 header bytes = 22\n   text = util.get_string(data, 0)\n   print(f\"String = '{text}'\")\n\n   # Write a string",
+      "agent_output": "eded for this check.\n- A `_Logger` stub replaces `logging.getLogger`, since `get_string` calls `logger.error`.\n- The driver uses a nondeterministic `size` in {0, 1} to build `bytearray(size)`, and a nondeterministic `index` in {0, 1}. That covers the hypothesis: byte_index=0 with a 0- or 1-byte buffer.\n\n**Things the hypothesis gets wrong, which you should know:**\n- `decode_tag` does not exist in `original.py`. `graph.py callers get_string` also reports no caller anywhere in the repo, so the claim that \"decode_tag data is not length-checked\" cannot be checked here. Reachability from a real caller is unknown.\n- By reading the code, `bytearray_[byte_index + 1]` at line 211 does raise `IndexError` on a 1-byte buffer at index 0, so the core hypothesis looks plausible. ESBMC has not confirmed it yet.\n- The explicit `ValueError` check at line 222 is only reached when the header bytes exist, so for a 0- or 1-byte buffer the `IndexError` comes first. That part also still needs ESBMC to confirm.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "IndexError",
+        "line": 13,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          0
+        ],
+        "message": "bytearray index out of range",
+        "raised_at": 13,
+        "target_range": [
+          12,
+          28
+        ],
+        "draws": [
+          "_Logger.__init__:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "bytearray_": "<non-scalar; not captured>",
+          "byte_index": 0,
+          "encoding": "latin-1"
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 0,
+        "total": 0,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "target has parameters other than int, float, bool, str"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/python-snap7/agent_cases/83806a1ec64a/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.07s",
+        "route": "replay"
+      },
+      "seconds": 42.361,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-snap7/snap7/util/getters.py",
+        "function": "get_string",
+        "suspect_expression": "return raw.decode(encoding)",
+        "line": 0,
+        "trigger_condition": "The payload bytes come from PLC memory and can be any byte value. For a codec that is not single-byte (e.g. utf-8) the decode step raises UnicodeDecodeError on bytes that are a legal S7 string payload. Concrete input: encoding='utf-8', str_length=1, payload b'\\xff' passes both length guards and then raises UnicodeDecodeError. latin-1 never fails, so the error depends on the encoding argument.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "e9074887648a"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: bytearray is not supported; use bytes for an immutable byte sequence",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/python-snap7/agent_cases/e9074887648a/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/reading-writing.rst:278\n   max_length = 20\n   data = client.db_read(1, 10, max_length + 2)  # 20 + 2 header bytes = 22\n   text = util.get_string(data, 0)\n   print(f\"String = '{text}'\")\n\n   # Write a string",
+      "agent_output": "example `util.get_string(data, 0)`, which uses the default `latin-1`. The hypothesis input is therefore not something the repo's code path currently produces; it has to be read as a reachability question about the function's contract.\n\n**Still to do** (once the run is approved):\n1. `./bin/esbmc harness.py --unwind 20 --multi-property`\n2. If ESBMC rejects a construct (for example `bytearray([...])`, `bytes(slice)` or `str.decode` with a nondet codec name), fix the harness using regras-harness and reparos-aprendidos and re-run. If it crashes with 134/139 or \"Couldn't convert expression\", stop with ESBMC_CRASH as the rules require.\n3. Read the verdict. A FAILED result should show whether the `UnicodeDecodeError` path is reached with `utf-8` and `\\xff`. Note that `bytes.decode` is not an operational model I checked, so a SUCCESSFUL result on that line could mean ESBMC does not model the codec error at all.\n\nIf you approve the ESBMC command, I'll run it and iterate until there is a verdict.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "TypeError",
+        "line": 19,
+        "runs": 400,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          1,
+          0,
+          ""
+        ],
+        "message": "String contains {str_length} chars, but max. {max_string_size} chars are expected or is larger than 254. Bytearray doesn't seem to be a valid string.",
+        "raised_at": 19,
+        "target_range": [
+          12,
+          28
+        ],
+        "draws": [
+          "_Logger.__init__:nondet_int",
+          "_byte:nondet_int",
+          "_byte:nondet_int",
+          "_byte:nondet_int",
+          "<module>:nondet_str"
+        ],
+        "arguments": {
+          "bytearray_": "<non-scalar; not captured>",
+          "byte_index": 0,
+          "encoding": ""
+        }
+      },
+      "unwind": 20,
+      "seconds": 35.709,
+      "notebook_version": "b59f06d0f221"
+    }
+  ]
+}
