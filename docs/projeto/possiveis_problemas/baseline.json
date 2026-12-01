@@ -1,33 +1,30 @@
 {
   "identity": {
     "command": [
-      "/home/fernanda/esbmc-master/build-bw/src/esbmc/esbmc"
+      "/home/fernanda/esbmc-upstream/build/src/esbmc/esbmc"
     ],
-    "version": "ESBMC version 8.6.0 64-bit x86_64 linux",
+    "version": "ESBMC version 8.8.0 64-bit x86_64 linux",
+    "commit": "8a556e9d68 (master upstream, 01/12/2026)",
     "files": {
-      "/mnt/e/esbmc-builds/esbmc-master-build-bw/src/esbmc/esbmc": "d9f0de1f5a367fa265505c3ec78aa8b58c19ca90ee7d602226637a91b2a36d4a"
+      "/home/fernanda/esbmc-upstream/build/src/esbmc/esbmc": "b04c2e3f32cd2c91bde4c8b6780d5299ae4bbfc82e5ff8e2e78f684870ecd8bc"
     }
   },
   "outcomes": {
-    "20_kwargs.py": {
-      "outcome": "refused",
-      "detail": "ERROR: Object \"kw\" not found."
-    },
     "24_numpy_shape_parametro.py": {
       "outcome": "refused",
-      "detail": "ERROR: TypeError: numpy.array() of a value that is not a numpy array or a list or tuple literal is not supported"
+      "detail": "ERROR: TypeError: numpy.array() of a value that is not a numpy array or a list or tuple literal is n"
     },
     "31_strip_split_laco.py": {
       "outcome": "timeout",
-      "detail": "unwinding assertion loop 6"
+      "detail": "FAILED (unwinding assertion loop 6; unwinding assertion loop 7)"
     },
     "33_atributo_ausente_uniao.py": {
       "outcome": "refused",
-      "detail": "ERROR: docs/projeto/possiveis_problemas/33_atributo_ausente_uniao.py:24:13: storing or passing 'x', which holds an instance of A or B depending on the path, is not supported"
+      "detail": "ERROR: 33_atributo_ausente_uniao.py:24:13: storing or passing 'x', which holds an instance of A or B"
     },
     "45_nondet_str_contraexemplo.py": {
       "outcome": "failed",
-      "detail": "assertion return_value$_strcmp$1 != 0"
+      "detail": "FAILED (assertion return_value$_strcmp$1 != 0)"
     },
     "48_atributo_aninhado_campo_none.py": {
       "outcome": "refused",
@@ -35,15 +32,15 @@
     },
     "51_pytest_metodo.py": {
       "outcome": "failed",
-      "detail": "uncaught exception: ZeroDivisionError"
+      "detail": "FAILED (uncaught exception: ZeroDivisionError)"
     },
     "52_pytest_varios_args.py": {
       "outcome": "failed",
-      "detail": "uncaught exception: ZeroDivisionError"
+      "detail": "FAILED (uncaught exception: ZeroDivisionError)"
     },
     "53_pytest_str.py": {
       "outcome": "failed",
-      "detail": "uncaught exception: ValueError"
+      "detail": "FAILED (uncaught exception: ValueError; unwinding assertion loop 1)"
     },
     "57_global_nondet_str_lida_em_funcao.py": {
       "outcome": "crash",
@@ -51,7 +48,7 @@
     },
     "65_parametro_reatribuido_dict_get.py": {
       "outcome": "refused",
-      "detail": "ERROR: Member 'is_none' is not a field of pointer_struct, whose members are: pointer_object, pointer_offset"
+      "detail": "ERROR: Member 'is_none' is not a field of pointer_struct, whose members are: pointer_object, pointer"
     },
     "66_desempacotar_getitem_de_atributo.py": {
       "outcome": "refused",
@@ -61,9 +58,17 @@
       "outcome": "refused",
       "detail": "ERROR: bytearray is not supported; use bytes for an immutable byte sequence"
     },
-    "79_dict_aninhado_reatribuido.py": {
+    "80_atributo_anotado_set.py": {
+      "outcome": "crash",
+      "detail": "ERROR: uncaught exception [N6type2t18symbolic_type_excpE]"
+    },
+    "82_desempacotar_em_atributos.py": {
       "outcome": "refused",
-      "detail": "ERROR: TypeError at docs/projeto/possiveis_problemas/79_dict_aninhado_reatribuido.py 6: list indices must be integers or slices, not str"
+      "detail": "ERROR: Tuple unpacking only supports simple names, not Attribute"
+    },
+    "83_except_com_tipo_pontuado.py": {
+      "outcome": "refused",
+      "detail": "ERROR: except with a dotted/attribute exception type is not supported"
     }
   }
 }

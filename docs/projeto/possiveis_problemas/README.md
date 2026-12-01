@@ -9,7 +9,82 @@ Rodar com `./rodar.sh /caminho/do/esbmc "--no-pointer-check --no-align-check"`. 
 `--unwind 5 --multi-property`. As duas flags extras desligam as checagens de memória dos modelos em C;
 `--no-bounds-check` não pode entrar, porque troca o `IndexError` do Python por `out-of-bounds read in list`.
 
-## Situação no master `de72a905e0` (16/11/2026)
+## Situação no master `8a556e9d68` (01/12/2026)
+
+ESBMC 8.8.0, compilado em 01/12 do master de `esbmc/esbmc` (Z3 e Bitwuzla), em `~/esbmc-upstream`. SHA-256 em
+`baseline.json` e em `docs/experimentos/ESBMC_VERSOES.md`. Medido com
+`./rodar.sh ~/esbmc-upstream/build/src/esbmc/esbmc "--no-pointer-check --no-align-check"`. O build de
+`de72a905` foi apagado. Estado das issues conferido no GitHub no mesmo dia.
+
+**Regra de Fernanda (01/12): só abrir issue quando não der para contornar.** Por isso a tabela abaixo tem uma
+coluna de contorno. Nada foi aberto em 01/12; as candidatas estão na seção seguinte, para ela decidir.
+
+**Mudou desde 16/11 (2 reprodutores saíram da pasta):**
+
+| Reprodutor | Issue | Situação em 01/12 |
+|---|---|---|
+| 20 (`**kw` no `__init__`) | #9074, fechada em 18/11 | FAILED com `ZeroDivisionError`, como o CPython; trocando `n // 0` por `n // 1`, SUCCESSFUL |
+| 79 (dict aninhado reatribuído) | #10791, fechada em 18/11 | SUCCESSFUL; com `assert len(...) == 2` SUCCESSFUL e com `== 3` FAILED |
+
+**Ainda dão problema (13 reprodutores, 10 deles iguais a 16/11):**
+
+| Arquivo | Veredito em `8a556e9d68` | Issue | Contorno |
+|---|---|---|---|
+| `24_numpy_shape_parametro.py` | recusa explícita (`numpy.array()` de valor que não é lista literal) | #9077 fechada; virou recusa (#9141) | nenhum fiel |
+| `31_strip_split_laco.py` | só `unwinding assertion` (laços 6 e 7) | nenhuma | não é erro de veredito: string de tamanho livre |
+| `33_atributo_ausente_uniao.py` | recusa: `storing or passing 'x', which holds an instance of A or B` | #10792 aberta; #8408 fechada em 14/11 | nenhum fiel |
+| `45_nondet_str_contraexemplo.py` | FAILED, sem o valor de `s` | #9091 fechada como "not planned" | nenhum (é apresentação) |
+| `48_atributo_aninhado_campo_none.py` | `Cannot resolve nested attribute: next` | nenhuma | `compat.py` |
+| `51_pytest_metodo.py`, `52_...`, `53_...` | FAILED; gerador de pytest igual a 16/11 | nenhuma | `pytest_gen` trata as chamadas inválidas |
+| `57_global_nondet_str_lida_em_funcao.py` | aborta: `Unexpected index type in computer_pointer_offset` | nenhuma | driver |
+| `65_parametro_reatribuido_dict_get.py` | `Member 'is_none' is not a field of pointer_struct` | rascunho em `issues/` | `compat_rebound_parameter` |
+| `66_desempacotar_getitem_de_atributo.py` | recusa: `Cannot unpack pointer` | rascunho em `issues/` | `compat_attribute_item` |
+| `77_bytearray_nao_suportado.py` | recusa: `bytearray is not supported` | #10207 aberta (sua) | `compat_bytearray` |
+| `80_atributo_anotado_set.py` (novo) | **crash interno** `symbolic_type_excp` | nenhuma | tirar a anotação do atributo |
+| `82_desempacotar_em_atributos.py` (novo) | recusa: `Tuple unpacking only supports simple names, not Attribute` | nenhuma | desempacotar em nomes e atribuir |
+| `83_except_com_tipo_pontuado.py` (novo) | recusa: `except with a dotted/attribute exception type is not supported` | #9312 fechada em 28/10, mas **ainda reproduz** | nenhum fiel (ver abaixo) |
+
+### Candidatas a issue (01/12/2026, nada aberto, Fernanda decide)
+
+Origem: os 20 defeitos que o ESBMC não aceitou na rodada de 16/11 (`docs/projeto/PLANO_QUALI_2026-11-28.md`,
+item 26). Rodados de novo em 01/12 com o ESBMC 8.8.0; resultados em
+`artifacts/pgene601/recusas_20_2026-12-01/`. Pela regra, issue só quando não há contorno.
+
+**Sem contorno fiel (candidatas de verdade):**
+
+| Nº | Reprodutor | Caso de origem | Issue parecida | Observação |
+|---|---|---|---|---|
+| 83 | `83_except_com_tipo_pontuado.py` | pythoncan_1599 | #9312, fechada em 28/10 | O caso mínimo ainda é recusado no master. Trocar `json.JSONDecodeError` por `from json import JSONDecodeError` dá `NameError` (o módulo `json` não é modelado); trocar por `ValueError` muda o comportamento. Sugestão: comentar na #9312 ou abrir nova, citando-a. |
+
+**Têm contorno (só issue se Fernanda quiser; o contorno é do pipeline):**
+
+| Nº | Reprodutor | Caso de origem | Contorno testado em 01/12 | Observação |
+|---|---|---|---|---|
+| 80 | `80_atributo_anotado_set.py` | mavproxy_989 e mavproxy_741 | `self.items = set()` (sem a anotação) dá SUCCESSFUL; com lista no lugar de `set` não quebra | Crash interno de 3 linhas. A anotação `self.x: set[int] = ...` foi **escrita pelo nosso renderizador**, então o conserto está no pipeline. Sem issue parecida. |
+| 82 | `82_desempacotar_em_atributos.py` | pymodbus_2977 | `a, b = t` e depois `self.a = a; self.b = b` dá SUCCESSFUL | Sem issue parecida (#10337 e #9822 são de lista aninhada e parâmetro). |
+
+**Já têm issue aberta (só comentar, se quiser):** minimqtt_5 e umqtt_1149, atributo que recebe objetos de classes
+sem relação: #10352 e #8461 (contorno a testar: um stub único para o atributo). umqtt_1149, `bytearray`: #10207
+(contorno: `compat_bytearray`, já na pasta).
+
+**Sem reprodutor mínimo ainda (não dá para decidir):**
+
+- udsoncan_291, `__init__` que não chama o da base em todos os caminhos: parente da #11152 (aberta), não igual.
+- minimqtt_5, erro novo `Element size cannot be zero` (em um dos três programas).
+- pythoncan_1293, argumento nomeado para `Exception`: um exemplo mínimo (reprodutor tentado e descartado em 01/12)
+  passa; falta reduzir a partir do programa de teste completo.
+- pythoncan_713, ros2cli_646, cantools_595, udsoncan_198, opcua_1131, opcua_1955, pymavlink_1217 (tipo não
+  inferido): o contorno é anotar o tipo (a testar no pipeline, item 26 do plano). Não busquei issue para estes.
+
+**Não são do ESBMC:**
+
+- opcua_1826 e `async` como ponto de entrada; pymavlink_1058 e pymavlink_1259 e `array.array` "chamado e lido":
+  são recusas do **nosso pipeline** (`verify/grounding.py` e `verify/slicing.py`), antes de chamar o ESBMC. Na
+  rodada de 16/11 o relatório mostra a mensagem como se fosse resposta do ESBMC; não é.
+- pyserial_820 (classe definida 2 vezes): regra do ESBMC, a mensagem manda renomear; o stub duplicado vem do
+  nosso renderizador. pythoncan_1811 (sem definição convertida): falta incluir os métodos auxiliares no recorte.
+
+## Histórico: Situação no master `de72a905e0` (16/11/2026)
 
 ESBMC 8.6.0, build Bitwuzla em `~/esbmc-master/build-bw` (master de 16/11, 41 commits depois do `fbaf8089b9`), o mesmo
 que o pipeline usa na tag `v2-congelado-2026-11f`. Medido com `./rodar.sh <esbmc> "--no-pointer-check --no-align-check"`.
