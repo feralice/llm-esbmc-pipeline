@@ -57,7 +57,7 @@ Troque `--v2-stage end-to-end` por `--v2-stage synthesis`. Mede a verificação 
 ## 2. V1 (histórico)
 
 A V1 (fluxos A/B/C, benchmark V1, ensemble, comparação de modelos e frontend) não roda mais: o código
-foi removido. Os resultados continuam em `reports/json/v1_benchmark/` e `logs/`, o dataset em
+foi removido. Os resultados saíram desta branch (estão na `feat/qualificacao`, em `archive/v1_reports/` e `archive/v1_logs/`), o dataset fica em
 `dataset/v1_sintetico/` e a descrição dos fluxos e métricas em `docs/historico/v1/`.
 
 ---
