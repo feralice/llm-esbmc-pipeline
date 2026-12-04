@@ -51,3 +51,24 @@ artigos_estudo/
 *.smt2
 *.goto
 defesa_python_llm_esbmc_v5_metricas_legendas (1).pdf
+
+# Artigo PGENE601: no Git fica só o PDF (docs/pgene601/artigo/artigo.pdf). Fontes LaTeX e imagens ficam locais.
+docs/pgene601/artigo/*.tex
+docs/pgene601/artigo/*.bib
+docs/pgene601/artigo/*.cls
+docs/pgene601/artigo/*.png
+docs/pgene601/artigo/pipeline.pdf
+docs/pgene601/artigo/figuras/*.png
+docs/pgene601/artigo/figuras/*.pdf
+docs/pgene601/artigo/*.aux
+docs/pgene601/artigo/*.log
+docs/pgene601/artigo/*.out
+docs/pgene601/artigo/*.bbl
+docs/pgene601/artigo/*.blg
+docs/pgene601/artigo/*.fls
+docs/pgene601/artigo/*.fdb_latexmk
+# Anotações de revisão (só no disco)
+docs/pgene601/artigo/avaliacao_critica_*.md
+docs/pgene601/artigo/comentarios_revisao_*.md
+docs/pgene601/artigo/mudancas_*.md
+IEEE_Conference_Template*

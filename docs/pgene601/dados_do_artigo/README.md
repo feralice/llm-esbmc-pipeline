@@ -1,6 +1,6 @@
 # Dados do artigo da PGENE601
 
-Cópia dos relatórios que sustentam os números do artigo (`docs/pgene601/artigo/artigo.tex`),
+Cópia dos relatórios que sustentam os números do artigo (`docs/pgene601/artigo/artigo.pdf`),
 feita em 29/11/2026 a partir de `artifacts/` (pasta fora do Git). Os programas de teste gerados
 (`programs/`, cerca de 300 MB) ficaram de fora; eles são refeitos ao rodar o pipeline no commit
 indicado em `commit.txt`.

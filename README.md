@@ -5,7 +5,7 @@ em código Python. O verificador formal ESBMC-Python tenta provar que o erro aco
 CPython (o interpretador padrão) para conferir. O pipeline foi avaliado em **47 defeitos reais** de 21 projetos
 ciberfísicos e aplicado a 17 repositórios.
 
-O artigo está em [`docs/pgene601/artigo/artigo.tex`](docs/pgene601/artigo/artigo.tex).
+O artigo (PDF) está em [`docs/pgene601/artigo/artigo.pdf`](docs/pgene601/artigo/artigo.pdf). As fontes em LaTeX e as imagens não ficam no Git.
 
 ## Onde está cada coisa
 
@@ -92,5 +92,4 @@ projeto não está arquivado.
 
 ## Uso de IA
 
-O uso de IA neste trabalho está declarado no artigo. No `artigo.tex`, cada trecho em que a IA escreveu, montou
-ou revisou aparece numa caixa colorida (`\caixasiafalse` no preâmbulo esconde as caixas).
+O uso de IA neste trabalho está declarado na seção "Declaração de uso de IA" do artigo.
