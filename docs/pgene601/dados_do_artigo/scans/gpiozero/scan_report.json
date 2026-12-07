@@ -1,0 +1,2114 @@
+{
+  "created_at": "2026-11-18T17:44:47.359297+00:00",
+  "config": {
+    "root": "/home/fernanda/cps_scan/gpiozero",
+    "variants": [
+      "A1",
+      "A2",
+      "A12"
+    ],
+    "model": "",
+    "caller_depth": 1,
+    "capabilities": null
+  },
+  "graph": {
+    "modules": 130,
+    "skipped_files": 0,
+    "functions": 843,
+    "verifiable_functions": 805,
+    "call_sites": 2902,
+    "resolved_calls": 883,
+    "external_calls": 2019,
+    "functions_with_callers": 223
+  },
+  "detection": {
+    "functions": 20,
+    "failed": 0,
+    "hypotheses": 15,
+    "held": 15,
+    "tokens": 1840135,
+    "functions_detail": [
+      {
+        "key": "gpiozero.pins.pi:PiPin.__init__",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiPin.__init__",
+        "line": 613,
+        "callers": 5,
+        "risky_operations": 1,
+        "centrality": 0.005082,
+        "position": 1,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+            "function": "PiPin.__init__",
+            "category": "",
+            "expression": "int(info.name[4:])",
+            "note": "Item 1: info is a free parameter and info.name is read from it without restriction. Item 2: the only guard, 'gpio' in info.interfaces, does not constrain info.name, so it does not block a name with a non-numeric suffix. Item 4: info with interfaces={'gpio'} and name='GPIOx' passes the guard, and info.name[4:] == 'x' makes int('x') raise ValueError at line 619. Whether such a PinInfo is valid input depends on the PinInfo name contract, which is not in the given context, so this is reported with that caveat.",
+            "violated_property": "ValueError at int(info.name[4:]) when info.name is not 'GPIO<digits>' and 'gpio' is in info.interfaces",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "gpiozero.mixins:EventsMixin.close",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/mixins.py",
+        "function": "EventsMixin.close",
+        "line": 259,
+        "callers": 4,
+        "risky_operations": 1,
+        "centrality": 0.005016,
+        "position": 2,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "super().close()",
+            "explanation": "Item 1: self is the instance, so the MRO position of this class decides what super().close() resolves to. Item 2: no guard checks that a close attribute exists further up the MRO. Item 3: the call is not inside a try. Item 4: the callers (InternalDevice.target_function line 37, HoldMixin.target_function line 428) reach this method through super().target_function(), so the chain uses target_function everywhere except this line. If the next class in the MRO defines only target_function, the call raises AttributeError at line 265 on every close of that object. Whether this happens depends on the class hierarchy, which is not in the context."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.spi_devices:SPIDevice._words_to_int",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/spi_devices.py",
+        "function": "SPIDevice._words_to_int",
+        "line": 60,
+        "callers": 5,
+        "risky_operations": 1,
+        "centrality": 0.003388,
+        "position": 3,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/spi_devices.py",
+            "function": "SPIDevice._words_to_int",
+            "category": "",
+            "expression": "reduce(or_, (word << shift for word, shift in zip(words, shifts))) & mask",
+            "note": "Item 1: words and expected_bits are free parameters with no validation. Item 2: no guard on line 65 blocks empty words or expected_bits<=0 (shifts is empty when expected_bits<=0, so zip is empty even if words is not). Item 3: no try/except. Item 4: words=[] with expected_bits=None (expected_bits becomes 0), or words=[0x12,0x34] with expected_bits=0, makes reduce receive an empty iterable and raise. In-repo callers always pass 2-byte SPI reads, so the bug is reachable only through external calls with those inputs.",
+            "violated_property": "TypeError: reduce() of empty iterable with no initial value at line 65 (words=[] or expected_bits<=0)",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "shifts = range(0, expected_bits, self._spi.bits_per_word)[::-1]",
+            "explanation": "Item 1: expected_bits and words are free parameters. Item 2: no guard enforces the count relation between shifts and words. Item 3: no try/except, and zip truncation hides the mismatch. Item 4: words=[0x12,0x34] with expected_bits=17 gives shifts=[16,8,0] reversed, so zip pairs 0x12 with shift 16 and 0x34 with shift 8, producing 0x123400; the mask 0x1FFFF then keeps only 0x3400, so the first byte disappears and the result is wrong. No exception is raised."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.spi_devices:SPIDevice._int_to_words",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/spi_devices.py",
+        "function": "SPIDevice._int_to_words",
+        "line": 44,
+        "callers": 3,
+        "risky_operations": 1,
+        "centrality": 0.003292,
+        "position": 4,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "gpiozero.boards:TrafficLights.__init__",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/boards.py",
+        "function": "TrafficLights.__init__",
+        "line": 1515,
+        "callers": 8,
+        "risky_operations": 3,
+        "centrality": 0.00324,
+        "position": 5,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "gpiozero.tones:Tone.from_midi",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tones.py",
+        "function": "Tone.from_midi",
+        "line": 129,
+        "callers": 5,
+        "risky_operations": 1,
+        "centrality": 0.003152,
+        "position": 6,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tones.py",
+            "function": "Tone.from_midi",
+            "category": "",
+            "expression": "if 0 <= midi_note < 128:",
+            "note": "Item 1: midi_note is a free parameter; Tone(midi=\"60\") reaches target_function with a str because the caller only checks midi is not None. Item 2: int(\"60\") on line 130 succeeds, so no guard blocks the str before line 131. Item 3: no try/except. Item 4: midi_note=\"60\" passes line 130 and fails on line 131 with TypeError, so the function raises on an input its own int() call accepts.",
+            "violated_property": "TypeError: '<=' not supported between instances of 'int' and 'str' at 0 <= midi_note",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "midi = int(midi_note)",
+            "explanation": "Item 1: midi_note is a free parameter from the caller. Item 2: the guard on line 131 checks the float value, but line 133 uses int(midi_note), so 60.7 passes the guard and plays note 60 with no error. Item 3: no try/except. Item 4: midi_note=60.7 returns the frequency for MIDI 60 instead of rejecting the non-integer note; this is a wrong value only if non-integer notes are meant to be rejected, which the visible context does not settle."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.pins.native:NativePin._reg_init",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "NativePin._reg_init",
+        "line": 447,
+        "callers": 3,
+        "risky_operations": 14,
+        "centrality": 0.002418,
+        "position": 7,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "gpiozero.tools:scaled",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tools.py",
+        "function": "scaled",
+        "line": 88,
+        "callers": 5,
+        "risky_operations": 1,
+        "centrality": 0.002418,
+        "position": 8,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tools.py",
+            "function": "scaled",
+            "category": "",
+            "expression": "yield ((v - input_min) / input_size * output_size + output_min)",
+            "note": "Pass input_min=2**53+3 (int) and input_max=9007199254740996.0 (float). The guard on line 90 compares exactly and passes (2**53+3 < 2**53+4). On line 92, float minus int converts the int to float with round-half-even: 2**53+3 becomes 2**53+4, so input_size = 0.0. Line 95 then divides by 0.0 and raises ZeroDivisionError, whatever v is. The same input reaches the function through quantized(values, steps, input_min, input_max) with no guard there.",
+            "violated_property": "ZeroDivisionError at (v - input_min) / input_size, input_size == 0.0 after int-to-float rounding although input_min < input_max",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "input_size = input_max - input_min",
+            "explanation": "Pass input_min=-1e308 and input_max=1e308: the guard passes, and input_size = 1e308 - (-1e308) overflows to inf with no exception. Each term (v - input_min) / input_size is then 0.0 for any finite v, so every output collapses to output_min instead of the linear mapping. Overflow of v - input_min for large v gives the same silent wrong value (or nan when both are infinite)."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.fonts:load_segment_font",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+        "function": "load_segment_font",
+        "line": 14,
+        "callers": 2,
+        "risky_operations": 10,
+        "centrality": 0.002369,
+        "position": 9,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+            "function": "load_segment_font",
+            "category": "",
+            "expression": "cols = [col for col in zip_longest(*rows[n:n + height], fillvalue=' ') if ''.join(col).strip()]",
+            "note": "The file lines are free input (item 1). The guard on line 22 drops any column that is blank across the whole block, which is only a separator when every glyph in that block is blank there (item 2 fails). Input lines '1  l  ', '  |  |', '  |  |' (height 3, width 3, no comments) leave 4 columns, so line 26 gets len(row)=4, 4 % 3 = 1 and raises ValueError; no try/except (items 3-4). If the number of removed columns is a multiple of width, the glyphs are silently shifted instead.",
+            "violated_property": "ValueError from explicit raise at line 26: trimmed row length 4 not divisible by width 3 for a layout the 3x3 cell grid should accept; verifiable true",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+            "function": "load_segment_font",
+            "category": "",
+            "expression": "if line.strip() and (not line.startswith('#'))",
+            "note": "The line is free file content (item 1). The comment check on line 16 runs on the unstripped line, so '  # note' passes as a row (item 2 fails). The file '  # note', '1  ', '  |', '  |' has a valid 3-line glyph but 4 rows, so line 19 test 4 % 3 != 0 raises the ValueError at line 20 (items 3-4).",
+            "violated_property": "ValueError at line 20 ('number of definition lines is not divisible by 3') for a valid glyph file with an indented comment line; verifiable true",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+            "function": "load_segment_font",
+            "category": "",
+            "expression": "filename_or_obj = filename_or_obj.decode('utf-8')",
+            "note": "filename_or_obj is free input from the caller (item 1). The guard on line 3 only selects bytes and does not check their encoding (item 2 fails). A valid non-UTF-8 Linux path such as b'\\xff.txt' passes the guard and raises UnicodeDecodeError on line 4, with no try/except around it (items 3-4).",
+            "violated_property": "UnicodeDecodeError at filename_or_obj.decode('utf-8') for a non-UTF-8 bytes path; verifiable true",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "filename_or_obj = io.open(filename_or_obj, 'r')",
+            "explanation": "The path is free input (item 1), and there is no guard on the encoding (item 2 fails). A UTF-8 font file containing non-ASCII glyph characters, read on a system whose default encoding is cp1252, gives a UnicodeDecodeError at read() on line 9 or mojibake that changes the pins (items 3-4). The result depends on the environment, not on the arguments."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.output_devices:Motor.__init__",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/output_devices.py",
+        "function": "Motor.__init__",
+        "line": 1193,
+        "callers": 34,
+        "risky_operations": 1,
+        "centrality": 0.002319,
+        "position": 10,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "gpiozero.pins.pi:spi_port_device",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "spi_port_device",
+        "line": 35,
+        "callers": 4,
+        "risky_operations": 5,
+        "centrality": 0.002166,
+        "position": 11,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "gpiozero.input_devices:RotaryEncoder._change_state",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/input_devices.py",
+        "function": "RotaryEncoder._change_state",
+        "line": 1175,
+        "callers": 2,
+        "risky_operations": 2,
+        "centrality": 0.002089,
+        "position": 12,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "gpiozero.output_devices:Servo._get_value",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/output_devices.py",
+        "function": "Servo._get_value",
+        "line": 1576,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002089,
+        "position": 13,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/output_devices.py",
+            "function": "Servo._get_value",
+            "category": "",
+            "expression": "(self.pwm_device.pin.state - self._min_dc) / self._dc_range * self._value_range + self._min_value",
+            "note": "Item 1: self._dc_range is an attribute set outside this function, not a free parameter here. Item 2: the only guard is the frequency None check, which does not cover the divisor. Item 3: no try/except. Item 4: if the constructor accepts min_pulse_width equal to max_pulse_width, then _dc_range is 0.0 and the division raises ZeroDivisionError on any call with a non-None frequency. The constructor is not in the context, so this is a hypothesis that needs confirmation. Item 5: a runtime ZeroDivisionError is a property ESBMC checks by itself.",
+            "violated_property": "ZeroDivisionError at (...) / self._dc_range when self._dc_range == 0",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "gpiozero.pins.local:get_pi_revision",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/local.py",
+        "function": "get_pi_revision",
+        "line": 32,
+        "callers": 1,
+        "risky_operations": 4,
+        "centrality": 0.001711,
+        "position": 14,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/local.py",
+            "function": "get_pi_revision",
+            "category": "",
+            "expression": "revision.split(':')[1].strip().lower()",
+            "note": "Item 1: the operand is the content of /proc/cpuinfo, read from a file outside the function's control. Item 2: the only guard is line.startswith('Revision'), which does not require a colon. Item 3: the IOError handler does not cover IndexError, so it propagates. Item 4: a line 'Revision' with no ':' (malformed cpuinfo) makes split return one element and [1] raises IndexError. The rule depends only on the string value of the line, so ESBMC can model it with a nondet string.",
+            "violated_property": "IndexError at line.split(':')[1] when a 'Revision' line has no ':'",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/local.py",
+            "function": "get_pi_revision",
+            "category": "",
+            "expression": "return int(revision, base=16)",
+            "note": "Item 1: revision comes from the cpuinfo value after split(':')[1].strip().lower(), which is external file content. Item 2: the guard is revision is not None, which admits the empty string. Item 3: no try/except covers this call. Item 4: a cpuinfo line 'Revision:' with an empty or non-hex value gives revision == '' or 'xyz', and int(revision, base=16) raises ValueError. This is a documented rule of int() over the string argument.",
+            "violated_property": "ValueError at int(revision, base=16) when revision is '' or not hexadecimal",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "revision = hex(struct.unpack('>L', f.read(4))[0])[2:]",
+            "explanation": "Item 1: the operand is the byte count returned by f.read(4) from a system file. Item 2: no guard checks the length of the read. Item 3: struct.error is not caught by except IOError, so it propagates. Item 4: an empty or truncated device-tree file makes unpack raise struct.error. Whether this happens depends on the file present on the machine, which makes it an environment failure."
+          },
+          {
+            "expression": "if e.errno != errno.ENOENT:\n    raise e",
+            "explanation": "Item 1: e.errno comes from the OS when opening the device-tree file, which depends on permissions. Item 2: the guard reraises every errno except ENOENT. Item 3: the handler re-raises, so it is not caught here. Item 4: a readable cpuinfo would be skipped if the device-tree file is present but not readable (for example EACCES) and the function raises instead of falling back. The outcome depends on file permissions in the environment, so there is no rule over the arguments."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.pins.native:GPIOMemory.gpio_base",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "GPIOMemory.gpio_base",
+        "line": 185,
+        "callers": 1,
+        "risky_operations": 1,
+        "centrality": 0.001571,
+        "position": 15,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "return dt_peripheral_reg(dt_resolve_alias('gpio')).start",
+            "explanation": "Item 1: the operand comes from the device tree, which is environment state, not a free parameter. Item 2: the only guard is `except IOError`, which blocks OSError-family failures only, so any other exception from the first lookup bypasses the fallback. Item 3: the exception is not caught for types other than IOError. Item 4: on a system whose device tree lacks a 'gpio' alias, the lookup can fail with a non-IOError exception, so the intended fallback path never runs. The outcome depends on the device-tree contents and on library behaviour that is not in the repository, so it is not formally verifiable."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.pins.pi:PiBoardInfo.from_revision",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo.from_revision",
+        "line": 58,
+        "callers": 3,
+        "risky_operations": 1,
+        "centrality": 0.001563,
+        "position": 16,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+            "function": "PiBoardInfo.from_revision",
+            "category": "",
+            "expression": "if revision & 8388608:",
+            "note": "Item 1: revision is a free parameter with no type restriction in the signature. Item 2: the only guard is the bitwise test itself, and it does not protect non-int types. Item 3: no try/except covers line 59. Item 4: revision given as str (e.g. \"8388608\" from an untyped CLI argument) or None raises TypeError at the first operation. The PinoutTool caller passes args.revision straight through when it is not None, and its type is not visible in the context. Pi_info converts with int(), so the risk is limited to the other callers.",
+            "violated_property": "TypeError: unsupported operand type for & when revision is str or None (not int)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "gpiozero.pins.native:dt_peripheral_reg",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "dt_peripheral_reg",
+        "line": 52,
+        "callers": 1,
+        "risky_operations": 4,
+        "centrality": 0.001441,
+        "position": 17,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "struct.unpack('>L', f.read())[0]",
+            "explanation": "Item 1: the operand is the content of the file node/'#address-cells', which is device-tree state, not a free parameter. Item 2: no guard checks the file length, so an empty or non-4-byte file makes unpack raise struct.error. Item 3: the caller catches only IOError, so the struct.error propagates. Item 4: a concrete file of 0 or 8 bytes reaches the raise. The failure depends on the file system contents, so it is not formally verifiable."
+          },
+          {
+            "expression": "base, size = list(reg_reader(f))[0]",
+            "explanation": "Item 1: the operand is the content of node/'reg' and the cell counts read from node.parent, which are device-tree state. Item 2: no guard handles an empty list. Item 3: IndexError is not caught by the caller (IOError only). Item 4: an empty reg file, or parent #address-cells and #size-cells both 0, makes reg_reader yield nothing and [0] raise IndexError. This depends on file state, so it is not formally verifiable."
+          },
+          {
+            "expression": "node = root / node ... while node.parent != root:",
+            "explanation": "Item 1: node comes from the caller's dt_resolve_alias output, which the function does not control. Item 2: no guard forces node to be relative, so root / node yields an absolute path outside root. Item 3: the caller catches IOError, but a hang is not an exception. Item 4: for node='/x' with files '/#address-cells', '/#size-cells' and '/x/reg' present and no '/ranges', node.parent stays '/' and the loop never exits. This needs crafted filesystem state, so it is not formally verifiable."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.pins.native:dt_resolve_alias",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "dt_resolve_alias",
+        "line": 34,
+        "callers": 1,
+        "risky_operations": 3,
+        "centrality": 0.001441,
+        "position": 18,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+            "function": "dt_resolve_alias",
+            "category": "",
+            "expression": "node, tail = f.read().split(b'\\x00', 1)",
+            "note": "Item 1: the operand f.read() is file state, not a constant. Item 2: nothing guards the split result. Item 3: the only handler is the caller's except IOError, which does not catch ValueError. Item 4: if the file content has no b'\\x00', split returns a one-element list and the unpacking raises ValueError.",
+            "violated_property": "ValueError: not enough values to unpack (expected 2, got 1) at node, tail = f.read().split(b'\\x00', 1) when the alias file has no NUL byte",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "node.decode(fs_encoding)",
+            "explanation": "Item 1: node comes from file state and fs_encoding comes from the environment. Item 2: no guard blocks bytes that are invalid in the filesystem encoding. Item 3: the caller catches only IOError, so UnicodeDecodeError escapes. Item 4: with a UTF-8 locale and node=b'\\xff', decode raises. Whether this happens depends on the system encoding, which is an environment fact, not a rule about the arguments."
+          },
+          {
+            "expression": "return root / node.decode(fs_encoding).lstrip('/')",
+            "explanation": "Item 1: node comes from the alias file content. Item 2: no guard handles a node that is empty or consists only of slashes. Item 3: nothing is caught. Item 4: with node=b'\\x00...' (empty before the NUL) or node=b'/', lstrip('/') yields '' and root / '' returns root itself, so the function returns the device-tree root directory instead of a node path. Nothing breaks, so this is a wrong value."
+          }
+        ]
+      },
+      {
+        "key": "gpiozero.pins.pi:PiBoardInfo._make_pin",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo._make_pin",
+        "line": 378,
+        "callers": 1,
+        "risky_operations": 4,
+        "centrality": 0.001438,
+        "position": 19,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+            "function": "PiBoardInfo._make_pin",
+            "category": "",
+            "expression": "name = interfaces['']",
+            "note": "Item 1: interfaces is the dict of function names for one pin, set by the caller. Item 2: when 'gpio' is missing, the fallback reads interfaces[''] unguarded. Item 3: the KeyError from that read is raised inside the except handler, so the outer try does not catch it and it propagates. Item 4: interfaces={'uart': 'TXD'} (no 'gpio', no '') raises KeyError at interfaces[''] in the fallback. Whether real pin data hits this depends on the caller's header_data, which is not shown.",
+            "violated_property": "KeyError at interfaces[''] when interfaces has neither 'gpio' nor '' key",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+            "function": "PiBoardInfo._make_pin",
+            "category": "",
+            "expression": "gpio = int(name[4:])",
+            "note": "Item 1: name comes from interfaces['gpio'], which is pin-table data, so it is an input of the function. Item 2: no guard on name content; the slice name[4:] assumes a 4-character prefix. Item 3: ValueError is not caught by the except KeyError handlers, so it escapes. Item 4: interfaces={'gpio': 'SPI0'} gives 'SPI0'[4:] == '' and int('') raises ValueError; interfaces={'gpio': 'ALT0'} silently gives gpio=0 (wrong value, not an exception). The first case breaks the function.",
+            "violated_property": "ValueError at int(name[4:]): invalid literal for int() with base 10: '' when interfaces['gpio'] has no digits after the first 4 characters",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "gpiozero.pins.native:GPIOFS.export",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "GPIOFS.export",
+        "line": 235,
+        "callers": 1,
+        "risky_operations": 4,
+        "centrality": 0.001431,
+        "position": 20,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+            "function": "GPIOFS.export",
+            "category": "",
+            "expression": "raise RuntimeError(f'failed to export pin {pin:d}')",
+            "note": "Item 1: pin is a free parameter with no type annotation and is used only as a dict key and in str() and path formatting, so a str pin such as '17' is not blocked. Item 2: the only guard is result is None, and it does not protect the format call. Item 3: this raise is not inside a try. Item 4: pin='17' makes os.open fail with ENOENT on all 10 attempts, so result stays None and f'{pin:d}' raises ValueError ('Unknown format code d for object of type str') instead of the documented RuntimeError. Item 5: a ValueError raised at run time, with a different exception type than the one the code intends, is checkable by ESBMC and CPython.",
+            "violated_property": "ValueError from format spec ':d' at pin formatting instead of RuntimeError('failed to export pin ...') when pin is a str and export fails",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "with io.open(self.path_edge(pin), 'w+b'):",
+            "explanation": "Item 1: pin and self.path_edge come from the object state and the parameter. Item 2: nothing blocks the second loop when the first loop failed to open the value file, so the edge open still runs. Item 3: the second loop's IOError is re-raised, not swallowed. Item 4: if the export succeeds but the value file never appears within 10 tries (ENOENT), the edge file is also missing, so io.open raises FileNotFoundError from line 257, and the intended RuntimeError on line 265 is never reached. Item 5: the outcome depends on the existence of files in the sysfs environment, so it is not verifiable."
+          },
+          {
+            "expression": "for i in range(10): try: with io.open(self.path_edge(pin), 'w+b'): pass except IOError as e: if e.errno == errno.EACCES: sleep(i / 100)",
+            "explanation": "Item 1: errno and pin come from the OS and the object state, not from a constrained argument. Item 2: the EACCES branch retries but never raises once the range(10) is exhausted, so no guard covers a persistent permission failure. Item 3: the IOError is caught and not re-raised on this path, so the silent fall-through is the caught exception's effect, not a propagating crash. Item 4: if every attempt raises EACCES, the loop ends quietly, and the function returns result (an open fd) with the edge never set up. Item 5: this needs a permission state of the sysfs files, which is environment-dependent, so it is not verifiable by ESBMC."
+          }
+        ]
+      }
+    ]
+  },
+  "verification": {
+    "n": 15,
+    "by_verdict": {
+      "CONFIRMED": 2,
+      "ESBMC_MISSED": 0,
+      "UNVALIDATED": 1,
+      "OTHER_FAILURE": 1,
+      "NOT_CONFIRMED": 0,
+      "GROUNDING_FAILED": 0,
+      "MISSING_DEPENDENCY": 0,
+      "UNSUPPORTED": 3,
+      "SPEC_FAILED": 0,
+      "ESBMC_TIMEOUT": 0,
+      "ESBMC_ERROR": 0,
+      "PIPELINE_ERROR": 0,
+      "NO_SOURCE": 0,
+      "VALUE_CONFIRMED": 0,
+      "VALUE_VIOLATION": 0,
+      "PROPERTY_REJECTED": 0,
+      "LLM_ONLY": 0,
+      "BOUND_INCONCLUSIVE": 0,
+      "DEPENDS_ON_LIBRARY": 0,
+      "HANDLED_BY_CALLER": 0,
+      "REPRODUCED_CPYTHON": 5,
+      "AGENT_FAILED": 3
+    },
+    "same_function_other_line": 1,
+    "operational_failures": {
+      "count": 0,
+      "by_reason": {}
+    },
+    "reached_llm": 0,
+    "success_at_k": {
+      "1": null,
+      "2": null,
+      "3": null
+    }
+  },
+  "cost_usd": {
+    "detection": 0.224256,
+    "spec": null
+  },
+  "verification_tokens": null,
+  "levels": {
+    "summary": {
+      "hypotheses": 15,
+      "by_level": {
+        "cpython_only": 5,
+        "esbmc_agent": 4,
+        "llm_only": 6
+      },
+      "esbmc_verdict": 4,
+      "confirmed": 2,
+      "confirmed_by_level": {
+        "esbmc_agent": 2
+      },
+      "value_confirmed": 0,
+      "value_confirmed_by_level": {},
+      "confirmed_simplified": 0,
+      "reproduced_cpython": 5,
+      "llm_only_by_limit": {
+        "harness_context": 2,
+        "esbmc_language": 1,
+        "esbmc_crash": 0,
+        "esbmc_timeout": 0,
+        "esbmc_bound": 0,
+        "llm_spec": 0,
+        "locate_function": 0,
+        "network": 0,
+        "pipeline_error": 0,
+        "agent_rewrote_function": 0,
+        "harness_vacuous": 0,
+        "other": 3
+      }
+    },
+    "rows": [
+      {
+        "hypothesis_id": "74125c1d83a8",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiPin.__init__",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: uncaught exception [N6type2t18symbolic_type_excpE]); under CPython PiPin.__init__ raises ValueError at the suspect expression with inputs ['']",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "3871818eb8f0",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/spi_devices.py",
+        "function": "SPIDevice._words_to_int",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: NameError: name 'or_' is not defined); under CPython SPIDevice._words_to_int raises TypeError at the suspect expression with inputs [1, 0, 0]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "81d2f97315e2",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tones.py",
+        "function": "Tone.from_midi",
+        "agent_verdict": "OTHER_FAILURE",
+        "verdict": "OTHER_FAILURE",
+        "reason": "uncaught exception: TypeError; uncaught exception: ValueError; unwinding assertion loop 2",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "59553d6a1350",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tools.py",
+        "function": "scaled",
+        "agent_verdict": "CONFIRMED",
+        "verdict": "CONFIRMED",
+        "reason": "uncaught exception: ZeroDivisionError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "3b5d96ae856b",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+        "function": "load_segment_font",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "ed14c1b1be53",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+        "function": "load_segment_font",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: NameError: name 'Path' is not defined",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "979649cefb26",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+        "function": "load_segment_font",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: TypeError: rebinding a numpy array to another shape or dtype inside a branch or loop, or while a function reads it, is not supported",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      },
+      {
+        "hypothesis_id": "e72a7b3ab7e5",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/output_devices.py",
+        "function": "Servo._get_value",
+        "agent_verdict": "CONFIRMED",
+        "verdict": "CONFIRMED",
+        "reason": "uncaught exception: ZeroDivisionError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "0efa9cbe1da6",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/local.py",
+        "function": "get_pi_revision",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "abeba281f084",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/local.py",
+        "function": "get_pi_revision",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent did not finish: TimeoutExpired",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "2be7e3b49709",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo.from_revision",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: Cannot unpack pointer - only tuples and arrays can be unpacked",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "76f4d9e0f330",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "dt_resolve_alias",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: cannot determine the length of a `-> bytes` return value for 'nondet_bytes'); under CPython dt_resolve_alias raises ValueError at the suspect expression with inputs [0, '', 0, '', 0, '']",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "f9a30721b107",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo._make_pin",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: Unsupported iterable type in set(): struct); under CPython PiBoardInfo._make_pin raises KeyError at the suspect expression with inputs ['', 0, 0, 0, 0]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "ec5c4e6527e1",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo._make_pin",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: Unsupported iterable type in set(): struct); under CPython PiBoardInfo._make_pin raises ValueError at the suspect expression with inputs ['', 0, 0, 0, '']",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "150e4cbdebb0",
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "GPIOFS.export",
+        "agent_verdict": "UNVALIDATED",
+        "verdict": "UNVALIDATED",
+        "reason": "Unsupported: calling method 'encode' on a value whose class is not known; unwinding assertion loop 6",
+        "level": "esbmc_agent"
+      }
+    ]
+  },
+  "results": [
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiPin.__init__",
+        "suspect_expression": "int(info.name[4:])",
+        "line": 0,
+        "trigger_condition": "Item 1: info is a free parameter and info.name is read from it without restriction. Item 2: the only guard, 'gpio' in info.interfaces, does not constrain info.name, so it does not block a name with a non-numeric suffix. Item 4: info with interfaces={'gpio'} and name='GPIOx' passes the guard, and info.name[4:] == 'x' makes int('x') raise ValueError at line 619. Whether such a PinInfo is valid input depends on the PinInfo name contract, which is not in the given context, so this is reported with that caveat.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "74125c1d83a8"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: uncaught exception [N6type2t18symbolic_type_excpE]); under CPython PiPin.__init__ raises ValueError at the suspect expression with inputs ['']",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 36,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 36,
+        "target_range": [
+          30,
+          38
+        ],
+        "draws": [
+          "<module>:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "factory": "<non-scalar; not captured>",
+          "info": "<non-scalar; not captured>"
+        }
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/74125c1d83a8/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/compat.rst:66\n.. code-block:: text\n\n    /home/dave/projects/home/gpiozero/gpio-zero/gpiozero/pins/__init__.py:899:\n    DeprecationWarning: PinInfo.pull_up is deprecated; please use PinInfo.pull\n      warnings.warn(\n    /home/dave/projects/home/gpiozero/gpio-zero/gpiozero/pins/__init__.py:889:\n\ndocs/compat.rst:69\n    DeprecationWarning: PinInfo.pull_up is deprecated; please use PinInfo.pull\n      warnings.warn(\n    /home/dave/projects/home/gpiozero/gpio-zero/gpiozero/pins/__init__.py:889:\n    DeprecationWarning: PinInfo.function is deprecated; please use PinInfo.name\n      warnings.warn(\n    GPIO2 is pulled up\n\ndocs/compat.rst:100\n      File \"/home/dave/projects/home/gpiozero/gpio-zero/foo.py\", line 9, in <module>\n        if pin.pull_up:\n      File \"/home/dave/projects/home/gpiozero/gpio-zero/gpiozero/pins/__init__.py\", line 899, in pull_up\n        warnings.warn(\n    DeprecationWarning: PinInfo.pull_up is deprecated; please use PinInfo.pull\n\n\ndocs/compat.rst:113\n      File \"/home/dave/projects/home/gpiozero/gpio-zero/foo.py\", line 10, in <module>\n        print(pin.function, 'is pulled up')\n      File \"/home/dave/projects/home/gpiozero/gpio-zero/gpiozero/pins/__init__.py\", line 889, in function\n        warnings.warn(\n    DeprecationWarning: PinInfo.function is deprecated; please use PinInfo.name\n",
+      "agent_output": "The only producer is the gpiozero framework, so the stub models the framework's constructor call.\n- `where`: lines 613-621.\n- The class-level `PinInfo` is built in `_make_pin` (lines 376-417). That code already runs `gpio = int(name[4:])` on the same `interfaces['gpio']` value (line 387) before it builds the `PinInfo`. So a `PinInfo` with name `GPIOx` never reaches `PiPin.__init__` through this file. The hypothesis input is reachable only if a caller builds `PinInfo` by hand, which this file does not do. This matters for the \"valid input\" caveat you asked for.\n\n**What I need from you**\n\nApprove running `bin/esbmc` (the case folder's binary), or run this yourself:\n\n```\ncd /home/fernanda/mestrado/llm_esbmc/artifacts/cps/gpiozero/agent_cases/74125c1d83a8\nbin/esbmc harness.py --unwind 20 --multi-property\n```\n\nIf it reports a conversion error, I will fix `harness.py` and re-run. If it returns a verdict, I will report it, including whether the ValueError counterexample on `int('x')` appears.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 36,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 36,
+        "target_range": [
+          30,
+          38
+        ],
+        "draws": [
+          "<module>:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "factory": "<non-scalar; not captured>",
+          "info": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 22,
+        "total": 22,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "PiPin.__init__ is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/gpiozero/agent_cases/74125c1d83a8/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.08s",
+        "route": "replay"
+      },
+      "seconds": 52.022,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/spi_devices.py",
+        "function": "SPIDevice._words_to_int",
+        "suspect_expression": "reduce(or_, (word << shift for word, shift in zip(words, shifts))) & mask",
+        "line": 0,
+        "trigger_condition": "Item 1: words and expected_bits are free parameters with no validation. Item 2: no guard on line 65 blocks empty words or expected_bits<=0 (shifts is empty when expected_bits<=0, so zip is empty even if words is not). Item 3: no try/except. Item 4: words=[] with expected_bits=None (expected_bits becomes 0), or words=[0x12,0x34] with expected_bits=0, makes reduce receive an empty iterable and raise. In-repo callers always pass 2-byte SPI reads, so the bug is reachable only through external calls with those inputs.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "3871818eb8f0"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: NameError: name 'or_' is not defined); under CPython SPIDevice._words_to_int raises TypeError at the suspect expression with inputs [1, 0, 0]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "TypeError",
+        "line": 19,
+        "runs": 85,
+        "reason": "",
+        "inputs": [
+          1,
+          0,
+          0
+        ],
+        "message": "reduce() of empty iterable with no initial value",
+        "raised_at": 19,
+        "target_range": [
+          14,
+          19
+        ],
+        "draws": [
+          "_Spi.__init__:nondet_int",
+          "<module>:nondet_list",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "words": "<non-scalar; not captured>",
+          "expected_bits": 0
+        }
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/3871818eb8f0/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_spi.rst:14\n=================\n\n.. module:: gpiozero.spi_devices\n\n.. currentmodule:: gpiozero\n",
+      "agent_output": "omo `nondet_int()`. Com `nondet_list()`, a lista pode sair vazia, que é o caso da hipótese 4.\n\n**Como o callgraph informou o stub**\n\n- `graph.py callees _words_to_int` não retornou nenhuma função do `original.py`. Ou seja, o stub de `_spi` é o único que precisa existir.\n- Os chamadores reais (`MCP3xxx._read`, `MCP33xx._read`, `MCP3001._read`, `MCP3201._read`, `MCP3301._read`) passam `self._spi.read(2)` ou `[-2:]` de `transfer`, sempre com 2 palavras, e `bits` ou `bits + 1` como `expected_bits`. Isso significa que, nos chamadores reais, `expected_bits` nunca é `None` nem `0`. Esse é o ponto que a hipótese precisa confirmar: a reachability depende de chamadas externas.\n\n**Próximo passo**\n\nAprove a execução do `bin/esbmc` para eu rodar `esbmc harness.py --unwind 20 --multi-property`. Depois disso, eu ajusto o harness até o ESBMC dar um veredito, sem alterar a expressão suspeita. Se o ESBMC reportar erro de conversão, eu sigo as regras 8 e 14–16 do `regras-harness` e os reparos aprendidos.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "TypeError",
+        "line": 19,
+        "runs": 85,
+        "reason": "",
+        "inputs": [
+          1,
+          0,
+          0
+        ],
+        "message": "reduce() of empty iterable with no initial value",
+        "raised_at": 19,
+        "target_range": [
+          14,
+          19
+        ],
+        "draws": [
+          "_Spi.__init__:nondet_int",
+          "<module>:nondet_list",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "words": "<non-scalar; not captured>",
+          "expected_bits": 0
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 74,
+        "total": 74,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "SPIDevice._words_to_int is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/gpiozero/agent_cases/3871818eb8f0/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.07s",
+        "route": "replay"
+      },
+      "seconds": 42.7,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tones.py",
+        "function": "Tone.from_midi",
+        "suspect_expression": "if 0 <= midi_note < 128:",
+        "line": 0,
+        "trigger_condition": "Item 1: midi_note is a free parameter; Tone(midi=\"60\") reaches target_function with a str because the caller only checks midi is not None. Item 2: int(\"60\") on line 130 succeeds, so no guard blocks the str before line 131. Item 3: no try/except. Item 4: midi_note=\"60\" passes line 130 and fails on line 131 with TypeError, so the function raises on an input its own int() call accepts.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "81d2f97315e2"
+      },
+      "verdict": "OTHER_FAILURE",
+      "reason": "uncaught exception: TypeError; uncaught exception: ValueError; unwinding assertion loop 2",
+      "target_preserved": true,
+      "replay": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 11,
+        "runs": 6,
+        "reason": "",
+        "inputs": [
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 11,
+        "target_range": [
+          3,
+          16
+        ],
+        "draws": [
+          "<module>:nondet_str"
+        ],
+        "arguments": null
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/81d2f97315e2/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_tones.rst:12\n===========\n\n.. module:: gpiozero.tones\n\nGPIO Zero includes a :class:`Tone` class intended for use with the\n:class:`~gpiozero.TonalBuzzer`. This class is in the ``tones`` module of GPIO\n\ndocs/api_tones.rst:18\nZero and is typically imported as follows::\n\n    from gpiozero.tones import Tone\n\n\nTone",
+      "agent_output": "nd ESBMC is less likely to choke on a plain class. This is the one simplification; say if you want the full class instead.\n- The driver calls `Tone.from_midi(nondet_str())` and `Tone.from_midi(nondet_int())`. The str call is the one that tests hypothesis items 1 to 4.\n\n**Things to check against the hypothesis:**\n- The line numbers in the hypothesis are off. The suspect comparison `0 <= midi_note < 128` is at line 138 of `original.py`, and `int(midi_note)` is at line 137, not 130/131.\n- The bug is on the `0 <= midi_note` comparison with a str, which should raise TypeError in CPython. Whether ESBMC models that comparison as a failure is what the run will show.\n- An out-of-range int raises `ValueError` on purpose (line 142). If ESBMC reports that as a failure, it is not the bug, and I'll say so in the verdict.\n\nIf you approve the run, I'll execute `./bin/esbmc harness.py --unwind 20 --multi-property` from the case directory, then iterate on the harness if ESBMC returns a conversion error.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 11,
+        "runs": 6,
+        "reason": "",
+        "inputs": [
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 11,
+        "target_range": [
+          3,
+          16
+        ],
+        "draws": [
+          "<module>:nondet_str"
+        ],
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 60.715,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/tools.py",
+        "function": "scaled",
+        "suspect_expression": "yield ((v - input_min) / input_size * output_size + output_min)",
+        "line": 0,
+        "trigger_condition": "Pass input_min=2**53+3 (int) and input_max=9007199254740996.0 (float). The guard on line 90 compares exactly and passes (2**53+3 < 2**53+4). On line 92, float minus int converts the int to float with round-half-even: 2**53+3 becomes 2**53+4, so input_size = 0.0. Line 95 then divides by 0.0 and raises ZeroDivisionError, whatever v is. The same input reaches the function through quantized(values, steps, input_min, input_max) with no guard there.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "59553d6a1350"
+      },
+      "verdict": "CONFIRMED",
+      "reason": "uncaught exception: ZeroDivisionError",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ZeroDivisionError",
+        "line": 19,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0.0
+        ],
+        "message": "float division by zero",
+        "raised_at": 19,
+        "target_range": [
+          12,
+          19
+        ],
+        "draws": [
+          "<module>:nondet_float"
+        ],
+        "arguments": {
+          "values": "<non-scalar; not captured>",
+          "output_min": -1,
+          "output_max": 1,
+          "input_min": 9007199254740995,
+          "input_max": 9007199254740996.0
+        }
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/59553d6a1350/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_tools.rst:21\ntypically imported as follows::\n\n    from gpiozero.tools import scaled, negated, all_values\n\nGiven that :attr:`~gpiozero.SourceMixin.source` and\n:attr:`~gpiozero.ValuesMixin.values` deal with infinite iterators, another\n\ndocs/api_tools.rst:55\n.. autofunction:: smoothed\n\n.. autofunction:: scaled\n\nCombining sources\n=================\n\ndocs/source_values.rst:283\n\nNote that this example uses the built-in :func:`zip` rather than the tool\n:func:`~tools.zip_values` as the :func:`~tools.scaled` tool yields values which\ndo not need converting, just zipping. Also note that this use of :func:`zip`\nwill not work in Python 2, instead use `izip`_.\n\n\nREADME.rst:54\n\n    from gpiozero import OutputDevice, MotionSensor, LightSensor\n    from gpiozero.tools import booleanized, all_values\n    from signal import pause\n\n    garden = OutputDevice(17)",
+      "agent_output": "zed` calls `scaled(values, 0, 1, input_min, input_max)` at line 218, which is the path where the float/int range reaches `scaled`.\n\n**Line numbers in the hypothesis:** the guard, subtraction and division are at lines 114, 116 and 119 of `original.py`, not 90, 92 and 95. Lines 90-95 are in the docstring. The code is the same; only the numbers differ.\n\n**Arithmetic check, by reasoning only:** `2**53+3 < 9007199254740996.0` is true, so the guard passes. `float(2**53+3)` ties between `2**53+2` and `2**53+4`, and round-half-even picks `2**53+4`, so `input_size` becomes `0.0`. I have not confirmed this by running it.\n\n**To finish:** approve the ESBMC run, or run it yourself:\n```\ncd /home/fernanda/mestrado/llm_esbmc/artifacts/cps/gpiozero/agent_cases/59553d6a1350\n./bin/esbmc harness.py --unwind 20 --multi-property\n```\nIf it prints a conversion error, I will fix `harness.py` using the regras-harness rules. If it crashes with exit code 134 or 139, the rules say to stop and report `ESBMC_CRASH`.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "ZeroDivisionError",
+        "line": 19,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0.0
+        ],
+        "message": "float division by zero",
+        "raised_at": 19,
+        "target_range": [
+          12,
+          19
+        ],
+        "draws": [
+          "<module>:nondet_float"
+        ],
+        "arguments": {
+          "values": "<non-scalar; not captured>",
+          "output_min": -1,
+          "output_max": 1,
+          "input_min": 9007199254740995,
+          "input_max": 9007199254740996.0
+        }
+      },
+      "unwind": 20,
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/gpiozero/agent_cases/59553d6a1350/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.06s",
+        "route": "replay"
+      },
+      "pytest_esbmc": {
+        "status": "not_generated",
+        "path": "",
+        "reason": "direct: harness shape not recognised; free function: not_generated, harness shape not recognised",
+        "route": "free_function"
+      },
+      "differential": {
+        "level": "stubs",
+        "agreed": 11,
+        "total": 11,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "target has parameters other than int, float, bool, str"
+      },
+      "seconds": 44.827,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+        "function": "load_segment_font",
+        "suspect_expression": "cols = [col for col in zip_longest(*rows[n:n + height], fillvalue=' ') if ''.join(col).strip()]",
+        "line": 0,
+        "trigger_condition": "The file lines are free input (item 1). The guard on line 22 drops any column that is blank across the whole block, which is only a separator when every glyph in that block is blank there (item 2 fails). Input lines '1  l  ', '  |  |', '  |  |' (height 3, width 3, no comments) leave 4 columns, so line 26 gets len(row)=4, 4 % 3 = 1 and raises ValueError; no try/except (items 3-4). If the number of removed columns is a multiple of width, the glyphs are silently shifted instead.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "3b5d96ae856b"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/3b5d96ae856b/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_fonts.rst:37\n.. autofunction:: load_font_14seg\n\n.. autofunction:: load_segment_font",
+      "agent_output": "nput, which is item 1 of your hypothesis.\n\n**Hand check of your example (not run by ESBMC):** for `'1  l  '`, `'  |  |'`, `'  |  |'`, the blank-column filter keeps 4 columns (0, 2, 3, 5). Each row then has length 4, and `4 % 3 = 1`, so line 26 raises `ValueError`. That matches the hypothesis.\n\n**Open risks I expect when it runs:** `zip_longest(*rows[...])` with star-args, `Counter` built from a generator, and `str.splitlines()` on a nondet string may each hit a conversion error. I have not checked any of them. If ESBMC reports one of those, I will fix the stub or driver and re-run. A `ESBMC_CRASH` exit code (134/139) would mean stopping, per the regras-harness rules.\n\n**To continue:** please approve `./bin/esbmc harness.py --unwind 20 --multi-property` (or allow `bin/esbmc` in the permissions). I will then iterate until ESBMC gives VERIFICATION FAILED or SUCCESSFUL, and reply DONE. I did not try to get around the approval gate, for example by calling the underlying `esbmc.sh` directly.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 49.584,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+        "function": "load_segment_font",
+        "suspect_expression": "if line.strip() and (not line.startswith('#'))",
+        "line": 0,
+        "trigger_condition": "The line is free file content (item 1). The comment check on line 16 runs on the unstripped line, so '  # note' passes as a row (item 2 fails). The file '  # note', '1  ', '  |', '  |' has a valid 3-line glyph but 4 rows, so line 19 test 4 % 3 != 0 raises the ValueError at line 20 (items 3-4).",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "ed14c1b1be53"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: NameError: name 'Path' is not defined",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/ed14c1b1be53/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_fonts.rst:37\n.. autofunction:: load_font_14seg\n\n.. autofunction:: load_segment_font",
+      "agent_output": " built from `original.py` lines 1–127, copied unchanged. It then adds:\n  - `_Definition`, a stub with `read()` returning the nondet text and a no-op `close()`. It is not a `str` or `Path`, so the `io.open` branch is never taken.\n  - A module-level call `load_segment_font(_Definition(nondet_str()), 3, 3, pins=[...])`, with the 7-segment pins copied from the real caller.\n\n**Gaps to check on the first run:**\n- The input is an arbitrary nondet string, not the specific file in your hypothesis (`'  # note', '1  ', '  |', '  |'`). ESBMC should be able to reach that shape, but it is not pinned, and a concrete-input driver may be needed if the nondet run does not find it.\n- `Counter`, `zip_longest`, `io` and `Path` are imported from the stdlib, not stubbed. If ESBMC rejects one of them, I'll stub it.\n- `nondet_str` splitting via `splitlines()` and generator expressions may be unsupported. If ESBMC prints \"Couldn't convert expression\" or exits 134/139, rule 8 applies: stop and reply ESBMC_CRASH.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "not executed on host: imports io",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 45.501,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/fonts/__init__.py",
+        "function": "load_segment_font",
+        "suspect_expression": "filename_or_obj = filename_or_obj.decode('utf-8')",
+        "line": 0,
+        "trigger_condition": "filename_or_obj is free input from the caller (item 1). The guard on line 3 only selects bytes and does not check their encoding (item 2 fails). A valid non-UTF-8 Linux path such as b'\\xff.txt' passes the guard and raises UnicodeDecodeError on line 4, with no try/except around it (items 3-4).",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "979649cefb26"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: TypeError: rebinding a numpy array to another shape or dtype inside a branch or loop, or while a function reads it, is not supported",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/979649cefb26/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_fonts.rst:37\n.. autofunction:: load_font_14seg\n\n.. autofunction:: load_segment_font",
+      "agent_output": "hanged, and the only stubs are for `io` and `Path`, which real file I/O needs. `Counter` and `zip_longest` are still the real stdlib imports, to be stubbed only if ESBMC rejects them.\n- The driver passes `nondet_str().encode('utf-8')` with width 3, height 3, and pins `[(1, '_')]`.\n\n**Two problems I expect once ESBMC runs:**\n1. **The input is not the hypothesis input yet.** `.encode('utf-8')` only produces valid UTF-8 bytes, so it can never produce `b'\\xff.txt'`. The driver needs a nondeterministic byte sequence that can include bytes ≥ 0x80. I did not build that because I could not test it.\n2. **ESBMC may not raise `UnicodeDecodeError` at all.** If its `bytes.decode` model never raises, the verdict could be SUCCESSFUL even if the bug is real. A SUCCESSFUL result here would not refute the hypothesis, and I would report it that way.\n\nOnce you approve the run, I'll check whether the `Counter`/`zip_longest` imports are accepted, fix the byte driver, and iterate until ESBMC gives a verdict.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 59,
+        "runs": 400,
+        "reason": "",
+        "inputs": [
+          0,
+          "",
+          0,
+          "a"
+        ],
+        "message": "number of definition lines is not divisible by 3",
+        "raised_at": 59,
+        "target_range": [
+          33,
+          94
+        ],
+        "draws": [
+          "_IoModule.__init__:nondet_int",
+          "<module>:nondet_str",
+          "_OpenedFile.__init__:nondet_int",
+          "_OpenedFile.read:nondet_str"
+        ],
+        "arguments": {
+          "filename_or_obj": "<non-scalar; not captured>",
+          "width": 3,
+          "height": 3,
+          "pins": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "seconds": 47.589,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/output_devices.py",
+        "function": "Servo._get_value",
+        "suspect_expression": "(self.pwm_device.pin.state - self._min_dc) / self._dc_range * self._value_range + self._min_value",
+        "line": 0,
+        "trigger_condition": "Item 1: self._dc_range is an attribute set outside this function, not a free parameter here. Item 2: the only guard is the frequency None check, which does not cover the divisor. Item 3: no try/except. Item 4: if the constructor accepts min_pulse_width equal to max_pulse_width, then _dc_range is 0.0 and the division raises ZeroDivisionError on any call with a non-None frequency. The constructor is not in the context, so this is a hypothesis that needs confirmation. Item 5: a runtime ZeroDivisionError is a property ESBMC checks by itself.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "e72a7b3ab7e5"
+      },
+      "verdict": "CONFIRMED",
+      "reason": "uncaught exception: ZeroDivisionError",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ZeroDivisionError",
+        "line": 25,
+        "runs": 16,
+        "reason": "",
+        "inputs": [
+          0.0,
+          1.6578092e-316,
+          67108864.0,
+          0.0,
+          false,
+          0.0
+        ],
+        "message": "float division by zero",
+        "raised_at": 25,
+        "target_range": [
+          20,
+          26
+        ],
+        "draws": [
+          "<module>:nondet_float",
+          "<module>:nondet_float",
+          "<module>:nondet_float",
+          "<module>:nondet_float",
+          "<module>:nondet_bool",
+          "<module>:nondet_float"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>"
+        }
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/e72a7b3ab7e5/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_output.rst:13\n====================\n\n.. module:: gpiozero.output_devices\n\n.. currentmodule:: gpiozero\n",
+      "agent_output": "ed by the constructor at line 1487, so that route to `_dc_range == 0.0` is closed. A different route may remain. The constructor accepts `min=0`, `max=5e-324`, `frame=1e10`. Then `(max - min) / frame` underflows to `0.0` in IEEE double, and `_get_value` divides by zero whenever frequency is not None. I worked this out by hand and have not run it. The constructor also calls `PWMOutputDevice(frequency=int(1/frame_width))`, which gives `frequency=0` for this frame width. I have not checked whether gpiozero accepts that, and it could stop the path before `_get_value`.\n- **Item 5 (not yet tested):** whether ESBMC reports the `ZeroDivisionError` depends on the run.\n\n**To finish:** approve the Bash/ESBMC call, or tell me to run it another way. Then I'll run the command, fix the harness if it hits a conversion error, and report the verdict. I'll also check the `PWMOutputDevice` frequency setter (`original.py:473`) so I know whether the underflow route is reachable through the real constructor.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 90,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          20,
+          26
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/gpiozero/agent_cases/e72a7b3ab7e5/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.07s",
+        "route": "replay"
+      },
+      "pytest_esbmc": {
+        "status": "not_generated",
+        "path": "",
+        "reason": "direct: harness shape not recognised; free function: not_generated, harness shape not recognised",
+        "route": "free_function"
+      },
+      "differential": {
+        "level": "stubs",
+        "agreed": 2,
+        "total": 2,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "Servo._get_value is not a free function of the original module"
+      },
+      "seconds": 70.363,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/local.py",
+        "function": "get_pi_revision",
+        "suspect_expression": "revision.split(':')[1].strip().lower()",
+        "line": 0,
+        "trigger_condition": "Item 1: the operand is the content of /proc/cpuinfo, read from a file outside the function's control. Item 2: the only guard is line.startswith('Revision'), which does not require a colon. Item 3: the IOError handler does not cover IndexError, so it propagates. Item 4: a line 'Revision' with no ':' (malformed cpuinfo) makes split return one element and [1] raises IndexError. The rule depends only on the string value of the line, so ESBMC can model it with a nondet string.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "0efa9cbe1da6"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/0efa9cbe1da6/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_pins.rst:325\n    :members:\n\n.. module:: gpiozero.pins.local\n\n.. autoclass:: LocalPiFactory\n    :members:",
+      "agent_output": "ust never raise. The `IOError` raise is the only way to enter the `except IOError` branch that the hypothesis is about, so I kept it.\n- Rule 16 says stubs use `math`, not `__ESBMC_*`. My stubs use only `nondet_*` and plain Python, which I think is consistent with the rules, but I have not checked it against the replay.\n- I did not check the `esbmc-verification` skill's guidance beyond loading it, and the `reparos-aprendidos` file has no entry matching this error.\n\n**Call graph:** `python3 graph.py callers get_pi_revision` shows one caller, `LocalPiFactory._get_revision` (line 76), which passes no arguments. The function has no callees in `original.py`, so no other stubs were needed.\n\n**To continue:** please approve the ESBMC run (or allow `./bin/esbmc` in the permissions). Then I will run it, fix any conversion error in `harness.py`, and reply DONE once there is a verdict. If ESBMC crashes with exit 134/139 or \"Couldn't convert expression\", the rules say to stop and report ESBMC_CRASH.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 43.077,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/local.py",
+        "function": "get_pi_revision",
+        "suspect_expression": "return int(revision, base=16)",
+        "line": 0,
+        "trigger_condition": "Item 1: revision comes from the cpuinfo value after split(':')[1].strip().lower(), which is external file content. Item 2: the guard is revision is not None, which admits the empty string. Item 3: no try/except covers this call. Item 4: a cpuinfo line 'Revision:' with an empty or non-hex value gives revision == '' or 'xyz', and int(revision, base=16) raises ValueError. This is a documented rule of int() over the string argument.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "abeba281f084"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent did not finish: TimeoutExpired",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/abeba281f084/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_pins.rst:325\n    :members:\n\n.. module:: gpiozero.pins.local\n\n.. autoclass:: LocalPiFactory\n    :members:",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "verdict",
+          "warnings": []
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "verdict",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 7,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 8,
+          "kind": "timeout",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 9,
+          "kind": "timeout",
+          "warnings": [
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 905.685,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo.from_revision",
+        "suspect_expression": "if revision & 8388608:",
+        "line": 0,
+        "trigger_condition": "Item 1: revision is a free parameter with no type restriction in the signature. Item 2: the only guard is the bitwise test itself, and it does not protect non-int types. Item 3: no try/except covers line 59. Item 4: revision given as str (e.g. \"8388608\" from an untyped CLI argument) or None raises TypeError at the first operation. The PinoutTool caller passes args.revision straight through when it is not None, and its type is not visible in the context. Pi_info converts with int(), so the risk is limited to the other callers.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "2be7e3b49709"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: Cannot unpack pointer - only tuples and arrays can be unpacked",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/2be7e3b49709/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_pins.rst:317\n    :members:\n\n.. module:: gpiozero.pins.pi\n\n.. autoclass:: gpiozero.pins.pi.PiFactory\n    :members:\n\ndocs/api_pins.rst:319\n.. module:: gpiozero.pins.pi\n\n.. autoclass:: gpiozero.pins.pi.PiFactory\n    :members:\n\n.. autoclass:: gpiozero.pins.pi.PiPin\n\ndocs/api_pins.rst:322\n    :members:\n\n.. autoclass:: gpiozero.pins.pi.PiPin\n    :members:\n\n.. module:: gpiozero.pins.local",
+      "agent_output": "_revision(nondet_int())`.\n\n**What the call graph says about the hypothesis**\n- `from_revision` has two callers in `original.py`: `PiFactory._get_board_info` (line 460, passes `self._get_revision()`, which the docstring says is an int) and `pi_info` (line 726, converts str, bytes and other values with `int()` before the call).\n- Nothing in the case folder calls `pi_info`, so the `PinoutTool` caller is not visible here. The str/None case can therefore only be reached by calling `from_revision` directly, which none of the in-file callers does. The harness drives int only, so it does not test items 4 of the hypothesis.\n\n**Next step, when the run is approved:** `bin/esbmc harness.py --unwind 20 --multi-property`. If ESBMC rejects the `f'{revision:x}'` / `f'{revision:04x}'` format specs, or the dict comprehension in the return path, the fix will go in the stubs or in the copied body, and I will record it as a repair. Run it once you approve the Bash command, or tell me the permission to use.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 4,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          84,
+          362
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 112.095,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "dt_resolve_alias",
+        "suspect_expression": "node, tail = f.read().split(b'\\x00', 1)",
+        "line": 0,
+        "trigger_condition": "Item 1: the operand f.read() is file state, not a constant. Item 2: nothing guards the split result. Item 3: the only handler is the caller's except IOError, which does not catch ValueError. Item 4: if the file content has no b'\\x00', split returns a one-element list and the unpacking raises ValueError.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "76f4d9e0f330"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: cannot determine the length of a `-> bytes` return value for 'nondet_bytes'); under CPython dt_resolve_alias raises ValueError at the suspect expression with inputs [0, '', 0, '', 0, '']",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 49,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          "",
+          0,
+          "",
+          0,
+          ""
+        ],
+        "message": "not enough values to unpack (expected 2, got 1)",
+        "raised_at": 49,
+        "target_range": [
+          35,
+          51
+        ],
+        "draws": [
+          "Path.__init__:nondet_int",
+          "Path.__truediv__:nondet_str",
+          "Path.__init__:nondet_int",
+          "Path.__truediv__:nondet_str",
+          "Path.__init__:nondet_int",
+          "nondet_bytes:nondet_str"
+        ],
+        "arguments": {
+          "alias": "gpio",
+          "root": "<non-scalar; not captured>"
+        }
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/76f4d9e0f330/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_pins.rst:102\n    >>> from gpiozero import Device\n    >>> Device._default_pin_factory()\n    <gpiozero.pins.native.NativeFactory object at 0x762c26b0>\n\nTo set the :envvar:`GPIOZERO_PIN_FACTORY` for the rest of your session you can\n:command:`export` this value:\n\ndocs/api_pins.rst:116\n    >>> import gpiozero\n    >>> Device._default_pin_factory()\n    <gpiozero.pins.native.NativeFactory object at 0x762c26b0>\n    >>> quit()\n    pi@raspberrypi:~ $ python3\n    Python 3.7.3 (default, Apr  3 2019, 05:39:12)\n\ndocs/api_pins.rst:124\n    >>> import gpiozero\n    >>> Device._default_pin_factory()\n    <gpiozero.pins.native.NativeFactory object at 0x762c26b0>\n\nIf you add the :command:`export` command to your :file:`~/.bashrc` file, you'll\nset the default pin factory for all future sessions too.\n\ndocs/api_pins.rst:146\n| pigpio  | :class:`gpiozero.pins.pigpio.PiGPIOFactory`   | :class:`gpiozero.pins.pigpio.PiGPIOPin`   | (not Pi 5) |\n+---------+-----------------------------------------------+-------------------------------------------+------------+\n| native  | :class:`gpiozero.pins.native.NativeFactory`   | :class:`gpiozero.pins.native.NativePin`   | (not Pi 5) |\n+---------+-----------------------------------------------+-------------------------------------------+------------+\n\nIf you need to change the default pin factory from within a script, either set",
+      "agent_output": "nly caller is `gpio_base`, and its `try` catches `IOError` only. In Python 3, `IOError` is `OSError`, so a missing alias file is caught. A `ValueError` from the unpacking is not caught there, and `__init__` has no handler for it either. This supports Item 3.\n- Item 4 holds only if the file has no `\\0`. Real device-tree string properties are NUL-terminated, so this is a condition to check on real data, not something the code guarantees. The harness covers it because `nondet_bytes()` can return any content.\n\n**Risks I expect when ESBMC runs:**\n- `nondet_bytes()` uses `nondet_str().encode('utf-8')`. ESBMC may not model `bytes`, so it may need a different stub.\n- The `with` statement on a stub class may need an explicit `__enter__`/`__exit__` shape.\n- `nondet_*` names are not defined in `harness.py`, so the CPython replay will need the prelude that the other harnesses rely on. I did not check that.\n\nI did not add any entry to the learned-repairs file, since no repair has been verified yet.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 49,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0,
+          "",
+          0,
+          "",
+          0,
+          ""
+        ],
+        "message": "not enough values to unpack (expected 2, got 1)",
+        "raised_at": 49,
+        "target_range": [
+          35,
+          51
+        ],
+        "draws": [
+          "Path.__init__:nondet_int",
+          "Path.__truediv__:nondet_str",
+          "Path.__init__:nondet_int",
+          "Path.__truediv__:nondet_str",
+          "Path.__init__:nondet_int",
+          "nondet_bytes:nondet_str"
+        ],
+        "arguments": {
+          "alias": "gpio",
+          "root": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 100,
+        "total": 100,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "target has parameters other than int, float, bool, str"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/gpiozero/agent_cases/76f4d9e0f330/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.09s",
+        "route": "replay"
+      },
+      "seconds": 73.39,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo._make_pin",
+        "suspect_expression": "name = interfaces['']",
+        "line": 0,
+        "trigger_condition": "Item 1: interfaces is the dict of function names for one pin, set by the caller. Item 2: when 'gpio' is missing, the fallback reads interfaces[''] unguarded. Item 3: the KeyError from that read is raised inside the except handler, so the outer try does not catch it and it propagates. Item 4: interfaces={'uart': 'TXD'} (no 'gpio', no '') raises KeyError at interfaces[''] in the fallback. Whether real pin data hits this depends on the caller's header_data, which is not shown.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "f9a30721b107"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: Unsupported iterable type in set(): struct); under CPython PiBoardInfo._make_pin raises KeyError at the suspect expression with inputs ['', 0, 0, 0, 0]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 47,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          "",
+          0,
+          0,
+          0,
+          0
+        ],
+        "message": "''",
+        "raised_at": 47,
+        "target_range": [
+          12,
+          51
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_dict"
+        ],
+        "arguments": {
+          "header": "",
+          "number": 0,
+          "row": 0,
+          "col": 0,
+          "interfaces": "<non-scalar; not captured>"
+        }
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/f9a30721b107/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_pins.rst:317\n    :members:\n\n.. module:: gpiozero.pins.pi\n\n.. autoclass:: gpiozero.pins.pi.PiFactory\n    :members:\n\ndocs/api_pins.rst:319\n.. module:: gpiozero.pins.pi\n\n.. autoclass:: gpiozero.pins.pi.PiFactory\n    :members:\n\n.. autoclass:: gpiozero.pins.pi.PiPin\n\ndocs/api_pins.rst:322\n    :members:\n\n.. autoclass:: gpiozero.pins.pi.PiPin\n    :members:\n\n.. module:: gpiozero.pins.local",
+      "agent_output": "`''`, because the gpiozero `data` module isn't in this case folder and I couldn't locate it on disk. A CPython replay of `{'uart': 'TXD'}` would confirm item 4, but I didn't get to run it because the sandbox asked for approval.\n\n**Options for you:**\n1. Rebuild ESBMC from current master. The traces point to `~/esbmc-master`, and `frozenset(dict)` support may have landed since 8.6.0. Your memory says to always use the newest ESBMC. I'd try that first.\n2. If master still rejects it, record this as a frontend limitation (issue or filter, per your rules), not a harness problem. I would check for an existing issue/PR first.\n3. If you approve, I can run the CPython replay for item 4 as separate evidence, clearly labelled as not an ESBMC verdict.\n\n**Side effects:** `bin/esbmc` is a wrapper that logs each run into `rounds/00N/`. That folder is from my probe runs, not from the original case; I left it in place. I also created and then removed a `_probe/` scratch folder inside the case directory.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        },
+        {
+          "index": 8,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy: não medido"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 47,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          "",
+          0,
+          0,
+          0,
+          0
+        ],
+        "message": "''",
+        "raised_at": 47,
+        "target_range": [
+          12,
+          51
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_dict"
+        ],
+        "arguments": {
+          "header": "",
+          "number": 0,
+          "row": 0,
+          "col": 0,
+          "interfaces": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 91,
+        "total": 91,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "PiBoardInfo._make_pin is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/gpiozero/agent_cases/f9a30721b107/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.14s",
+        "route": "replay"
+      },
+      "seconds": 118.143,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/pi.py",
+        "function": "PiBoardInfo._make_pin",
+        "suspect_expression": "gpio = int(name[4:])",
+        "line": 0,
+        "trigger_condition": "Item 1: name comes from interfaces['gpio'], which is pin-table data, so it is an input of the function. Item 2: no guard on name content; the slice name[4:] assumes a 4-character prefix. Item 3: ValueError is not caught by the except KeyError handlers, so it escapes. Item 4: interfaces={'gpio': 'SPI0'} gives 'SPI0'[4:] == '' and int('') raises ValueError; interfaces={'gpio': 'ALT0'} silently gives gpio=0 (wrong value, not an exception). The first case breaks the function.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "ec5c4e6527e1"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: Unsupported iterable type in set(): struct); under CPython PiBoardInfo._make_pin raises ValueError at the suspect expression with inputs ['', 0, 0, 0, '']",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 22,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          "",
+          0,
+          0,
+          0,
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 22,
+        "target_range": [
+          14,
+          53
+        ],
+        "draws": [
+          "drive:nondet_str",
+          "drive:nondet_int",
+          "drive:nondet_int",
+          "drive:nondet_int",
+          "drive:nondet_str"
+        ],
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/ec5c4e6527e1/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_pins.rst:317\n    :members:\n\n.. module:: gpiozero.pins.pi\n\n.. autoclass:: gpiozero.pins.pi.PiFactory\n    :members:\n\ndocs/api_pins.rst:319\n.. module:: gpiozero.pins.pi\n\n.. autoclass:: gpiozero.pins.pi.PiFactory\n    :members:\n\n.. autoclass:: gpiozero.pins.pi.PiPin\n\ndocs/api_pins.rst:322\n    :members:\n\n.. autoclass:: gpiozero.pins.pi.PiPin\n    :members:\n\n.. module:: gpiozero.pins.local",
+      "agent_output": "odule's pin tables.\n- `_make_pin` calls no function in `original.py`, so no other stubs were needed.\n\n**Gaps to check**\n- `data.py` is not in this case folder, and I was not allowed to search the gpiozero artifacts outside it. I could not confirm the real `gpio` string format. If the real values are always `GPIOn`, the `SPI0`/`ALT0` examples in your Item 4 never occur in production. A counterexample from `'SPI0'` would then be a value outside the real tables. The harness accepts any string, so that distinction has to be made after the verdict.\n- Item 1 (the input comes from pin-table data) holds only if the tables are the only source of `interfaces`. The caller shows that they are, but I have not read the tables.\n\n**What I need from you**\nApprove `./bin/esbmc harness.py --unwind 20 --multi-property` (or allow the `bin/esbmc` wrapper in settings). Once it runs, I will check the verdict. If ESBMC reports a conversion error or crash, I will stop and report it per the regras-harness rules.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 22,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          "",
+          0,
+          0,
+          0,
+          ""
+        ],
+        "message": "invalid literal for int() with base 10: ''",
+        "raised_at": 22,
+        "target_range": [
+          14,
+          53
+        ],
+        "draws": [
+          "drive:nondet_str",
+          "drive:nondet_int",
+          "drive:nondet_int",
+          "drive:nondet_int",
+          "drive:nondet_str"
+        ],
+        "arguments": null
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 100,
+        "total": 100,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "PiBoardInfo._make_pin is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/gpiozero/agent_cases/ec5c4e6527e1/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.08s",
+        "route": "replay"
+      },
+      "seconds": 66.595,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/gpiozero/gpiozero/pins/native.py",
+        "function": "GPIOFS.export",
+        "suspect_expression": "raise RuntimeError(f'failed to export pin {pin:d}')",
+        "line": 0,
+        "trigger_condition": "Item 1: pin is a free parameter with no type annotation and is used only as a dict key and in str() and path formatting, so a str pin such as '17' is not blocked. Item 2: the only guard is result is None, and it does not protect the format call. Item 3: this raise is not inside a try. Item 4: pin='17' makes os.open fail with ENOENT on all 10 attempts, so result stays None and f'{pin:d}' raises ValueError ('Unknown format code d for object of type str') instead of the documented RuntimeError. Item 5: a ValueError raised at run time, with a different exception type than the one the code intends, is checkable by ESBMC and CPython.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "150e4cbdebb0"
+      },
+      "verdict": "UNVALIDATED",
+      "reason": "Unsupported: calling method 'encode' on a value whose class is not known; unwinding assertion loop 6",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "not executed on host: uses os as a value",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/gpiozero/agent_cases/150e4cbdebb0/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "docs/api_pins.rst:105\n\nTo set the :envvar:`GPIOZERO_PIN_FACTORY` for the rest of your session you can\n:command:`export` this value:\n\n.. code-block:: console\n\n\ndocs/api_pins.rst:109\n.. code-block:: console\n\n    pi@raspberrypi:~ $ export GPIOZERO_PIN_FACTORY=native\n    pi@raspberrypi:~ $ python3\n    Python 3.7.3 (default, Apr  3 2019, 05:39:12)\n    [GCC 8.2.0] on linux\n\ndocs/api_pins.rst:126\n    <gpiozero.pins.native.NativeFactory object at 0x762c26b0>\n\nIf you add the :command:`export` command to your :file:`~/.bashrc` file, you'll\nset the default pin factory for all future sessions too.\n\nIf the environment variable is set, the corresponding pin factory will be used,\n\ndocs/pi_zero_otg.rst:100\n.. code-block:: console\n\n    $ export GPIOZERO_PIN_FACTORY=pigpio\n    $ export PIGPIO_ADDR=fe80::1%usb0\n\nNow any GPIO Zero code you run on the PC will use the GPIOs of the attached Pi",
+      "agent_output": "hability for the hypothesis, not a bug in real usage.\n- **Stubs raise:** rule 2 says stubs never raise, but the hypothesis needs `os.open` to fail with ENOENT. I made `os.open` raise `IOError(2, ...)` on a nondet branch and kept it otherwise returning an int.\n- **`IOError` is a local class:** ESBMC has no `IOError` or `OSError` builtin here, so the harness defines `class IOError(Exception)` with an `errno` field.\n\n**Options to get a meaningful verdict**\n1. Find an ESBMC-supported spelling for `str(pin).encode(...)` in the target body (rule 1 forbids editing it, so this needs a frontend fix or a documented exception).\n2. Re-run with an int pin, which matches real intent, to see if the `RuntimeError` becomes reachable. This changes the hypothesis, so it's your call.\n3. Accept the current verdict as \"exercised up to an unsupported call\" and report the `RuntimeError` as unverified.\n\nI haven't edited anything outside `harness.py`. The probe in `/tmp/esbmc_probe/` is mine and can be deleted.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Function is missing a type annotation for one or more parameters  [no-untyped-def]",
+            "mypy_new:error: \"bool\" is invalid as return type for \"__exit__\" that always returns False  [exit-return]",
+            "mypy_new:note: Use \"typing.Literal[False]\" as the return type or change it to \"None\"",
+            "mypy_new:note: If return type of \"__exit__\" implies that it may return True, the context manager may swallow exceptions",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"a\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"b\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"path\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]",
+            "mypy_new:error: Returning Any from function declared to return \"int\"  [no-any-return]",
+            "mypy_new:error: Incompatible default for parameter \"data\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"mode\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: \"NativeWatchThread\" has no attribute \"close\"  [attr-defined]"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Function is missing a type annotation for one or more parameters  [no-untyped-def]",
+            "mypy_new:error: \"bool\" is invalid as return type for \"__exit__\" that always returns False  [exit-return]",
+            "mypy_new:note: Use \"typing.Literal[False]\" as the return type or change it to \"None\"",
+            "mypy_new:note: If return type of \"__exit__\" implies that it may return True, the context manager may swallow exceptions",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"a\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"b\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"path\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]",
+            "mypy_new:error: Returning Any from function declared to return \"int\"  [no-any-return]",
+            "mypy_new:error: Incompatible default for parameter \"data\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"mode\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"pin\" (default has type \"None\", parameter has type \"str\")  [assignment]"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Function is missing a type annotation for one or more parameters  [no-untyped-def]",
+            "mypy_new:error: \"bool\" is invalid as return type for \"__exit__\" that always returns False  [exit-return]",
+            "mypy_new:note: Use \"typing.Literal[False]\" as the return type or change it to \"None\"",
+            "mypy_new:note: If return type of \"__exit__\" implies that it may return True, the context manager may swallow exceptions",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"a\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"b\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"path\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]",
+            "mypy_new:error: Returning Any from function declared to return \"int\"  [no-any-return]",
+            "mypy_new:error: Incompatible default for parameter \"data\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"mode\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"pin\" (default has type \"None\", parameter has type \"str\")  [assignment]"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "verdict",
+          "warnings": [
+            "mypy_new:error: Function is missing a type annotation for one or more parameters  [no-untyped-def]",
+            "mypy_new:error: \"bool\" is invalid as return type for \"__exit__\" that always returns False  [exit-return]",
+            "mypy_new:note: Use \"typing.Literal[False]\" as the return type or change it to \"None\"",
+            "mypy_new:note: If return type of \"__exit__\" implies that it may return True, the context manager may swallow exceptions",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"a\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"b\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"path\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]",
+            "mypy_new:error: Returning Any from function declared to return \"int\"  [no-any-return]",
+            "mypy_new:error: Incompatible default for parameter \"data\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"mode\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"pin\" (default has type \"None\", parameter has type \"str\")  [assignment]"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "verdict",
+          "warnings": [
+            "mypy_new:error: Function is missing a type annotation for one or more parameters  [no-untyped-def]",
+            "mypy_new:error: \"bool\" is invalid as return type for \"__exit__\" that always returns False  [exit-return]",
+            "mypy_new:note: Use \"typing.Literal[False]\" as the return type or change it to \"None\"",
+            "mypy_new:note: If return type of \"__exit__\" implies that it may return True, the context manager may swallow exceptions",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"a\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"b\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"path\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]",
+            "mypy_new:error: Returning Any from function declared to return \"int\"  [no-any-return]",
+            "mypy_new:error: Incompatible default for parameter \"data\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"mode\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"pin\" (default has type \"None\", parameter has type \"str\")  [assignment]"
+          ]
+        },
+        {
+          "index": 7,
+          "kind": "verdict",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Missing type arguments for generic type \"dict\"  [type-arg]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "not executed on host: uses os as a value",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 188.478,
+      "notebook_version": "b59f06d0f221"
+    }
+  ]
+}

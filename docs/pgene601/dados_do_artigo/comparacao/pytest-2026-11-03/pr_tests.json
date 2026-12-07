@@ -1,0 +1,421 @@
+[
+  {
+    "id": "cps_pymodbus_2980",
+    "pr": "https://github.com/pymodbus-dev/pymodbus/pull/2980",
+    "files": [
+      "pymodbus/pdu/file_message.py",
+      "test/pdu/test_file_message.py"
+    ],
+    "test_files": [
+      "test/pdu/test_file_message.py"
+    ]
+  },
+  {
+    "id": "cps_pymavlink_1259",
+    "pr": "https://github.com/ArduPilot/pymavlink/pull/1259",
+    "files": [
+      "DFReader.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_opcua_1131",
+    "pr": "https://github.com/FreeOpcUa/opcua-asyncio/pull/1131",
+    "files": [
+      "asyncua/server/history.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_opcua_1955",
+    "pr": "https://github.com/FreeOpcUa/opcua-asyncio/pull/1955",
+    "files": [
+      "asyncua/pubsub/writer.py",
+      "tests/test_pubsub.py"
+    ],
+    "test_files": [
+      "tests/test_pubsub.py"
+    ]
+  },
+  {
+    "id": "cps_pythoncan_1811",
+    "pr": "https://github.com/hardbyte/python-can/pull/1811",
+    "files": [
+      "CONTRIBUTORS.txt",
+      "can/io/asc.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_cantools_595",
+    "pr": "https://github.com/cantools/cantools/pull/595",
+    "files": [
+      "cantools/database/can/formats/arxml/system_loader.py",
+      "tests/files/arxml/system-4.2.arxml"
+    ],
+    "test_files": [
+      "tests/files/arxml/system-4.2.arxml"
+    ]
+  },
+  {
+    "id": "cps_cantools_804",
+    "pr": "https://github.com/cantools/cantools/pull/804",
+    "files": [
+      "src/cantools/database/can/formats/sym.py",
+      "tests/test_database.py"
+    ],
+    "test_files": [
+      "tests/test_database.py"
+    ]
+  },
+  {
+    "id": "cps_pythoncan_1599",
+    "pr": "https://github.com/hardbyte/python-can/pull/1599",
+    "files": [
+      "can/interfaces/socketcan/utils.py",
+      "test/data/ip_link_list.json",
+      "test/test_socketcan_helpers.py"
+    ],
+    "test_files": [
+      "test/data/ip_link_list.json",
+      "test/test_socketcan_helpers.py"
+    ]
+  },
+  {
+    "id": "cps_pythoncan_1293",
+    "pr": "https://github.com/hardbyte/python-can/pull/1293",
+    "files": [
+      "can/interfaces/iscan.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pyserial_820",
+    "pr": "https://github.com/pyserial/pyserial/pull/820",
+    "files": [
+      "serial/serialposix.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pyserial_149",
+    "pr": "https://github.com/pyserial/pyserial/pull/149",
+    "files": [
+      "serial/threaded/__init__.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pymavlink_1217",
+    "pr": "https://github.com/ArduPilot/pymavlink/pull/1217",
+    "files": [
+      "mavutil.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_mavproxy_1032",
+    "pr": "https://github.com/ArduPilot/MAVProxy/pull/1032",
+    "files": [
+      "MAVProxy/modules/mavproxy_fakegps.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_mavproxy_881",
+    "pr": "https://github.com/ArduPilot/MAVProxy/pull/881",
+    "files": [
+      "MAVProxy/modules/mavproxy_ftp.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_dronekit_890",
+    "pr": "https://github.com/dronekit/dronekit-python/pull/890",
+    "files": [
+      "dronekit/__init__.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_blinka_434",
+    "pr": "https://github.com/adafruit/Adafruit_Blinka/pull/434",
+    "files": [
+      "src/adafruit_blinka/microcontroller/bcm283x/pulseio/PWMOut.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_opcua_1826",
+    "pr": "https://github.com/FreeOpcUa/opcua-asyncio/pull/1826",
+    "files": [
+      "asyncua/server/uaprocessor.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_opcua_671",
+    "pr": "https://github.com/FreeOpcUa/opcua-asyncio/pull/671",
+    "files": [
+      "asyncua/tools.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_ros2cli_1112",
+    "pr": "https://github.com/ros2/ros2cli/pull/1112",
+    "files": [
+      "ros2cli/ros2cli/daemon/__init__.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_ros2cli_1026",
+    "pr": "https://github.com/ros2/ros2cli/pull/1026",
+    "files": [
+      "ros2doctor/ros2doctor/api/network.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pymodbus_2921",
+    "pr": "https://github.com/pymodbus-dev/pymodbus/pull/2921",
+    "files": [
+      "pymodbus/framer/tls.py",
+      "test/framer/test_framer.py"
+    ],
+    "test_files": [
+      "test/framer/test_framer.py"
+    ]
+  },
+  {
+    "id": "cps_pymodbus_1738",
+    "pr": "https://github.com/pymodbus-dev/pymodbus/pull/1738",
+    "files": [
+      "pymodbus/mei_message.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pymodbus_2977",
+    "pr": "https://github.com/pymodbus-dev/pymodbus/pull/2977",
+    "files": [
+      "pymodbus/pdu/register_message.py",
+      "test/pdu/test_register_read_messages.py",
+      "test/pdu/test_register_write_messages.py"
+    ],
+    "test_files": [
+      "test/pdu/test_register_read_messages.py",
+      "test/pdu/test_register_write_messages.py"
+    ]
+  },
+  {
+    "id": "cps_minimqtt_5",
+    "pr": "https://github.com/adafruit/Adafruit_CircuitPython_MiniMQTT/pull/5",
+    "files": [
+      "adafruit_minimqtt.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_umqtt_1149",
+    "pr": "https://github.com/micropython/micropython-lib/pull/1149",
+    "files": [
+      "micropython/umqtt.simple/test_umqtt_simple.py",
+      "micropython/umqtt.simple/umqtt/simple.py"
+    ],
+    "test_files": [
+      "micropython/umqtt.simple/test_umqtt_simple.py"
+    ]
+  },
+  {
+    "id": "cps_pyrtcm_34",
+    "pr": "https://github.com/semuconsulting/pyrtcm/pull/34",
+    "files": [
+      ".github/pull_request_template.md",
+      "src/pyrtcm/rtcmmessage.py",
+      "tests/test_specialcases.py"
+    ],
+    "test_files": [
+      "tests/test_specialcases.py"
+    ]
+  },
+  {
+    "id": "cps_pycomm3_331",
+    "pr": "https://github.com/ottowayi/pycomm3/pull/331",
+    "files": [
+      "pycomm3/cip/pccc.py",
+      "tests/offline/test_pccc_string.py"
+    ],
+    "test_files": [
+      "tests/offline/test_pccc_string.py"
+    ]
+  },
+  {
+    "id": "cps_udsoncan_291",
+    "pr": "https://github.com/pylessard/python-udsoncan/pull/291",
+    "files": [
+      "udsoncan/common/DidCodec.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_udsoncan_198",
+    "pr": "https://github.com/pylessard/python-udsoncan/pull/198",
+    "files": [
+      "udsoncan/client.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_gps_127",
+    "pr": "https://github.com/adafruit/Adafruit_CircuitPython_GPS/pull/127",
+    "files": [
+      "adafruit_gps.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_gps_126",
+    "pr": "https://github.com/adafruit/Adafruit_CircuitPython_GPS/pull/126",
+    "files": [
+      "adafruit_gps.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_gps_60",
+    "pr": "https://github.com/adafruit/Adafruit_CircuitPython_GPS/pull/60",
+    "files": [
+      "adafruit_gps.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pythoncan_713",
+    "pr": "https://github.com/hardbyte/python-can/pull/713",
+    "files": [
+      "can/io/canutils.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pythoncan_225",
+    "pr": "https://github.com/hardbyte/python-can/pull/225",
+    "files": [
+      "can/io/asc.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pymavlink_1058",
+    "pr": "https://github.com/ArduPilot/pymavlink/pull/1058",
+    "files": [
+      "DFReader.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_mavproxy_989",
+    "pr": "https://github.com/ArduPilot/MAVProxy/pull/989",
+    "files": [
+      "MAVProxy/modules/mavproxy_log.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_mavproxy_741",
+    "pr": "https://github.com/ArduPilot/MAVProxy/pull/741",
+    "files": [
+      "MAVProxy/modules/mavproxy_log.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_piouart_6",
+    "pr": "https://github.com/adafruit/Adafruit_CircuitPython_PIO_UART/pull/6",
+    "files": [
+      "adafruit_pio_uart.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_mavproxy_1572",
+    "pr": "https://github.com/ArduPilot/MAVProxy/pull/1572",
+    "files": [
+      "MAVProxy/modules/mavproxy_ftp.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_mavproxy_1447",
+    "pr": "https://github.com/ArduPilot/MAVProxy/pull/1447",
+    "files": [
+      "MAVProxy/modules/mavproxy_battery.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_gpiozero_716",
+    "pr": "https://github.com/gpiozero/gpiozero/pull/716",
+    "files": [
+      "gpiozero/other_devices.py",
+      "tests/test_other_devices.py"
+    ],
+    "test_files": [
+      "tests/test_other_devices.py"
+    ]
+  },
+  {
+    "id": "cps_simpleio_43",
+    "pr": "https://github.com/adafruit/Adafruit_CircuitPython_SimpleIO/pull/43",
+    "files": [
+      "simpleio.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_pyspartn_4",
+    "pr": "https://github.com/semuconsulting/pyspartn/pull/4",
+    "files": [
+      "pyspartn/spartnmessage.py",
+      "pyspartn/spartnreader.py",
+      "tests/test_stream.py"
+    ],
+    "test_files": [
+      "tests/test_stream.py"
+    ]
+  },
+  {
+    "id": "cps_mavproxy_1380",
+    "pr": "https://github.com/ArduPilot/MAVProxy/pull/1380",
+    "files": [
+      "MAVProxy/modules/mavproxy_map/mp_slipmap_ui.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_ros2cli_370",
+    "pr": "https://github.com/ros2/ros2cli/pull/370",
+    "files": [
+      "ros2doctor/ros2doctor/api/network.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_ros2cli_646",
+    "pr": "https://github.com/ros2/ros2cli/pull/646",
+    "files": [
+      "ros2param/ros2param/verb/list.py"
+    ],
+    "test_files": []
+  },
+  {
+    "id": "cps_paho_118",
+    "pr": "https://github.com/eclipse-paho/paho.mqtt.python/pull/118",
+    "files": [
+      "src/paho/mqtt/client.py"
+    ],
+    "test_files": []
+  }
+]

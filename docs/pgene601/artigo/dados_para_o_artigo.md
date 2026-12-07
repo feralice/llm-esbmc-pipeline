@@ -151,7 +151,14 @@ Reprodução posterior no ESBMC, em 24 e 25/11, com o binário `~/esbmc-master/b
 
 Contagem: 5 por exceção, 8 por assert, 2 não reproduziram, 1 não aplicável (total 16). Harnesses em `artifacts/pgene601/reproducao_issues_2026-11-25/`. Oito issues já receberam, no texto principal, uma frase sobre o ESBMC (sem versão): gluonts, statsforecast, pymodbus, python-can (2), prettytable, GPS e paho. As demais (DonkeyCar 1257, simglucose, canopen 691, botocore) ainda **não foram editadas**.
 
-Canal pelo qual cada defeito chegou (ESBMC, só CPython ou leitura da LLM): registrado só para DonkeyCar #1256 (ESBMC), SimGlucose #101, CARLA, canopen, paho, GPS, botocore e gluonts (leitura), pymodbus (só CPython). **A CONFERIR** para python-can, cantools, DonkeyCar #1257, prettytable e statsforecast. Por isso a tabela do artigo não traz o canal.
+Canal pelo qual cada defeito chegou (ESBMC, só CPython ou leitura da LLM): registrado só para DonkeyCar #1256 (ESBMC), SimGlucose #101, CARLA, canopen, paho, GPS, botocore e gluonts (leitura), pymodbus (só CPython). ~~A CONFERIR para python-can, cantools, DonkeyCar #1257, prettytable e statsforecast.~~ Conferido pela IA em 28/11/2026 nos registros (a autora confirma):
+- python-can #2140 e #2141: leitura. As duas estão em "Suspeitas do LLM que o ESBMC não verifica" de `artifacts/cps/python-can/relatorio.md` (`load_config` e `GetValue`).
+- cantools #893: ESBMC. `tester.py::Message._filter_expected_message` está em "Confirmados isolados" de `artifacts/cps/cantools/relatorio.md`; a issue é sobre `expect` com `KeyError` em frame multiplex (`docs/projeto/registro_scan_cps_2026-11-18.md`, linha 14). Na reprodução manual posterior, o ESBMC não reproduziu.
+- DonkeyCar #1257: ESBMC na função base. `map_range_float` está como `CONFIRMED` em `artifacts/scan_donkeycar_lote2/scan_report.json`; a extensão para as classes L298N foi executada no CPython pela autora (`registro_scan_cps_2026-11-17.md`, item 2).
+- prettytable #552: leitura. Está em "Suspeitas do LLM que o ESBMC não verifica" de `artifacts/cps/pyvisa/relatorio.md` (padding com `or 1`, no código copiado pelo pyvisa).
+- statsforecast #1221 e gluonts #3343: **não vieram do pipeline**. Busca manual de 27 e 28/08/2026, anterior ao scan (`docs/projeto/leituras_recomendadas.md`, linha 459; `registro_scan_amazon_2026-11-22.md`, linha 121).
+
+Resumo: ESBMC 3 (DonkeyCar 1256 e 1257, cantools 893); CPython 1 (pymodbus); leitura 10 (SimGlucose, CARLA, canopen 691 e 692, paho, GPS, python-can 2140 e 2141, botocore, prettytable); manual 2 (gluonts, statsforecast). Em CPS: 12 (sem gluonts, statsforecast, botocore e prettytable). A coluna "Origem" foi adicionada a `tab:issues` em 28/11.
 
 Observação que o próprio registro faz e que cabe nas ameaças à validade: o canal "ESBMC" aparece em poucas issues; a maioria veio da leitura da LLM com conferência manual, e o ESBMC participou mais como confirmação formal em funções isoladas.
 
@@ -208,3 +215,33 @@ Verificação formal de Python é difícil "devido à natureza dinâmica e às c
 4. 16 ou 17 `CONFIRMED` na Amazon/AWS (seção 5.1).
 5. Se os 3 casos pendentes dos 14 novos ficam fora, com a explicação no texto, ou se o nome da função é corrigido e eles são rodados.
 6. Se a rodada dos 47 é repetida (só com custo estimado e autorização dela; a rodada 1 é a única completa com o pipeline congelado).
+
+## Anotações de tipo nas 47 funções (contagem de 29/11/2026)
+
+Feita pela IA (Claude Code) a pedido de Fernanda, com o módulo `ast` do Python, em
+`dataset/disciplina_pgene601/funcao_com_bug` (47 arquivos, 21 projetos). Contados os parâmetros
+de todas as funções de cada arquivo, sem `self` e `cls`.
+
+| Situação do arquivo | Arquivos |
+|---|---|
+| nenhum parâmetro anotado | 24 |
+| só `self` (atributos do objeto também sem tipo) | 11 |
+| todos os parâmetros anotados | 11 |
+| parte anotada | 1 |
+
+Parâmetros anotados: 16 de 64. Mesmo anotados, alguns usam tipos que o ESBMC-Python não trata
+(por exemplo `Generator[Message, None, None]` e `Dict[str, Any]` no python-can).
+Usado em artigo.tex, início do Método.
+
+## Bônus do ESBMC na seleção e taxa de confirmação (29/11/2026)
+
+Conta feita pela IA (Claude Code): coluna "bônus" de `docs/pgene601/cps_preselecao_2026-10-12.md` e
+`cps_candidatos_extra_2026-10-12.md` cruzada com `evaluation.by_function` das rodadas r1 (16/11), r2 e r3.
+
+| Grupo | Defeitos | Reproduzidos r1/r2/r3 | Confirmados ESBMC r1/r2/r3 |
+|---|---|---|---|
+| com bônus | 19 | 5 / 4 / 5 | 3 / 3 / 4 |
+| sem bônus | 27 | 8 / 7 / 6 | 5 / 4 / 4 |
+| parcial | 1 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Decisão da autora (29/11): não entra no artigo. Fica como resposta se perguntarem na apresentação.

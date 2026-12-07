@@ -1,0 +1,5 @@
+f086e22
+ESBMC version 8.6.0 64-bit x86_64 linux
+ac4bff52df5fd79b643eb82134ded325846a8b6bec02f20b1187798f8de8c807
+Python 3.14.4
+2.1.332 (Claude Code)

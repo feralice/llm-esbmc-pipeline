@@ -1,0 +1,1742 @@
+{
+  "created_at": "2026-11-18T15:13:59.175891+00:00",
+  "config": {
+    "root": "/home/fernanda/cps_scan/cantools",
+    "variants": [
+      "A1",
+      "A2",
+      "A12"
+    ],
+    "model": "",
+    "caller_depth": 1,
+    "capabilities": null
+  },
+  "graph": {
+    "modules": 69,
+    "skipped_files": 0,
+    "functions": 775,
+    "verifiable_functions": 712,
+    "call_sites": 3933,
+    "resolved_calls": 1178,
+    "external_calls": 2755,
+    "functions_with_callers": 493
+  },
+  "detection": {
+    "functions": 20,
+    "failed": 0,
+    "hypotheses": 13,
+    "held": 7,
+    "tokens": 1833835,
+    "functions_detail": [
+      {
+        "key": "src.cantools.database.can.formats.arxml.system_loader:SystemLoader._get_arxml_children",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+        "function": "SystemLoader._get_arxml_children",
+        "line": 2192,
+        "callers": 32,
+        "risky_operations": 4,
+        "centrality": 0.015776,
+        "position": 1,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+            "function": "SystemLoader._get_arxml_children",
+            "category": "",
+            "expression": "tmp = self._follow_arxml_reference(base_elem=base_elem, arxml_path=child_elem.text, dest_tag_name=child_elem.attrib.get('DEST'), refbase_name=child_elem.attrib.get('BASE'))",
+            "note": "Item 1: child_elem.text is read from the XML object, so it is free input from the file. Item 2: nothing guards it; the only guard is the tag comparison. Item 3: no try/except around the call. Item 4: an element like <X-REF DEST=\"Y\"/> with no text gives child_elem.text == None, which reaches arxml_path unchanged. Item 5: if the helper applies string operations to arxml_path, it raises AttributeError/TypeError on None, a Python exception depending only on the argument. The helper body was not provided, so its behaviour is unconfirmed.",
+            "violated_property": "AttributeError/TypeError inside _follow_arxml_reference when arxml_path is None (empty -REF element text)",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "raise ValueError(f'Encountered dangling reference {child_tag_name}-REF of type \"{child_elem.attrib.get('DEST')}\": {child_elem.text}')",
+            "explanation": "Item 1: the f-string reuses ' inside a ' delimited f-string (child_elem.attrib.get('DEST')). Item 2: no guard. Item 3: a SyntaxError is raised at compile time, before any try/except. Item 4: any module load under Python 3.11 or earlier fails to compile, regardless of input. Whether this is a bug depends on the supported Python range, so the failure is environment-dependent."
+          }
+        ]
+      },
+      {
+        "key": "src.cantools.database.can.formats.arxml.system_loader:SystemLoader._get_absolute_arxml_path",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+        "function": "SystemLoader._get_absolute_arxml_path",
+        "line": 2015,
+        "callers": 4,
+        "risky_operations": 2,
+        "centrality": 0.013699,
+        "position": 2,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+            "function": "SystemLoader._get_absolute_arxml_path",
+            "category": "",
+            "expression": "arxml_path.startswith('/')",
+            "note": "arxml_path comes from the ARXML tree via .text, which is None for an empty element such as <I-PDU-REF/>. The first statement calls arxml_path.startswith with no None guard, and the callers at lines 1177-1179 and 1277-1279 show no check. No try/except surrounds it. An empty reference element in the input gives arxml_path=None, which raises AttributeError on line 2016 before any other check runs.",
+            "violated_property": "AttributeError: 'NoneType' object has no attribute 'startswith' at arxml_path.startswith('/')",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.formats.arxml.system_loader:SystemLoader._get_unique_arxml_child",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+        "function": "SystemLoader._get_unique_arxml_child",
+        "line": 2297,
+        "callers": 84,
+        "risky_operations": 1,
+        "centrality": 0.013161,
+        "position": 3,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "src.cantools.tester:_invert_signal_tree",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "_invert_signal_tree",
+        "line": 36,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.011274,
+        "position": 4,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+            "function": "_invert_signal_tree",
+            "category": "",
+            "expression": "(mpx_name, mpx_vals), = sigs.items()  [then mpx_vals.items() at line 44]",
+            "note": "Item 1: tree is a free parameter whose shape is only documented, not enforced. Item 2: the only guard is isinstance(sigs, Mapping), which does not limit the number of keys or the type of the value. Item 3: no try/except. Item 4: the input tree=[{'m': {0: 'a'}, 'n': {1: 'b'}}] (two keys) raises ValueError at tuple unpacking, and tree=[{'m': ['a']}] raises AttributeError at mpx_vals.items(); an empty mapping {} also raises ValueError. The docstring says the shape is single-element, so these inputs are outside the stated contract, which is why context_needed is set. If the producer can emit them, the failure is reachable.",
+            "violated_property": "ValueError at (mpx_name, mpx_vals) = sigs.items() when sigs is a Mapping with len != 1; AttributeError: list has no attribute items at mpx_vals.items() when a multiplexer value is not a Mapping",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.message:Message._create_signal_tree",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/message.py",
+        "function": "Message._create_signal_tree",
+        "line": 216,
+        "callers": 2,
+        "risky_operations": 3,
+        "centrality": 0.009317,
+        "position": 5,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "self._create_signal_tree(mux_codec)",
+            "explanation": "Item 1: the operand self._create_signal_tree is a method lookup on self, not a free argument. Item 2: no guard checks that the attribute exists; the only guard (signal.name in multiplexers) selects the multiplexed branch. Item 3: no try/except. Item 4: any codec with at least one multiplexed signal reaches the call with a valid mux_codec, so if the name is undefined on the class, the lookup raises AttributeError. The repository caller shows the recursive method is target_function, so this may be an artifact of the analysed copy rather than a defect in the repository. Context is missing, so the finding is reported with its context_needed list."
+          }
+        ]
+      },
+      {
+        "key": "src.cantools.database.utils:start_bit",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/utils.py",
+        "function": "start_bit",
+        "line": 61,
+        "callers": 6,
+        "risky_operations": 2,
+        "centrality": 0.004594,
+        "position": 6,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.formats.arxml.utils:parse_number_string",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+        "function": "parse_number_string",
+        "line": 4,
+        "callers": 32,
+        "risky_operations": 2,
+        "centrality": 0.004511,
+        "position": 7,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+            "function": "parse_number_string",
+            "category": "",
+            "expression": "ret = int(in_string, 8)",
+            "note": "Item 1: in_string is a free str argument. Item 2: the guard only checks that the second character is any digit, so '8' and '9' and a following '.' pass it. Item 3: the octal call sits outside the try/except ValueError at line 14, so nothing catches it. Item 4: in_string='01.5' with allow_float=True passes the guard and makes int('01.5', 8) raise ValueError, although float('01.5') = 1.5 is a valid result that the float path would return. Same for '08', '09' and '0190'.",
+            "violated_property": "ValueError raised at int(in_string, 8) for in_string='01.5' with allow_float=True (valid float text must return 1.5, not raise)",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+            "function": "parse_number_string",
+            "category": "",
+            "expression": "ret != int(ret)",
+            "note": "Item 1: in_string is free, so any numeric text is possible. Item 2: the only guard is allow_float; nothing rejects non-finite values before line 24. Item 3: no try block. Item 4: in_string='inf' or '1e400' with allow_float=False: float() yields inf, then int(inf) raises OverflowError ('cannot convert float infinity to integer') at line 24 instead of the documented ValueError. For 'nan', int(nan) raises ValueError with a misleading message; that is a wording issue, not a separate break.",
+            "violated_property": "OverflowError raised at int(ret) for in_string='1e400' with allow_float=False (the function's non-integer rejection path raises ValueError, not OverflowError)",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+            "function": "parse_number_string",
+            "category": "",
+            "expression": "in_string = in_string.strip().lower()",
+            "note": "Item 1: in_string is a parameter whose value comes from the caller's element text. Item 2: the callers check that the XML element exists but not that its .text is non-None, so None is not blocked on any listed path. Item 3: no try block. Item 4: target_function(None) raises AttributeError on in_string.strip() at line 6, before any other guard. The type hint says str, so this is a partition case (None), not a contract the function enforces.",
+            "violated_property": "AttributeError: 'NoneType' object has no attribute 'strip' at in_string.strip() for in_string=None",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.database:Database._add_database",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/database.py",
+        "function": "Database._add_database",
+        "line": 409,
+        "callers": 4,
+        "risky_operations": 5,
+        "centrality": 0.004425,
+        "position": 8,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/database.py",
+            "function": "Database._add_database",
+            "category": "",
+            "expression": "dbc_specifics=previous_node.dbc._merge(node.dbc)",
+            "note": "When a node name exists in self._nodes and in database.nodes (for example, the same ARXML string added twice), previous_node.dbc is read and _merge is called on it without a None check. If the loader creates Node objects with dbc_specifics=None, the call raises AttributeError: 'NoneType' object has no attribute '_merge'. If only node.dbc is None, _merge receives None, which may also fail. The guard at line 411 shows the author expected None for the DBC specifics, so this path is probably reachable with valid input.",
+            "violated_property": "AttributeError: 'NoneType' object has no attribute '_merge' at previous_node.dbc._merge(node.dbc)",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "autosar_specifics=node.autosar",
+            "explanation": "On a duplicate node name, the merged Node takes autosar only from the later node. If the later node has autosar None (for example, a DBC-sourced node added over an ARXML node that already has autosar_specifics), the earlier autosar data is silently dropped. The Bus branch in the same function falls back to the earlier value, so the Node branch is inconsistent with it. This yields a wrong value without an exception."
+          }
+        ]
+      },
+      {
+        "key": "src.cantools.database.can.message:Message.get_signal_by_name",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/message.py",
+        "function": "Message.get_signal_by_name",
+        "line": 1214,
+        "callers": 4,
+        "risky_operations": 1,
+        "centrality": 0.004275,
+        "position": 9,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/message.py",
+            "function": "Message.get_signal_by_name",
+            "category": "",
+            "expression": "self._signal_dict[name]",
+            "note": "Input partition: name is a free str parameter from the caller. Item 1: name comes from the caller's data mapping keys (user-supplied in _assert_signal_values_valid), so it is not restricted. Item 2: no guard in the function. Item 4: a name absent from self._signal_dict (for example a typo or a signal from another message in data) passes straight to the subscript and raises KeyError. Whether this escapes to the user unhandled depends on the caller's validation, which is not in the shown context.",
+            "violated_property": "KeyError at self._signal_dict[name]: name not a key of _signal_dict",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "src.cantools.subparsers.monitor:Monitor._signals_matching_filter",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/subparsers/monitor.py",
+        "function": "Monitor._signals_matching_filter",
+        "line": 509,
+        "callers": 1,
+        "risky_operations": 1,
+        "centrality": 0.00403,
+        "position": 10,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "src.cantools.subparsers.monitor:Monitor._message_matches_filter",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/subparsers/monitor.py",
+        "function": "Monitor._message_matches_filter",
+        "line": 520,
+        "callers": 1,
+        "risky_operations": 1,
+        "centrality": 0.003834,
+        "position": 11,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.formats.sym:_get_signal_name",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+        "function": "_get_signal_name",
+        "line": 804,
+        "callers": 3,
+        "risky_operations": 1,
+        "centrality": 0.003792,
+        "position": 12,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+            "function": "_get_signal_name",
+            "category": "",
+            "expression": "signal.name[:MAX_SIGNAL_NAME_LENGTH]",
+            "note": "Item 1: signal.name is object state of a free parameter, not validated here. Item 2: no guard; the function slices signal.name directly, and both callers pass signals through unchanged. Item 3: no try/except. Item 4: a Signal built with name=None (or an int) matches the signature and reaches the slice, raising TypeError. This depends on the Signal constructor accepting a non-str name, which the type hint forbids, so reachability from database files is doubtful; the bug is reachable only through direct construction.",
+            "violated_property": "TypeError at signal.name[:MAX_SIGNAL_NAME_LENGTH] when signal.name is None or not a str",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.message:Message.get_contained_message_by_header_id",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/message.py",
+        "function": "Message.get_contained_message_by_header_id",
+        "line": 1188,
+        "callers": 7,
+        "risky_operations": 1,
+        "centrality": 0.003343,
+        "position": 13,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.diagnostics.database:Database._add_did",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/diagnostics/database.py",
+        "function": "Database._add_did",
+        "line": 76,
+        "callers": 1,
+        "risky_operations": 3,
+        "centrality": 0.003132,
+        "position": 14,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "self._name_to_did[did.name] = did",
+            "explanation": "Two DIDs with the same name but different identifiers (A: name 'x', id 1; B: name 'x', id 2) passed in order A then B through refresh leave self._name_to_did['x'] = B and self._identifier_to_did still mapping 1 -> A. Lookup by identifier 1 then returns A, which is no longer reachable by name, so the two lookup tables disagree. No exception is raised: the guard on line 88 only logs a warning and the assignment still runs. The result is a stale, inconsistent mapping, a wrong value rather than a crash, so it is not formally verifiable by ESBMC; it depends on whether duplicate names are allowed by the database model."
+          }
+        ]
+      },
+      {
+        "key": "src.cantools.database:_resolve_database_format_and_encoding",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/__init__.py",
+        "function": "_resolve_database_format_and_encoding",
+        "line": 62,
+        "callers": 2,
+        "risky_operations": 3,
+        "centrality": 0.002783,
+        "position": 15,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "encoding = {'dbc': 'cp1252', 'sym': 'cp1252'}[database_format]",
+            "explanation": "Input database_format='DBC' with encoding=None is not None, so the lowercasing branch is skipped and the lookup {'dbc':...}['DBC'] raises KeyError. The except branch then returns 'utf-8' instead of 'cp1252'. The same file reached through the extension (file.DBC) gets 'cp1252' because splitext(...).lower() runs. So the result depends on how the format was spelled, not on the file. Nothing crashes, so this is a wrong value."
+          }
+        ]
+      },
+      {
+        "key": "src.cantools.database.can.formats.kcd:_dump_signal",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/kcd.py",
+        "function": "_dump_signal",
+        "line": 275,
+        "callers": 3,
+        "risky_operations": 2,
+        "centrality": 0.002777,
+        "position": 16,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/kcd.py",
+            "function": "_dump_signal",
+            "category": "",
+            "expression": "SubElement(consumer, 'NodeRef', id=str(node_refs[receiver]))",
+            "note": "For each receiver of a signal, the loop indexes node_refs with the receiver name, so a name missing from the mapping raises KeyError. The only guard is `if signal.receivers:`, which checks non-emptiness, not membership. Whether a valid database can reach this depends on how node_refs is built and whether receivers must be declared nodes, which the omitted caller code decides; the KeyError itself is a run-time exception driven by the argument mapping.",
+            "violated_property": "KeyError at node_refs[receiver] when a receiver name of signal is not a key of node_refs",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.database:Database._add_message",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/database.py",
+        "function": "Database._add_message",
+        "line": 470,
+        "callers": 2,
+        "risky_operations": 4,
+        "centrality": 0.002759,
+        "position": 17,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "src.cantools.tester:Message._filter_expected_message",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "Message._filter_expected_message",
+        "line": 231,
+        "callers": 2,
+        "risky_operations": 2,
+        "centrality": 0.002639,
+        "position": 18,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+            "function": "Message._filter_expected_message",
+            "category": "",
+            "expression": "message.signals[name]",
+            "note": "Item 1: signals is a free parameter from the caller, its keys are user-chosen. Item 2: the only guard is the name comparison; no key check on message.signals. Item 3: no try/except. Item 4: message.name equals self.database.name and signals={'NoSuchSignal': 0} gives message.signals['NoSuchSignal'] -> KeyError on line 232. Item 5: KeyError on dict indexing is a runtime exception ESBMC checks.",
+            "violated_property": "KeyError at message.signals[name] when name in signals is not a signal of the matched message",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+            "function": "Message._filter_expected_message",
+            "category": "",
+            "expression": "for name in signals",
+            "note": "Item 1: signals is a free parameter. Item 2: the name comparison guard does not exclude signals=None; iteration is reached whenever message.name matches. Item 3: no try/except. Item 4: message.name == self.database.name and signals=None makes the generator call iter(None) -> TypeError on line 232. Item 5: TypeError from iterating None is a runtime exception ESBMC checks, provided the caller can pass None.",
+            "violated_property": "TypeError: 'NoneType' object is not iterable at for name in signals (reachable only if signals can be None)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "src.cantools.database.can.formats.sym:_get_enum_name",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+        "function": "_get_enum_name",
+        "line": 807,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002568,
+        "position": 19,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+            "function": "_get_enum_name",
+            "category": "",
+            "expression": "_get_signal_name(signal).replace(' ', '_')",
+            "note": "If _get_signal_name returns None (for example when it returns a Signal attribute that is None), the chained .replace call raises AttributeError. Both callers at lines 820 and 885 pass the signal through unchanged after a choices check, so a signal with choices and a None-valued name reaches this line. Whether this happens depends on the helper, which is not in the context, so the finding is reported with its missing context.",
+            "violated_property": "AttributeError: NoneType has no attribute replace at _get_signal_name(signal).replace",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "f'{_get_signal_name(signal).replace(' ', '_').replace('/', '_')[:MAX_SIGNAL_NAME_LENGTH - 1]}E'",
+            "explanation": "The f-string is delimited by single quotes and its replacement field also uses single quotes in replace(' ', '_') and replace('/', '_'). Before Python 3.12 this is a SyntaxError at compile time, so the module fails to import for every input. Item 4 holds for every signal, but the failure depends on the interpreter version, not on the arguments."
+          }
+        ]
+      },
+      {
+        "key": "src.cantools.database:load_file",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/__init__.py",
+        "function": "load_file",
+        "line": 79,
+        "callers": 7,
+        "risky_operations": 1,
+        "centrality": 0.002535,
+        "position": 20,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "db = cache.get(cache_key)",
+            "explanation": "Item 1: with a user-defined sort_signals from a module other than cantools.database.utils, the condition on line 89 is false, so cache_key stays None (line 85). Item 2: no guard protects lines 91 and 97 from using that None key. Item 3: no try/except around the cache access. Item 4: with cache_dir set (argument or CANTOOLS_CACHE_DIR) and a custom sort_signals, load_file('a.dbc') stores its result under cache[None]; a later call with a different filename and the same arguments hits cache.get(None) and returns the database of a.dbc instead of b.dbc. The in-repo callers never pass sort_signals, so this path is reached from external callers that use the public signature."
+          }
+        ]
+      }
+    ]
+  },
+  "verification": {
+    "n": 13,
+    "by_verdict": {
+      "CONFIRMED": 2,
+      "ESBMC_MISSED": 0,
+      "UNVALIDATED": 0,
+      "OTHER_FAILURE": 0,
+      "NOT_CONFIRMED": 0,
+      "GROUNDING_FAILED": 0,
+      "MISSING_DEPENDENCY": 0,
+      "UNSUPPORTED": 3,
+      "SPEC_FAILED": 0,
+      "ESBMC_TIMEOUT": 2,
+      "ESBMC_ERROR": 0,
+      "PIPELINE_ERROR": 0,
+      "NO_SOURCE": 0,
+      "VALUE_CONFIRMED": 0,
+      "VALUE_VIOLATION": 0,
+      "PROPERTY_REJECTED": 0,
+      "LLM_ONLY": 0,
+      "BOUND_INCONCLUSIVE": 0,
+      "DEPENDS_ON_LIBRARY": 0,
+      "HANDLED_BY_CALLER": 0,
+      "AGENT_FAILED": 4,
+      "REPRODUCED_CPYTHON": 2
+    },
+    "same_function_other_line": 0,
+    "operational_failures": {
+      "count": 0,
+      "by_reason": {}
+    },
+    "reached_llm": 0,
+    "success_at_k": {
+      "1": null,
+      "2": null,
+      "3": null
+    }
+  },
+  "cost_usd": {
+    "detection": 0.196402,
+    "spec": null
+  },
+  "verification_tokens": null,
+  "levels": {
+    "summary": {
+      "hypotheses": 13,
+      "by_level": {
+        "llm_only": 9,
+        "cpython_only": 2,
+        "esbmc_agent": 2
+      },
+      "esbmc_verdict": 2,
+      "confirmed": 2,
+      "confirmed_by_level": {
+        "esbmc_agent": 2
+      },
+      "value_confirmed": 0,
+      "value_confirmed_by_level": {},
+      "confirmed_simplified": 0,
+      "reproduced_cpython": 2,
+      "llm_only_by_limit": {
+        "harness_context": 0,
+        "esbmc_language": 0,
+        "esbmc_crash": 0,
+        "esbmc_timeout": 2,
+        "esbmc_bound": 0,
+        "llm_spec": 0,
+        "locate_function": 0,
+        "network": 0,
+        "pipeline_error": 0,
+        "agent_rewrote_function": 0,
+        "harness_vacuous": 0,
+        "other": 7
+      }
+    },
+    "rows": [
+      {
+        "hypothesis_id": "58eec619bf4c",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+        "function": "SystemLoader._get_arxml_children",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: rebinding 'children_location' to a list of other element types on one path is not supported",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "b1f7da74a3da",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+        "function": "SystemLoader._get_absolute_arxml_path",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent did not finish: TimeoutExpired",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "a34d5cde6106",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "_invert_signal_tree",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "b41a972ae521",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+        "function": "parse_number_string",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: reading 'ret' is not supported: it holds an int or a float depending on the path, and the int is not stored exactly",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "86518ceca777",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+        "function": "parse_number_string",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: reading 'ret' is not supported: it holds an int or a float depending on the path, and the int is not stored exactly",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "dae826d463b4",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+        "function": "parse_number_string",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: reading 'ret' is not supported: it holds an int or a float depending on the path, and the int is not stored exactly); under CPython parse_number_string raises AttributeError at the suspect expression with inputs [False, '', True]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "642f992ca200",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/database.py",
+        "function": "Database._add_database",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "26ef91734728",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/message.py",
+        "function": "Message.get_signal_by_name",
+        "agent_verdict": "CONFIRMED",
+        "verdict": "CONFIRMED",
+        "reason": "uncaught exception: KeyError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "2035f0b87f94",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+        "function": "_get_signal_name",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (ESBMC_ERROR: ESBMC caught SIGSEGV: internal verifier error); under CPython _get_signal_name raises TypeError at the suspect expression with inputs [0]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "3fb11a45a5e7",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/kcd.py",
+        "function": "_dump_signal",
+        "agent_verdict": "ESBMC_TIMEOUT",
+        "verdict": "ESBMC_TIMEOUT",
+        "reason": "ESBMC direto excedeu o tempo limite de 60s.",
+        "level": "llm_only",
+        "limit": "esbmc_timeout"
+      },
+      {
+        "hypothesis_id": "b13d5a0653a2",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "Message._filter_expected_message",
+        "agent_verdict": "CONFIRMED",
+        "verdict": "CONFIRMED",
+        "reason": "uncaught exception: KeyError",
+        "level": "esbmc_agent"
+      },
+      {
+        "hypothesis_id": "d34b5d618661",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "Message._filter_expected_message",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "suspect expression missing from the harness target",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "56cdb7c032c1",
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+        "function": "_get_enum_name",
+        "agent_verdict": "ESBMC_TIMEOUT",
+        "verdict": "ESBMC_TIMEOUT",
+        "reason": "ESBMC direto excedeu o tempo limite de 60s.",
+        "level": "llm_only",
+        "limit": "esbmc_timeout"
+      }
+    ]
+  },
+  "results": [
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+        "function": "SystemLoader._get_arxml_children",
+        "suspect_expression": "tmp = self._follow_arxml_reference(base_elem=base_elem, arxml_path=child_elem.text, dest_tag_name=child_elem.attrib.get('DEST'), refbase_name=child_elem.attrib.get('BASE'))",
+        "line": 0,
+        "trigger_condition": "Item 1: child_elem.text is read from the XML object, so it is free input from the file. Item 2: nothing guards it; the only guard is the tag comparison. Item 3: no try/except around the call. Item 4: an element like <X-REF DEST=\"Y\"/> with no text gives child_elem.text == None, which reaches arxml_path unchanged. Item 5: if the helper applies string operations to arxml_path, it raises AttributeError/TypeError on None, a Python exception depending only on the argument. The helper body was not provided, so its behaviour is unconfirmed.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "58eec619bf4c"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: rebinding 'children_location' to a list of other element types on one path is not supported",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/cantools/agent_cases/58eec619bf4c/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "ild_elem.tag == cttr` branch; nothing checks `text`.\n- Item 3: confirmed. There is no try/except around the `_follow_arxml_reference` call.\n- Item 4: confirmed. An `<X-REF DEST=\"Y\"/>` with no text gives `arxml_path=None`.\n- Item 5: confirmed by reading. `_get_absolute_arxml_path` begins with `arxml_path.startswith('/')`, so `None` raises `AttributeError` in CPython. The helper was in `original.py` after all. However, the regras say ESBMC does not raise `AttributeError` on `None`, so even a verdict may not show this exception. A `VERIFICATION FAILED` would not by itself confirm item 5.\n\n**Decision for you**\n1. Allow a minimal body edit: split `children_location = [children_location]` into a new name, which keeps behaviour. Then the harness should reach a verdict, which I have not verified.\n2. Keep the body unchanged and report this function as not convertible by ESBMC-Python.\n\nNote that every `esbmc` call goes through `bin/esbmc`, which logs each run under `rounds/` in this case folder.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"tag\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"text\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Missing type arguments for generic type \"list\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"children\" (default has type \"None\", parameter has type \"list[Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"Element\")  [assignment]",
+            "mypy_new:error: Argument 2 to \"Element\" has incompatible type \"None\"; expected \"str\"  [arg-type]",
+            "mypy_new:error: Missing type arguments for generic type \"dict\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"dict[Any, Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"xml_namespace\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"Any | None\", variable has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"tag\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"text\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Missing type arguments for generic type \"list\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"children\" (default has type \"None\", parameter has type \"list[Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"Element\")  [assignment]",
+            "mypy_new:error: Argument 2 to \"Element\" has incompatible type \"None\"; expected \"str\"  [arg-type]",
+            "mypy_new:error: Missing type arguments for generic type \"dict\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"dict[Any, Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"xml_namespace\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"Any | None\", variable has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"tag\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"text\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Missing type arguments for generic type \"list\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"children\" (default has type \"None\", parameter has type \"list[Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"Element\")  [assignment]",
+            "mypy_new:error: Argument 2 to \"Element\" has incompatible type \"None\"; expected \"str\"  [arg-type]",
+            "mypy_new:error: Missing type arguments for generic type \"dict\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"dict[Any, Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"xml_namespace\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: List item 0 has incompatible type \"list[Element]\"; expected \"Element\"  [list-item]",
+            "mypy_new:error: \"list[Any]\" has no attribute \"__next__\"  [attr-defined]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"Any | None\", variable has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"tag\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"text\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Missing type arguments for generic type \"list\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"children\" (default has type \"None\", parameter has type \"list[Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"Element\")  [assignment]",
+            "mypy_new:error: Argument 2 to \"Element\" has incompatible type \"None\"; expected \"str\"  [arg-type]",
+            "mypy_new:error: Missing type arguments for generic type \"dict\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"dict[Any, Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"xml_namespace\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: List item 0 has incompatible type \"list[Element]\"; expected \"Element\"  [list-item]",
+            "mypy_new:error: \"object\" has no attribute \"__iter__\"; maybe \"__dir__\" or \"__str__\"? (not iterable)  [attr-defined]",
+            "mypy_new:error: \"list[Any]\" has no attribute \"__next__\"  [attr-defined]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"Any | None\", variable has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"tag\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"text\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Missing type arguments for generic type \"list\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"children\" (default has type \"None\", parameter has type \"list[Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"Element\")  [assignment]",
+            "mypy_new:error: Argument 2 to \"Element\" has incompatible type \"None\"; expected \"str\"  [arg-type]",
+            "mypy_new:error: Missing type arguments for generic type \"dict\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"dict[Any, Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"xml_namespace\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: List item 0 has incompatible type \"list[Element]\"; expected \"Element\"  [list-item]",
+            "mypy_new:error: \"list[Any]\" has no attribute \"__next__\"  [attr-defined]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"Any | None\", variable has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"tag\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"text\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Missing type arguments for generic type \"list\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"children\" (default has type \"None\", parameter has type \"list[Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"Element\")  [assignment]",
+            "mypy_new:error: Argument 2 to \"Element\" has incompatible type \"None\"; expected \"str\"  [arg-type]",
+            "mypy_new:error: Missing type arguments for generic type \"dict\"  [type-arg]",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"dict[Any, Any]\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"xml_namespace\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: List item 0 has incompatible type \"list[Element]\"; expected \"Element\"  [list-item]",
+            "mypy_new:error: \"list[Any]\" has no attribute \"__next__\"  [attr-defined]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"Any | None\", variable has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "TypeError",
+        "line": 208,
+        "runs": 27,
+        "reason": "",
+        "inputs": [
+          false,
+          ""
+        ],
+        "message": "iter() returned non-iterator of type 'list'",
+        "raised_at": 208,
+        "target_range": [
+          135,
+          238
+        ],
+        "draws": [
+          "<module>:nondet_bool",
+          "<module>:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "base_elems": "<non-scalar; not captured>",
+          "children_location": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "seconds": 135.787,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/system_loader.py",
+        "function": "SystemLoader._get_absolute_arxml_path",
+        "suspect_expression": "arxml_path.startswith('/')",
+        "line": 0,
+        "trigger_condition": "arxml_path comes from the ARXML tree via .text, which is None for an empty element such as <I-PDU-REF/>. The first statement calls arxml_path.startswith with no None guard, and the callers at lines 1177-1179 and 1277-1279 show no check. No try/except surrounds it. An empty reference element in the input gives arxml_path=None, which raises AttributeError on line 2016 before any other check runs.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "b1f7da74a3da"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent did not finish: TimeoutExpired",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/cantools/agent_cases/b1f7da74a3da/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "timeout",
+          "warnings": [
+            "mypy_new:error: Incompatible types in assignment (expression has type \"None\", variable has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"default\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"str\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"key\" (default has type \"None\", parameter has type \"_Elem\")  [assignment]",
+            "mypy_new:error: Function is missing a type annotation for one or more parameters  [no-untyped-def]",
+            "mypy_new:error: Incompatible default for parameter \"base_elem\" (default has type \"None\", parameter has type \"_Elem\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"arxml_path\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"refbase_name\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 902.046,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "_invert_signal_tree",
+        "suspect_expression": "(mpx_name, mpx_vals), = sigs.items()  [then mpx_vals.items() at line 44]",
+        "line": 0,
+        "trigger_condition": "Item 1: tree is a free parameter whose shape is only documented, not enforced. Item 2: the only guard is isinstance(sigs, Mapping), which does not limit the number of keys or the type of the value. Item 3: no try/except. Item 4: the input tree=[{'m': {0: 'a'}, 'n': {1: 'b'}}] (two keys) raises ValueError at tuple unpacking, and tree=[{'m': ['a']}] raises AttributeError at mpx_vals.items(); an empty mapping {} also raises ValueError. The docstring says the shape is single-element, so these inputs are outside the stated contract, which is why context_needed is set. If the producer can emit them, the failure is reachable.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "a34d5cde6106"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/cantools/agent_cases/a34d5cde6106/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "eys, `['a']` as the value, or `{}`), so it doesn't exercise the hypothesis yet.\n- The `dict | None` annotations and `collections.abc.Mapping` may cause conversion errors. I'll only know once ESBMC runs.\n\n**What I couldn't settle**\n- The case folder has no cantools producer code. My search outside the case folder was blocked, so the real shape of `database.signal_tree` is unverified. The docstring says single-element, which means the Item 4 inputs fall outside the documented contract. Whether the producer can emit them is the question the hypothesis depends on, and it still needs a source check.\n\n**Next step, once you approve the run**\n1. Run `bin/esbmc harness.py --unwind 20 --multi-property` and fix any conversion error under `regras-harness` and `reparos-aprendidos`.\n2. Widen the driver to the hypothesis shapes (zero keys, two keys, list-valued leaf) so the verdict covers Item 4.\n3. Report the verdict and keep the producer question open unless you can point me to the cantools source.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 133.601,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+        "function": "parse_number_string",
+        "suspect_expression": "ret = int(in_string, 8)",
+        "line": 0,
+        "trigger_condition": "Item 1: in_string is a free str argument. Item 2: the guard only checks that the second character is any digit, so '8' and '9' and a following '.' pass it. Item 3: the octal call sits outside the try/except ValueError at line 14, so nothing catches it. Item 4: in_string='01.5' with allow_float=True passes the guard and makes int('01.5', 8) raise ValueError, although float('01.5') = 1.5 is a valid result that the float path would return. Same for '08', '09' and '0190'.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "b41a972ae521"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: reading 'ret' is not supported: it holds an int or a float depending on the path, and the int is not stored exactly",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/cantools/agent_cases/b41a972ae521/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "- There are no asserts and no guards around `int(in_string, 8)`.\n\n**What is still open**\n\n- I have not run `bin/esbmc harness.py --unwind 20 --multi-property`. The verdict is unknown.\n- `nondet_str` and `nondet_bool` are taken from the examples in the skills. I did not confirm that they exist in this ESBMC build or that the CPython replay defines them. If the run reports an undefined name, that is the first thing to check.\n- The hypothesis predicts a `ValueError` escaping at line 33 for inputs such as `'01.5'` with `allow_float=True`. ESBMC should find it if `nondet_str` can produce that string. If it reports SUCCESSFUL, the first suspect is the string model, not the function.\n\n**To continue**\n\nApprove Bash for this folder, or run the command yourself:\n\n```\ncd /home/fernanda/mestrado/llm_esbmc/artifacts/cps/cantools/agent_cases/b41a972ae521\n./bin/esbmc harness.py --unwind 20 --multi-property\n```\n\nSend me the output and I will fix the harness until it reaches a verdict, then reply DONE.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 49,
+        "runs": 34,
+        "reason": "",
+        "inputs": [
+          "a",
+          false
+        ],
+        "message": "could not convert string to float: 'a'",
+        "raised_at": 49,
+        "target_range": [
+          1,
+          63
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_bool"
+        ],
+        "arguments": {
+          "in_string": "a",
+          "allow_float": false
+        }
+      },
+      "unwind": 20,
+      "seconds": 36.028,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+        "function": "parse_number_string",
+        "suspect_expression": "ret != int(ret)",
+        "line": 0,
+        "trigger_condition": "Item 1: in_string is free, so any numeric text is possible. Item 2: the only guard is allow_float; nothing rejects non-finite values before line 24. Item 3: no try block. Item 4: in_string='inf' or '1e400' with allow_float=False: float() yields inf, then int(inf) raises OverflowError ('cannot convert float infinity to integer') at line 24 instead of the documented ValueError. For 'nan', int(nan) raises ValueError with a misleading message; that is a wording issue, not a separate break.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "86518ceca777"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: reading 'ret' is not supported: it holds an int or a float depending on the path, and the int is not stored exactly",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/cantools/agent_cases/86518ceca777/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "refusal. The scratch probes are not in the directory.\n- `esbmc_run1.log` in this directory is the log of that run.\n- `callers` and `callees` both report nothing: no caller in `original.py`, and the function calls no other function. So the driver passes nondet values, which is what a real caller would supply.\n\n**Decision for you:**\n- **A.** Approve a body change, one of the all-float variants above or something similar, with the stub for `float.fromhex`. This needs one more round of probing and then a verdict on a modified function. Under the reparos process, your approval would go through `scripts/add_repair.py`.\n- **B.** Keep the faithful harness and wait for an ESBMC frontend fix for union-typed locals.\n- **C.** Test the hypothesis on a separate minimal reproducer that keeps the function body and the `inf`/`1e400` inputs, to see whether ESBMC models `int(float('inf'))` at all. This does not change `original.py`.\n\nI recommend C first, then A if the result is useful. Which do you want?",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 49,
+        "runs": 34,
+        "reason": "",
+        "inputs": [
+          "a",
+          false
+        ],
+        "message": "could not convert string to float: 'a'",
+        "raised_at": 49,
+        "target_range": [
+          1,
+          63
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_bool"
+        ],
+        "arguments": {
+          "in_string": "a",
+          "allow_float": false
+        }
+      },
+      "unwind": 20,
+      "seconds": 87.872,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/arxml/utils.py",
+        "function": "parse_number_string",
+        "suspect_expression": "in_string = in_string.strip().lower()",
+        "line": 0,
+        "trigger_condition": "Item 1: in_string is a parameter whose value comes from the caller's element text. Item 2: the callers check that the XML element exists but not that its .text is non-None, so None is not blocked on any listed path. Item 3: no try block. Item 4: target_function(None) raises AttributeError on in_string.strip() at line 6, before any other guard. The type hint says str, so this is a partition case (None), not a contract the function enforces.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "dae826d463b4"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: reading 'ret' is not supported: it holds an int or a float depending on the path, and the int is not stored exactly); under CPython parse_number_string raises AttributeError at the suspect expression with inputs [False, '', True]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "AttributeError",
+        "line": 15,
+        "runs": 2,
+        "reason": "",
+        "inputs": [
+          false,
+          "",
+          true
+        ],
+        "message": "'NoneType' object has no attribute 'strip'",
+        "raised_at": 15,
+        "target_range": [
+          1,
+          63
+        ],
+        "draws": [
+          "<module>:nondet_bool",
+          "<module>:nondet_str",
+          "<module>:nondet_bool"
+        ],
+        "arguments": {
+          "in_string": null,
+          "allow_float": false
+        }
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/cantools/agent_cases/dae826d463b4/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "stubs are needed. The function uses only builtins.\n\n**Things to check when the run happens:**\n- The call graph has no callers of `parse_number_string` inside `original.py` (`callers` returns none), so I could not confirm from this folder that callers pass element text or skip the `.text is None` check. The None call comes from your hypothesis, not from a real caller.\n- Rule 9 of `regras-harness` says ESBMC does not raise `AttributeError` when `None.strip()` is evaluated. So the path your hypothesis is about may come out SUCCESSFUL even though CPython would raise. If that happens, the verdict will not show the bug either way.\n- `nondet_bool` and `nondet_str` are used without being defined in the file. If ESBMC does not provide them, the run will fail with a name error that I will need to fix.\n- Other behaviour in the function, such as `int(in_string, 8)` on input like `\"09\"`, is not part of your hypothesis, but it may show up as a failed property. I will report it separately if it does.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "AttributeError",
+        "line": 15,
+        "runs": 2,
+        "reason": "",
+        "inputs": [
+          false,
+          "",
+          true
+        ],
+        "message": "'NoneType' object has no attribute 'strip'",
+        "raised_at": 15,
+        "target_range": [
+          1,
+          63
+        ],
+        "draws": [
+          "<module>:nondet_bool",
+          "<module>:nondet_str",
+          "<module>:nondet_bool"
+        ],
+        "arguments": {
+          "in_string": null,
+          "allow_float": false
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "real",
+        "agreed": 14,
+        "total": 14,
+        "divergences": [],
+        "preservation": "preservada",
+        "reason": ""
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/cantools/agent_cases/dae826d463b4/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.09s",
+        "route": "replay"
+      },
+      "seconds": 59.894,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/database.py",
+        "function": "Database._add_database",
+        "suspect_expression": "dbc_specifics=previous_node.dbc._merge(node.dbc)",
+        "line": 0,
+        "trigger_condition": "When a node name exists in self._nodes and in database.nodes (for example, the same ARXML string added twice), previous_node.dbc is read and _merge is called on it without a None check. If the loader creates Node objects with dbc_specifics=None, the call raises AttributeError: 'NoneType' object has no attribute '_merge'. If only node.dbc is None, _merge receives None, which may also fail. The guard at line 411 shows the author expected None for the DBC specifics, so this path is probably reachable with valid input.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "642f992ca200"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/cantools/agent_cases/642f992ca200/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "ed `\"ECU\"`. Each node's `dbc` is nondeterministically `None` or a `DbcSpecifics`, and `incoming.dbc` is also nondeterministic. This covers the three cases in your hypothesis.\n- No `assert` was added and the suspect expression is not guarded.\n\n**What's not verified yet:**\n- I have not checked whether ESBMC converts this file. The `dict`, `list` slice assignment, `.copy()` and `{**a}` constructs are the most likely conversion failures. Those will be the next things to fix, one at a time.\n- Rule 9 says ESBMC does not raise `AttributeError` on `None`. So the `None` case may not show up as a violation even when the path runs. A SUCCESSFUL verdict would then not prove the bug is absent. I'd treat a FAILED or SUCCESSFUL result as \"path exercised\", not as confirmation of the bug.\n\n**To continue:** please approve the `./bin/esbmc harness.py --unwind 20 --multi-property` command (or confirm approval for `bin/esbmc` in general). Once it runs, I'll fix any conversion errors and report the verdict.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "seconds": 65.27,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/message.py",
+        "function": "Message.get_signal_by_name",
+        "suspect_expression": "self._signal_dict[name]",
+        "line": 0,
+        "trigger_condition": "Input partition: name is a free str parameter from the caller. Item 1: name comes from the caller's data mapping keys (user-supplied in _assert_signal_values_valid), so it is not restricted. Item 2: no guard in the function. Item 4: a name absent from self._signal_dict (for example a typo or a signal from another message in data) passes straight to the subscript and raises KeyError. Whether this escapes to the user unhandled depends on the caller's validation, which is not in the shown context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "26ef91734728"
+      },
+      "verdict": "CONFIRMED",
+      "reason": "uncaught exception: KeyError",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 10,
+        "runs": 2,
+        "reason": "",
+        "inputs": [
+          "",
+          "a"
+        ],
+        "message": "'a'",
+        "raised_at": 10,
+        "target_range": [
+          9,
+          10
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "name": "a"
+        }
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/cantools/agent_cases/26ef91734728/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": ".\n- The driver passes a nondet query `name`. The KeyError path is reachable whenever `name != signal_name`, which is the hypothesis's \"name absent from the dict\" case.\n\n**What the call graph says about real callers:** `get_signal_by_name` is called from `_get_mux_number` (name is a key of `decoded`), `_assert_signal_values_valid` (name is a key of the user's `data`), `_check_mux` and `_check_signal_tree` (names from the message's own signal tree). So the only unguarded source of an absent name is the user `data` in `_assert_signal_values_valid`, and that loop does not catch the KeyError within the shown code. Whether the error reaches the user depends on `encode`'s callers, which are outside the shown context, so I have not checked it.\n\n**Not verified:** I have not confirmed that the harness passes the CPython replay. The `nondet_*` helpers are used bare, as in the skill's examples, but I could not inspect where they are defined because the search tool is restricted to the case folder.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 10,
+        "runs": 2,
+        "reason": "",
+        "inputs": [
+          "",
+          "a"
+        ],
+        "message": "'a'",
+        "raised_at": 10,
+        "target_range": [
+          9,
+          10
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_str"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "name": "a"
+        }
+      },
+      "unwind": 20,
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/cantools/agent_cases/26ef91734728/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.07s",
+        "route": "replay"
+      },
+      "pytest_esbmc": {
+        "status": "not_generated",
+        "path": "",
+        "reason": "direct: harness shape not recognised; free function: not_generated, harness shape not recognised",
+        "route": "free_function"
+      },
+      "differential": {
+        "level": "stubs",
+        "agreed": 88,
+        "total": 88,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "Message.get_signal_by_name is not a free function of the original module"
+      },
+      "seconds": 63.831,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+        "function": "_get_signal_name",
+        "suspect_expression": "signal.name[:MAX_SIGNAL_NAME_LENGTH]",
+        "line": 0,
+        "trigger_condition": "Item 1: signal.name is object state of a free parameter, not validated here. Item 2: no guard; the function slices signal.name directly, and both callers pass signals through unchanged. Item 3: no try/except. Item 4: a Signal built with name=None (or an int) matches the signature and reaches the slice, raising TypeError. This depends on the Signal constructor accepting a non-str name, which the type hint forbids, so reachability from database files is doubtful; the bug is reachable only through direct construction.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "2035f0b87f94"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (ESBMC_ERROR: ESBMC caught SIGSEGV: internal verifier error); under CPython _get_signal_name raises TypeError at the suspect expression with inputs [0]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "TypeError",
+        "line": 10,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0
+        ],
+        "message": "'NoneType' object is not subscriptable",
+        "raised_at": 10,
+        "target_range": [
+          9,
+          10
+        ],
+        "draws": [
+          "_pick_name:nondet_int"
+        ],
+        "arguments": {
+          "signal": "<non-scalar; not captured>"
+        }
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/cantools/agent_cases/2035f0b87f94/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "or loop 2 in Bitwuzla. The crash output points at ESBMC internals, not the harness.\n\n**Why I stopped**\nRule 8 of `regras-harness` says that on a crash (SIGSEGV or \"Couldn't convert expression\") I must stop and reply ESBMC_CRASH, and must not rewrite the harness to dodge it. The wrapper's own hint says the same. Changing the stub (for example, a plain `nondet_str()` name, which would hide the None/int case) just to get a verdict would be the dodge that rule forbids.\n\n**State**\n- `harness.py` is in the case directory. The run is recorded as `rounds/001` by the `bin/esbmc` wrapper.\n- The hypothesis is not yet tested: no verdict, so no evidence either way about whether `None` / int names reach the slice.\n\n**Decision for you**\n- Report the SIGSEGV as an ESBMC issue. Per memory, I should first check GitHub for an existing issue or PR, and I can do that next.\n- Or tell me to try a variant that isolates the trigger. That would be a deliberate exception to rule 8, and I would record it as such.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "crash",
+          "warnings": [
+            "mypy_new:error: Value of type \"object\" is not indexable  [index]",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Name \"nondet_str\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": true,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "TypeError",
+        "line": 10,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          0
+        ],
+        "message": "'NoneType' object is not subscriptable",
+        "raised_at": 10,
+        "target_range": [
+          9,
+          10
+        ],
+        "draws": [
+          "_pick_name:nondet_int"
+        ],
+        "arguments": {
+          "signal": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 6,
+        "total": 6,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "target has parameters other than int, float, bool, str"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/cantools/agent_cases/2035f0b87f94/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.07s",
+        "route": "replay"
+      },
+      "seconds": 56.207,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/kcd.py",
+        "function": "_dump_signal",
+        "suspect_expression": "SubElement(consumer, 'NodeRef', id=str(node_refs[receiver]))",
+        "line": 0,
+        "trigger_condition": "For each receiver of a signal, the loop indexes node_refs with the receiver name, so a name missing from the mapping raises KeyError. The only guard is `if signal.receivers:`, which checks non-emptiness, not membership. Whether a valid database can reach this depends on how node_refs is built and whether receivers must be declared nodes, which the omitted caller code decides; the KeyError itself is a run-time exception driven by the argument mapping.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "3fb11a45a5e7"
+      },
+      "verdict": "ESBMC_TIMEOUT",
+      "reason": "ESBMC direto excedeu o tempo limite de 60s.",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "timeout",
+      "harness_path": "artifacts/cps/cantools/agent_cases/3fb11a45a5e7/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "418. `_dump_mux_group` calls it at line 353, and `_dump_mux_group` is reached through `_dump_mux_groups` at lines 368 and 413–416.\n- `node_refs` is built only by `_dump_nodes` (lines 428–446). That function registers every sender and every receiver of every signal in `database.messages`.\n- `dump_string` calls `_dump_nodes` before `_dump_messages`. So on the real path, every receiver is already a key and `node_refs[receiver]` cannot raise KeyError. Multiplexed signals come from the same `message.signals` list, so they are covered too.\n- So the KeyError is reachable only through an argument mapping that the real caller never builds. A `FAILED` verdict from this harness would show the argument-driven case. It would not show a valid database reaching the error.\n\n**Next step:** approve `./bin/esbmc harness.py --unwind 20 --multi-property` in this folder, and I will run it, fix any conversion error, and report the verdict. Note that the `bin/esbmc` wrapper writes each run into `rounds/NNN/`.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 400,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          71,
+          138
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 283.928,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "Message._filter_expected_message",
+        "suspect_expression": "message.signals[name]",
+        "line": 0,
+        "trigger_condition": "Item 1: signals is a free parameter from the caller, its keys are user-chosen. Item 2: the only guard is the name comparison; no key check on message.signals. Item 3: no try/except. Item 4: message.name equals self.database.name and signals={'NoSuchSignal': 0} gives message.signals['NoSuchSignal'] -> KeyError on line 232. Item 5: KeyError on dict indexing is a runtime exception ESBMC checks.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "b13d5a0653a2"
+      },
+      "verdict": "CONFIRMED",
+      "reason": "uncaught exception: KeyError",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 17,
+        "runs": 17,
+        "reason": "",
+        "inputs": [
+          "",
+          "",
+          "",
+          "a",
+          0,
+          0
+        ],
+        "message": "'a'",
+        "raised_at": 17,
+        "target_range": [
+          16,
+          18
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_str",
+          "<module>:nondet_str",
+          "<module>:nondet_str",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "message": "<non-scalar; not captured>",
+          "signals": "<non-scalar; not captured>"
+        }
+      },
+      "esbmc_status": "violation_found",
+      "harness_path": "artifacts/cps/cantools/agent_cases/b13d5a0653a2/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "ase` (`.name` only). The driver uses nondeterministic strings and ints for both the decoded keys and the expected keys, so ESBMC can pick a key in `signals` that is missing from `message.signals`. `message.name` and `database.name` are independent nondet strings, so ESBMC can explore the equal-name path.\n\n**What is still open**\n- The ESBMC verdict. Hypothesis item 4 (KeyError on line 232) is what the harness is meant to test. I have not confirmed it, and I have not checked whether ESBMC models dict indexing KeyError at all (item 5).\n- Whether the code path is reachable in practice. In the real flow, `message.signals` comes from the frame's decode, so an expected name absent from that frame (for example a signal on another multiplexer page, or a typo) should reach line 232. That is a reading of the code, not something I ran.\n\n**What I need from you:** approve the `bin/esbmc` command (or allow it in settings), and I will run it, fix the harness until it reaches a verdict, and reply DONE.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 17,
+        "runs": 17,
+        "reason": "",
+        "inputs": [
+          "",
+          "",
+          "",
+          "a",
+          0,
+          0
+        ],
+        "message": "'a'",
+        "raised_at": 17,
+        "target_range": [
+          16,
+          18
+        ],
+        "draws": [
+          "<module>:nondet_str",
+          "<module>:nondet_str",
+          "<module>:nondet_str",
+          "<module>:nondet_str",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "message": "<non-scalar; not captured>",
+          "signals": "<non-scalar; not captured>"
+        }
+      },
+      "unwind": 20,
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/cantools/agent_cases/b13d5a0653a2/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.07s",
+        "route": "replay"
+      },
+      "pytest_esbmc": {
+        "status": "not_generated",
+        "path": "",
+        "reason": "direct: harness shape not recognised; free function: not_generated, harness shape not recognised",
+        "route": "free_function"
+      },
+      "differential": {
+        "level": "stubs",
+        "agreed": 4,
+        "total": 4,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "Message._filter_expected_message is not a free function of the original module"
+      },
+      "seconds": 57.378,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/tester.py",
+        "function": "Message._filter_expected_message",
+        "suspect_expression": "for name in signals",
+        "line": 0,
+        "trigger_condition": "Item 1: signals is a free parameter. Item 2: the name comparison guard does not exclude signals=None; iteration is reached whenever message.name matches. Item 3: no try/except. Item 4: message.name == self.database.name and signals=None makes the generator call iter(None) -> TypeError on line 232. Item 5: TypeError from iterating None is a runtime exception ESBMC checks, provided the caller can pass None.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "d34b5d618661"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "suspect expression missing from the harness target",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/cantools/agent_cases/d34b5d618661/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "s about hypothesis item 4**\n- The only caller of `_filter_expected_message` is `_expect_input_list` (`original.py:188`) and `_expect_input_queue` (`original.py:217`).\n- Both are reached only from `Message.expect`, which replaces `None` with `{}` at `original.py:171-172` before calling them.\n- So in the real code, `signals=None` never reaches the suspect loop. The `None` branch in the driver is a direct-call input the real program does not produce, so a violation there would not be a real bug in `expect`.\n- Item 5 also needs care: ESBMC will not report a Python `TypeError` as such. It will report whatever failure its frontend produces for iterating `None`.\n\n**Next steps, once `./bin/esbmc` is approved**\n1. Run `./bin/esbmc harness.py --unwind 20 --multi-property` and fix any conversion errors using the regras-harness rules.\n2. Report the verdict per branch. If it fails only on the `None` branch, I'll say so explicitly: that is a direct-call result, not a reachable path through `expect`.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 39.199,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/cantools/src/cantools/database/can/formats/sym.py",
+        "function": "_get_enum_name",
+        "suspect_expression": "_get_signal_name(signal).replace(' ', '_')",
+        "line": 0,
+        "trigger_condition": "If _get_signal_name returns None (for example when it returns a Signal attribute that is None), the chained .replace call raises AttributeError. Both callers at lines 820 and 885 pass the signal through unchanged after a choices check, so a signal with choices and a None-valued name reaches this line. Whether this happens depends on the helper, which is not in the context, so the finding is reported with its missing context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "56cdb7c032c1"
+      },
+      "verdict": "ESBMC_TIMEOUT",
+      "reason": "ESBMC direto excedeu o tempo limite de 60s.",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "timeout",
+      "harness_path": "artifacts/cps/cantools/agent_cases/56cdb7c032c1/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": " se aparecer erro de conversão.\n- Não respondi \"DONE\", porque ainda não há veredito.\n\n**O que o grafo mostrou (antes de rodar)**\n\n- `_get_signal_name` não está fora do contexto: está em `original.py` linhas 804-805, como `return signal.name[:MAX_SIGNAL_NAME_LENGTH]`.\n- Essa função retorna sempre uma fatia de string, nunca `None`. Para a hipótese funcionar, `signal.name` teria que ser um objeto não-string cujo `__getitem__` devolve `None`. Com o `Signal` real do cantools (`name` é `str`), a hipótese parece não ser alcançável. Isso precisa ser confirmado no ESBMC, mas já é um sinal forte contra a hipótese.\n- Os dois chamadores (`_dump_choice`, linha 820, e `_dump_signal`, linha 885) só chegam à linha suspeita depois de checar `signal.choices`. Então a condição \"signal com choices\" é satisfeita, mas o `None` no nome continua sendo a parte que falta.\n\nSe o ESBMC retornar `SUCCESSFUL` no AttributeError, isso será coerente com a leitura acima; não vou ajustar o harness para forçar uma falha.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 18,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          12,
+          17
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 475.908,
+      "notebook_version": "b59f06d0f221"
+    }
+  ]
+}

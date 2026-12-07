@@ -1,0 +1,1624 @@
+{
+  "created_at": "2026-11-18T05:37:34.296349+00:00",
+  "config": {
+    "root": "/home/fernanda/cps_scan/python-can",
+    "variants": [
+      "A1",
+      "A2",
+      "A12"
+    ],
+    "model": "",
+    "caller_depth": 1,
+    "capabilities": null
+  },
+  "graph": {
+    "modules": 104,
+    "skipped_files": 0,
+    "functions": 860,
+    "verifiable_functions": 838,
+    "call_sites": 4774,
+    "resolved_calls": 865,
+    "external_calls": 3909,
+    "functions_with_callers": 313
+  },
+  "detection": {
+    "functions": 20,
+    "failed": 0,
+    "hypotheses": 13,
+    "held": 9,
+    "tokens": 1753842,
+    "functions_detail": [
+      {
+        "key": "can.interfaces.pcan.basic:PCANBasic.GetValue",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/pcan/basic.py",
+        "function": "PCANBasic.GetValue",
+        "line": 934,
+        "callers": 4,
+        "risky_operations": 3,
+        "centrality": 0.006961,
+        "position": 1,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "elif Parameter == PCAN_ACCEPTANCE_FILTER_11BIT or PCAN_ACCEPTANCE_FILTER_29BIT:",
+            "explanation": "Any Parameter that reaches this elif (all parameters not matched by the earlier branches, including ones that normally use c_int) gets c_int64(0) instead of c_int(0), so the else branch at line 945 is dead. Free input: Parameter comes from the caller with no restriction. No try/except changes the outcome because nothing raises: the call succeeds and returns mybuffer.value as a wider integer."
+          }
+        ]
+      },
+      {
+        "key": "can.broadcastmanager:CyclicSendTaskABC._check_and_convert_messages",
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC._check_and_convert_messages",
+        "line": 123,
+        "callers": 4,
+        "risky_operations": 2,
+        "centrality": 0.004701,
+        "position": 2,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+            "function": "CyclicSendTaskABC._check_and_convert_messages",
+            "category": "",
+            "expression": "if not isinstance(messages, Sequence):",
+            "note": "Item 1: messages is a free parameter. Item 2: no guard blocks a str, since str passes isinstance(..., Sequence), and no guard checks element types, so a list like [1, 2] also passes. Item 3: no try/except. Item 4: messages = 'abc' gives tuple('abc') = ('a', 'b', 'c'), and the all() on line 132 evaluates 'a'.arbitration_id, which raises AttributeError instead of the documented TypeError. The callers (CyclicSendTaskABC.__init__ and modify_data in can/broadcastmanager.py and socketcan.py) pass the argument through without filtering. Item 5: an uncaught AttributeError at runtime is a property ESBMC checks.",
+            "violated_property": "AttributeError: 'str' object has no attribute 'arbitration_id' at message.arbitration_id (documented contract is TypeError for non-Message input)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "can.interface:Bus",
+        "file": "/home/fernanda/cps_scan/python-can/can/interface.py",
+        "function": "Bus",
+        "line": 66,
+        "callers": 14,
+        "risky_operations": 4,
+        "centrality": 0.004556,
+        "position": 3,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/interface.py",
+            "function": "Bus",
+            "category": "",
+            "expression": "cls = _get_class_for_interface(kwargs['interface'])",
+            "note": "Item 1: interface is a free parameter typed str | None, and ignore_config is a free bool. Item 2: the only guard that sets kwargs['interface'] is the 'if interface is not None' branch, and the config merge is skipped when ignore_config is True, so no path guarantees the key. Item 3: create_bus_from_namespace catches the exception, but target_function itself does not handle it and it is not a validation error message. Item 4: concrete input target_function(ignore_config=True) (interface None, no interface in kwargs) reaches line 73 and raises KeyError. Item 5: the property is a Python run-time exception (KeyError) raised by an unguarded dict subscript, which ESBMC checks directly; the path through load_config depends on environment and is reported only as context.",
+            "violated_property": "KeyError: 'interface' at kwargs['interface'] (line 73) when ignore_config=True and interface is None, with no 'interface' key in kwargs",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "can.interfaces.robotell:robotellBus._writeconfig",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._writeconfig",
+        "line": 192,
+        "callers": 6,
+        "risky_operations": 8,
+        "centrality": 0.004077,
+        "position": 4,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "can.broadcastmanager:CyclicSendTaskABC.__init__",
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC.__init__",
+        "line": 105,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.004009,
+        "position": 5,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+            "function": "CyclicSendTaskABC.__init__",
+            "category": "",
+            "expression": "round(period * 1000000000.0)",
+            "note": "Item 1: period is a free float parameter. Item 2: nothing in target_function blocks non-finite values, and the callers pass period through without checking it. Item 4: period=float('inf') gives inf * 1e9 = inf, and round(inf) raises OverflowError; period=float('nan') makes round(nan) raise ValueError. Both are rules of round() that depend only on the argument.",
+            "violated_property": "OverflowError at round(period * 1e9) for period=inf; ValueError at round(period * 1e9) for period=nan (uncaught, so the task constructor fails)",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+            "function": "CyclicSendTaskABC.__init__",
+            "category": "",
+            "expression": "messages[0].arbitration_id",
+            "note": "Item 1: messages comes from a caller-controlled Sequence. Item 2: the only protection is the helper, which is not in the provided context, so the guard is unverified. Item 4: if the helper returns an empty list for messages=[], then messages[0] raises IndexError on the next line. Reported because the helper is missing; if it raises ValueError on empty input, this is not reachable.",
+            "violated_property": "IndexError at messages[0] when _check_and_convert_messages returns an empty list (input messages=[])",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "can.interface:_get_class_for_interface",
+        "file": "/home/fernanda/cps_scan/python-can/can/interface.py",
+        "function": "_get_class_for_interface",
+        "line": 23,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.003292,
+        "position": 6,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "can.interfaces.vector.canlib:VectorBus._get_tx_channel_mask",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/vector/canlib.py",
+        "function": "VectorBus._get_tx_channel_mask",
+        "line": 848,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002958,
+        "position": 7,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "return self.mask",
+            "explanation": "For a batch of 2 or more messages, line 852 returns self.mask and never reads channel_masks, although all messages in one batch may share a channel. A single-message call on that same channel gets channel_masks[channel], so the chosen mask depends on batch size. No exception is raised, so this is a wrong-value result, and whether it is a bug depends on the intended semantics of channel_masks, which the code does not state."
+          }
+        ]
+      },
+      {
+        "key": "can.interfaces.robotell:robotellBus._writemessage",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._writemessage",
+        "line": 296,
+        "callers": 3,
+        "risky_operations": 12,
+        "centrality": 0.002925,
+        "position": 8,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+            "function": "robotellBus._writemessage",
+            "category": "",
+            "expression": "msgbuf[idx + 4] = msgdata[idx]",
+            "note": "msgtype is a free argument and msgdata/datalen come from the caller. With a data frame and datalen >= 14, idx reaches 13, so idx + 4 = 17 and the bytearray write raises IndexError. The only guard is the frame-type check, which does not limit datalen. Caller send() forwards msg.dlc without validating it, so a Message with dlc 14 or more reaches the crash.",
+            "violated_property": "IndexError: bytearray index out of range at msgbuf[idx + 4] when datalen >= 14 and msgtype is a data frame",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+            "function": "robotellBus._writemessage",
+            "category": "",
+            "expression": "msgbuf[12] = datalen",
+            "note": "datalen is a free argument. Any value outside 0..255 fails when assigned to a bytearray element, so the function raises ValueError before building the packet. In the send() caller, msg.dlc is passed unchecked, so a Message with dlc = 256 or a negative dlc reaches this line, including remote frames where the earlier loop is skipped.",
+            "violated_property": "ValueError: byte must be in range(0, 256) at msgbuf[12] = datalen when datalen is outside 0..255",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+            "function": "robotellBus._writemessage",
+            "category": "",
+            "expression": "msgbuf[idx + 4] = msgdata[idx]",
+            "note": "The loop reads msgdata[idx] for every idx below datalen. If datalen is larger than the length of msgdata, the read raises IndexError at the first missing index. send() passes msg.data and msg.dlc without checking that they agree, so a data frame whose dlc is greater than len(data) reaches this read. The function does not guard against it, and the other caller _writeconfig builds configdata with length configsize, so it is safe there.",
+            "violated_property": "IndexError: index out of range at msgdata[idx] when datalen > len(msgdata) for a data frame",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "can.util:load_config",
+        "file": "/home/fernanda/cps_scan/python-can/can/util.py",
+        "function": "load_config",
+        "line": 118,
+        "callers": 1,
+        "risky_operations": 7,
+        "centrality": 0.002669,
+        "position": 9,
+        "error": "",
+        "candidates": [],
+        "held": [
+          {
+            "expression": "del cfg['bustype']",
+            "explanation": "Item 1: the source dicts are free inputs and can.rc is shared global state. Item 2: no copy guards them. Item 4: after one call with can.rc containing 'bustype', the global loses that key and gains 'interface', and the caller's dict is altered the same way. Later calls usually still give the same result, so nothing breaks, but the function leaves module and caller state changed."
+          },
+          {
+            "expression": "if key not in config:",
+            "explanation": "Item 1: given_config is the caller's kwargs, which is free, and can.rc is the next source. Item 2: the 'not cfg['interface']' guard only applies inside one source, so an empty value in given_config is not blocked at the 'key not in config' check. Item 4: config={'interface': ''} with can.rc={'interface': 'virtual'} makes the loop set config['interface']='' and skip the rc value, so the result interface is '' while the code's own emptiness rule says it should be 'virtual'. The exact outcome depends on _create_bus_config, which is not in the context."
+          }
+        ]
+      },
+      {
+        "key": "can.interfaces.robotell:robotellBus._readmessage",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._readmessage",
+        "line": 221,
+        "callers": 3,
+        "risky_operations": 10,
+        "centrality": 0.002614,
+        "position": 10,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+            "function": "robotellBus._readmessage",
+            "category": "",
+            "expression": "self.serialPortOrig.timeout = time_left",
+            "note": "Item 1: timeout is a free parameter from the caller (_recv_internal passes the user's recv timeout). Item 2: no guard blocks negative values on the first pass through the loop. Item 3: no try/except around the setter. Item 4: timeout=-1 with a non-None value reaches the setter on the first iteration and the pyserial rule raises ValueError. Whether -1 is a valid caller input depends on the python-can contract, which is not in the context, so this is a boundary-of-contract finding.",
+            "violated_property": "ValueError at self.serialPortOrig.timeout = time_left when timeout < 0 (pyserial rule on the argument)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "can.io.mf4:FrameIterator.__init__",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/mf4.py",
+        "function": "FrameIterator.__init__",
+        "line": 285,
+        "callers": 3,
+        "risky_operations": 1,
+        "centrality": 0.002601,
+        "position": 11,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/io/mf4.py",
+            "function": "FrameIterator.__init__",
+            "category": "",
+            "expression": "channel_group: ChannelGroup = self._mdf.groups[self._group_index]",
+            "note": "group_index is a free int parameter used directly as a list index with no range check. The three callers in the context block pass their group_index unchanged, and the iterator that supplies it is not shown. If a value equal to or above len(mdf.groups) reaches this line, Python raises IndexError before the loop runs. Whether this is reachable depends on how the base iterator builds the index, which is missing from the context.",
+            "violated_property": "IndexError at self._mdf.groups[self._group_index] when group_index >= len(mdf.groups)",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "can.util:dlc2len",
+        "file": "/home/fernanda/cps_scan/python-can/can/util.py",
+        "function": "dlc2len",
+        "line": 311,
+        "callers": 8,
+        "risky_operations": 1,
+        "centrality": 0.002571,
+        "position": 12,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "can.io.logger:_get_logger_for_suffix",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/logger.py",
+        "function": "_get_logger_for_suffix",
+        "line": 64,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002563,
+        "position": 13,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "can.io.blf:BLFWriter._flush",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFWriter._flush",
+        "line": 565,
+        "callers": 2,
+        "risky_operations": 3,
+        "centrality": 0.002373,
+        "position": 14,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+            "function": "BLFWriter._flush",
+            "category": "",
+            "expression": "data = zlib.compress(uncompressed_data, self.compression_level)",
+            "note": "compression_level is object state from a constructor argument. This function has no guard for values outside zlib's range (-1..9), and zlib.error is not caught. compression_level=10 passes the truthiness check and makes zlib.compress raise zlib.error. The failure surfaces later, at write time (from _add_object or stop), not at construction. If the constructor already rejects this value, the finding does not hold.",
+            "violated_property": "zlib.error raised by zlib.compress for compression_level outside -1..9",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "tail = buffer[self.max_container_size:]",
+            "explanation": "max_container_size is object state from the constructor and no guard here covers 0. With max_container_size=0, uncompressed_data is empty and tail is the full buffer, so self._buffer keeps all data. Only empty containers (uncompressed size 0) are written, and stop() writes nothing from the retained buffer, so logged messages are lost silently and the buffer grows without bound."
+          },
+          {
+            "expression": "self.file.write(b'\\x00' * (obj_size % 4))",
+            "explanation": "obj_size comes from len(data), so its residue mod 4 is arbitrary. For obj_size % 4 == 1 the code writes 1 pad byte where 3 are needed, and residues 1 and 3 give misaligned output. _add_object uses the same len(data) % 4 convention, so the error may be systematic, but the BLF alignment rule is not in the context, so this is unconfirmed."
+          }
+        ]
+      },
+      {
+        "key": "can.io.player:_get_logger_for_suffix",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/player.py",
+        "function": "_get_logger_for_suffix",
+        "line": 52,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.002053,
+        "position": 15,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "can.interfaces.usb2can.serial_selector:find_serial_devices",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/usb2can/serial_selector.py",
+        "function": "find_serial_devices",
+        "line": 46,
+        "callers": 3,
+        "risky_operations": 1,
+        "centrality": 0.00201,
+        "position": 16,
+        "error": "",
+        "candidates": [],
+        "held": []
+      },
+      {
+        "key": "can.interfaces.iscan:IscanError.__init__",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/iscan.py",
+        "function": "IscanError.__init__",
+        "line": 190,
+        "callers": 2,
+        "risky_operations": 1,
+        "centrality": 0.001978,
+        "position": 17,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/interfaces/iscan.py",
+            "function": "IscanError.__init__",
+            "category": "",
+            "expression": "super().__init__(f'Function {function.__name__} failed{description}', error_code=error_code)",
+            "note": "The argument 'function' is free: the signature accepts any object and the callers forward it unchanged from the iscan wrapper. The only guard, the KeyError handler, covers ERROR_CODES, not the attribute read on 'function'. If the passed object has no __name__ (for example a functools.partial or a callable instance), the f-string at line 199 raises AttributeError before super().__init__ runs, so the exception that should report the iscan failure is replaced by an AttributeError. Whether a real iscan call passes such an object depends on the caller context, which is not shown.",
+            "violated_property": "AttributeError at function.__name__ when the 'function' argument lacks a __name__ attribute, which replaces the intended IscanOperationError or IscanInitializationError",
+            "oracle": ""
+          }
+        ],
+        "held": []
+      },
+      {
+        "key": "can.util:_dict2timing",
+        "file": "/home/fernanda/cps_scan/python-can/can/util.py",
+        "function": "_dict2timing",
+        "line": 254,
+        "callers": 2,
+        "risky_operations": 2,
+        "centrality": 0.001908,
+        "position": 18,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/util.py",
+            "function": "_dict2timing",
+            "category": "",
+            "expression": "BitTimingFd(**{key: int(data[key]) for key in typechecking.BitTimingFdDict.__annotations__}, strict=False)",
+            "note": "Item 1: data values come from the caller's config dict, which is user-controlled with no value type filter. Item 2: the only guard is the key-subset test, which does not block float values. Item 3: suppress(ValueError, TypeError) does not catch OverflowError, so it is not caught. Item 4: data={'f_clock': float('inf'), ...all FD keys...} passes the subset check and int(inf) raises OverflowError out of target_function, reaching _create_bus_config at can/util.py:239 and crashing the bus setup instead of returning None.",
+            "violated_property": "OverflowError at int(data[key]) when data value is float inf (not in the suppressed exception set ValueError, TypeError)",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "BitTiming(**{key: int(data[key]) for key in typechecking.BitTimingDict.__annotations__}, strict=False)",
+            "explanation": "Item 1: each value is a free value from the caller (CLI argv or config dict). Item 2: no guard limits the range of the int results. Item 3: no try/except applies to a successful return. Item 4: data={'f_clock': 8000000, 'brp': -1, 'tseg1': 13, 'tseg2': 2, 'sjw': 1} (or brp=0.9 in the config path) passes the subset check, is converted and returned as a BitTiming with an invalid bit-rate parameter, with no error. This is a wrong result, not a crash, so it does not violate a property ESBMC checks on its own. Whether this is intended depends on the BitTiming strict semantics, which are not in the provided context."
+          }
+        ]
+      },
+      {
+        "key": "can.io.blf:BLFReader._parse_data",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFReader._parse_data",
+        "line": 218,
+        "callers": 1,
+        "risky_operations": 8,
+        "centrality": 0.001885,
+        "position": 19,
+        "error": "",
+        "candidates": [
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+            "function": "BLFReader._parse_data",
+            "category": "",
+            "expression": "yield Message(... dlc=dlc2len(dlc), data=can_data[:valid_bytes], channel=channel - 1)",
+            "note": "Line 56 reads dlc from the file bytes with no bound. Item 4: a malformed object with dlc = 16 or more passes every guard in the function (only obj_size and next_pos are checked) and reaches dlc2len(dlc). If dlc2len is a plain table lookup, it raises IndexError instead of the library's BLFParseError, so the parser breaks on a reachable input. Line numbers are relative to the function snippet (1 = def line).",
+            "violated_property": "IndexError inside dlc2len(dlc) when dlc >= 16 (table lookup with an unchecked byte from the file)",
+            "oracle": ""
+          },
+          {
+            "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+            "function": "BLFReader._parse_data",
+            "category": "",
+            "expression": "timestamp = float(Decimal(timestamp) * factor) + start_timestamp",
+            "note": "Item 1: start_timestamp is object state, not a parameter. Item 2: no guard. Item 4: if the attribute is None at the time of parsing, the addition on line 45 raises TypeError for every object that reaches it. Whether this state is reachable depends on code outside this function, which is not in the context, so the finding is conditional. Line numbers are relative to the function snippet.",
+            "violated_property": "TypeError: unsupported operand type(s) for +: 'float' and 'NoneType' when self.start_timestamp is None",
+            "oracle": ""
+          }
+        ],
+        "held": [
+          {
+            "expression": "data_field_length = min(valid_bytes, (ext_data_offset or obj_size) - header_size - can_fd_64_msg_size)",
+            "explanation": "Items 1 to 4: ext_data_offset and header_size come from the file. With ext_data_offset = 1 (truthy, so no fallback) and header_size plus can_fd_64_msg_size above 1, data_field_length is negative. Lines 62-63 then slice data[x:x+negative], which yields b'' with no exception, and line 64 pads that to zeros. The message is returned with silently zeroed payload instead of the real bytes or an error. Line numbers are relative to the function snippet."
+          },
+          {
+            "expression": "if obj_size < obj_header_base_size: ... ; pos += obj_header_base_size; flags, _, _, timestamp = unpack_obj_header_v1(data, pos)",
+            "explanation": "Items 1 to 4: obj_size comes from the file. An object with obj_size equal to the base header size and header_version 1 or 2 passes the check on line 28 and the bound on line 31. Lines 33 to 39 then unpack flags and timestamp from bytes past next_pos, which belong to the next object. Those values are used for the timestamp and for the message fields, and the parser then jumps to next_pos. The result is a message built from neighbour bytes, with no exception unless the buffer ends. Line numbers are relative to the function snippet."
+          }
+        ]
+      },
+      {
+        "key": "can.io.logger:BaseRotatingLogger._get_new_writer",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/logger.py",
+        "function": "BaseRotatingLogger._get_new_writer",
+        "line": 247,
+        "callers": 1,
+        "risky_operations": 1,
+        "centrality": 0.001873,
+        "position": 20,
+        "error": "",
+        "candidates": [],
+        "held": []
+      }
+    ]
+  },
+  "verification": {
+    "n": 13,
+    "by_verdict": {
+      "CONFIRMED": 0,
+      "ESBMC_MISSED": 0,
+      "UNVALIDATED": 0,
+      "OTHER_FAILURE": 0,
+      "NOT_CONFIRMED": 0,
+      "GROUNDING_FAILED": 0,
+      "MISSING_DEPENDENCY": 0,
+      "UNSUPPORTED": 3,
+      "SPEC_FAILED": 0,
+      "ESBMC_TIMEOUT": 0,
+      "ESBMC_ERROR": 0,
+      "PIPELINE_ERROR": 3,
+      "NO_SOURCE": 0,
+      "VALUE_CONFIRMED": 0,
+      "VALUE_VIOLATION": 0,
+      "PROPERTY_REJECTED": 0,
+      "LLM_ONLY": 0,
+      "BOUND_INCONCLUSIVE": 0,
+      "DEPENDS_ON_LIBRARY": 0,
+      "HANDLED_BY_CALLER": 0,
+      "BEHAVIOUR_CHANGED": 1,
+      "REPRODUCED_CPYTHON": 2,
+      "AGENT_FAILED": 4
+    },
+    "same_function_other_line": 0,
+    "operational_failures": {
+      "count": 3,
+      "by_reason": {
+        "agent session failed": 3
+      }
+    },
+    "reached_llm": 0,
+    "success_at_k": {
+      "1": null,
+      "2": null,
+      "3": null
+    }
+  },
+  "cost_usd": {
+    "detection": 0.206446,
+    "spec": null
+  },
+  "verification_tokens": null,
+  "levels": {
+    "summary": {
+      "hypotheses": 13,
+      "by_level": {
+        "llm_only": 11,
+        "cpython_only": 2
+      },
+      "esbmc_verdict": 0,
+      "confirmed": 0,
+      "confirmed_by_level": {},
+      "value_confirmed": 0,
+      "value_confirmed_by_level": {},
+      "confirmed_simplified": 0,
+      "reproduced_cpython": 2,
+      "llm_only_by_limit": {
+        "harness_context": 1,
+        "esbmc_language": 1,
+        "esbmc_crash": 0,
+        "esbmc_timeout": 0,
+        "esbmc_bound": 0,
+        "llm_spec": 0,
+        "locate_function": 0,
+        "network": 3,
+        "pipeline_error": 0,
+        "agent_rewrote_function": 0,
+        "harness_vacuous": 0,
+        "other": 6
+      }
+    },
+    "rows": [
+      {
+        "hypothesis_id": "daca453fffe4",
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC._check_and_convert_messages",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: NameError: name '...' is not defined",
+        "level": "llm_only",
+        "limit": "harness_context"
+      },
+      {
+        "hypothesis_id": "eb3a0e4c9205",
+        "file": "/home/fernanda/cps_scan/python-can/can/interface.py",
+        "function": "Bus",
+        "agent_verdict": "BEHAVIOUR_CHANGED",
+        "verdict": "BEHAVIOUR_CHANGED",
+        "reason": "stubs differential: 3 of 3 input sequences end differently, first []",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "61cfc4ed0110",
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC.__init__",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: calling CyclicSendTaskABC._check_and_convert_messages without a converted definition is not yet supported",
+        "level": "llm_only",
+        "limit": "esbmc_language"
+      },
+      {
+        "hypothesis_id": "b8d01c163742",
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC.__init__",
+        "agent_verdict": "PIPELINE_ERROR",
+        "verdict": "PIPELINE_ERROR",
+        "reason": "agent session failed: API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+        "level": "llm_only",
+        "limit": "network"
+      },
+      {
+        "hypothesis_id": "976a7f8867c5",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._writemessage",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython robotellBus._writemessage raises IndexError at the suspect expression with inputs [0, 1, 0, 0, 0, 0]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "c57880bfd5a7",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._writemessage",
+        "agent_verdict": "REPRODUCED_CPYTHON",
+        "verdict": "REPRODUCED_CPYTHON",
+        "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython robotellBus._writemessage raises ValueError at the suspect expression with inputs [0, -1, 0, 0, 0]",
+        "level": "cpython_only"
+      },
+      {
+        "hypothesis_id": "9faea9ff7932",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._readmessage",
+        "agent_verdict": "UNSUPPORTED",
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: bytearray is not supported; use bytes for an immutable byte sequence",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "5a3266df7373",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/mf4.py",
+        "function": "FrameIterator.__init__",
+        "agent_verdict": "PIPELINE_ERROR",
+        "verdict": "PIPELINE_ERROR",
+        "reason": "agent session failed: API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+        "level": "llm_only",
+        "limit": "network"
+      },
+      {
+        "hypothesis_id": "15036f169217",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFWriter._flush",
+        "agent_verdict": "PIPELINE_ERROR",
+        "verdict": "PIPELINE_ERROR",
+        "reason": "agent session failed: API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+        "level": "llm_only",
+        "limit": "network"
+      },
+      {
+        "hypothesis_id": "3a621bc2efee",
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/iscan.py",
+        "function": "IscanError.__init__",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent wrote no harness.py",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "1f22c8da8a8b",
+        "file": "/home/fernanda/cps_scan/python-can/can/util.py",
+        "function": "_dict2timing",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent wrote no harness.py",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "4da712bdafc3",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFReader._parse_data",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent wrote no harness.py",
+        "level": "llm_only",
+        "limit": "other"
+      },
+      {
+        "hypothesis_id": "5ea51feac502",
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFReader._parse_data",
+        "agent_verdict": "AGENT_FAILED",
+        "verdict": "AGENT_FAILED",
+        "reason": "agent wrote no harness.py",
+        "level": "llm_only",
+        "limit": "other"
+      }
+    ]
+  },
+  "results": [
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC._check_and_convert_messages",
+        "suspect_expression": "if not isinstance(messages, Sequence):",
+        "line": 0,
+        "trigger_condition": "Item 1: messages is a free parameter. Item 2: no guard blocks a str, since str passes isinstance(..., Sequence), and no guard checks element types, so a list like [1, 2] also passes. Item 3: no try/except. Item 4: messages = 'abc' gives tuple('abc') = ('a', 'b', 'c'), and the all() on line 132 evaluates 'a'.arbitration_id, which raises AttributeError instead of the documented TypeError. The callers (CyclicSendTaskABC.__init__ and modify_data in can/broadcastmanager.py and socketcan.py) pass the argument through without filtering. Item 5: an uncaught AttributeError at runtime is a property ESBMC checks.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "daca453fffe4"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: NameError: name '...' is not defined",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-can/agent_cases/daca453fffe4/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/bcm.rst:6\n=================\n\n.. module:: can.broadcastmanager\n\nThe broadcast manager allows the user to setup periodic message jobs.\nFor example sending a particular message at a given period. The broadcast\n\ndoc/bcm.rst:25\nThe class based api for the broadcast manager uses a series of\n`mixin classes <https://www.ianlewis.org/en/mixins-and-python>`_.\nAll mixins inherit from :class:`~can.broadcastmanager.CyclicSendTaskABC`\nwhich inherits from :class:`~can.broadcastmanager.CyclicTask`.\n\n.. autoclass:: can.broadcastmanager.CyclicTask\n\ndoc/bcm.rst:26\n`mixin classes <https://www.ianlewis.org/en/mixins-and-python>`_.\nAll mixins inherit from :class:`~can.broadcastmanager.CyclicSendTaskABC`\nwhich inherits from :class:`~can.broadcastmanager.CyclicTask`.\n\n.. autoclass:: can.broadcastmanager.CyclicTask\n    :members:\n\ndoc/bcm.rst:28\nwhich inherits from :class:`~can.broadcastmanager.CyclicTask`.\n\n.. autoclass:: can.broadcastmanager.CyclicTask\n    :members:\n\n.. autoclass:: can.broadcastmanager.CyclicSendTaskABC",
+      "agent_output": "ase classes are not needed to reach the target.\n- A driver that picks one of three nondet cases: a single `Message`, a list of two `Message`s, or `nondet_str()`. The third case is the hypothesis: a string such as `'abc'` passes `isinstance(..., Sequence)`, `tuple()` turns it into characters, and `.arbitration_id` on a character should raise `AttributeError`.\n\n**Call graph (from `graph.py`):** the only callers of `_check_and_convert_messages` in `original.py` are `CyclicSendTaskABC.__init__` (line 114) and `ModifiableCyclicTaskABC.modify_data` (line 232). The function itself calls no other function in the file. I did not check `can/broadcastmanager.py` or `socketcan.py` (the callers named in your hypothesis) because they are not in this folder, so that part of the hypothesis is unverified.\n\n**Not yet checked:** whether ESBMC accepts `isinstance(..., collections.abc.Sequence)` and the `Sequence[Message] | Message` annotations. Those are the most likely conversion errors on the first run.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "other_failure",
+        "exception_type": "ValueError",
+        "line": 34,
+        "runs": 336,
+        "reason": "",
+        "inputs": [
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        "message": "All Channel IDs should be the same",
+        "raised_at": 34,
+        "target_range": [
+          12,
+          36
+        ],
+        "draws": [
+          "Message.__init__:nondet_int",
+          "Message.__init__:nondet_int",
+          "<module>:nondet_int",
+          "Message.__init__:nondet_int",
+          "Message.__init__:nondet_int"
+        ],
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 48.051,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/interface.py",
+        "function": "Bus",
+        "suspect_expression": "cls = _get_class_for_interface(kwargs['interface'])",
+        "line": 0,
+        "trigger_condition": "Item 1: interface is a free parameter typed str | None, and ignore_config is a free bool. Item 2: the only guard that sets kwargs['interface'] is the 'if interface is not None' branch, and the config merge is skipped when ignore_config is True, so no path guarantees the key. Item 3: create_bus_from_namespace catches the exception, but target_function itself does not handle it and it is not a validation error message. Item 4: concrete input target_function(ignore_config=True) (interface None, no interface in kwargs) reaches line 73 and raises KeyError. Item 5: the property is a Python run-time exception (KeyError) raised by an unguarded dict subscript, which ESBMC checks directly; the path through load_config depends on environment and is reported only as context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "eb3a0e4c9205"
+      },
+      "verdict": "BEHAVIOUR_CHANGED",
+      "reason": "stubs differential: 3 of 3 input sequences end differently, first []",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 38,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          false,
+          false
+        ],
+        "message": "'interface'",
+        "raised_at": 38,
+        "target_range": [
+          23,
+          48
+        ],
+        "draws": [
+          "<module>:nondet_bool",
+          "<module>:nondet_bool"
+        ],
+        "arguments": {
+          "channel": null,
+          "interface": null,
+          "config_context": null,
+          "ignore_config": false
+        }
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-can/agent_cases/eb3a0e4c9205/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "README.rst:96\n    # this will cause bus.shutdown() to be called on the block exit;\n    # many other interfaces are supported as well (see documentation)\n    with can.Bus(interface='socketcan',\n                  channel='vcan0',\n                  receive_own_messages=True) as bus:\n\n\ndoc/api.rst:4\n===========\n\nThe main objects are the :class:`~can.Bus` and the :class:`~can.Message`.\nA form of CAN interface is also required.\n\n.. hint::\n\ndoc/bus.rst:3\n.. _bus:\n\nBus\n---\n\nThe :class:`~can.BusABC` class provides a wrapper around a physical or virtual CAN Bus.\n\ndoc/bus.rst:6\n---\n\nThe :class:`~can.BusABC` class provides a wrapper around a physical or virtual CAN Bus.\n\nAn interface specific instance is created by calling the :func:`~can.Bus`\nfunction with a particular ``interface``, for example::",
+      "agent_output": "till evaluated before this call, so the stub does not hide the hypothesised KeyError.\n  - `util.load_config` returns its `config` argument unchanged. This models a machine with no config file. The hypothesis says the config path is environment-dependent and only context, so I did not model a nondeterministic config.\n  - `BusABC` is a minimal class.\n- **Driver:** `ignore_config` is a free `bool` and `interface` is a free `str | None`. `channel` and `config_context` are fixed to `None`, which the hypothesis does not mention.\n- **Caller check:** `graph.py callers Bus` reports no caller in `original.py`, so the driver call is based only on the signature.\n\n**Open risks** for the first run:\n- `nondet_*` names are used as in the repo's skill examples. The CPython replay would not define them, so this is a known gap, not something I checked.\n- `**kwargs` on `Bus` and `BusABC.__init__` and the `str | None` annotations may trigger a conversion error. If so, I'll fix them under the skill's rules.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "KeyError",
+        "line": 38,
+        "runs": 1,
+        "reason": "",
+        "inputs": [
+          false,
+          false
+        ],
+        "message": "'interface'",
+        "raised_at": 38,
+        "target_range": [
+          23,
+          48
+        ],
+        "draws": [
+          "<module>:nondet_bool",
+          "<module>:nondet_bool"
+        ],
+        "arguments": {
+          "channel": null,
+          "interface": null,
+          "config_context": null,
+          "ignore_config": false
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 0,
+        "total": 3,
+        "divergences": [
+          {
+            "inputs": [],
+            "harness": {
+              "status": "unavailable",
+              "exception_type": "",
+              "line": null,
+              "raised_at": null
+            },
+            "original": {
+              "status": "other_failure",
+              "exception_type": "AttributeError",
+              "line": [
+                "target",
+                null
+              ],
+              "raised_at": [
+                "target",
+                null
+              ]
+            }
+          },
+          {
+            "inputs": [
+              false,
+              false
+            ],
+            "harness": {
+              "status": "reproduced",
+              "exception_type": "KeyError",
+              "line": [
+                "target",
+                7
+              ],
+              "raised_at": [
+                "target",
+                7
+              ]
+            },
+            "original": {
+              "status": "unavailable",
+              "exception_type": "",
+              "line": null,
+              "raised_at": null
+            }
+          },
+          {
+            "inputs": [
+              true,
+              false
+            ],
+            "harness": {
+              "status": "reproduced",
+              "exception_type": "KeyError",
+              "line": [
+                "target",
+                7
+              ],
+              "raised_at": [
+                "target",
+                7
+              ]
+            },
+            "original": {
+              "status": "unavailable",
+              "exception_type": "",
+              "line": null,
+              "raised_at": null
+            }
+          }
+        ],
+        "preservation": "alterada",
+        "reason": ""
+      },
+      "seconds": 144.474,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC.__init__",
+        "suspect_expression": "round(period * 1000000000.0)",
+        "line": 0,
+        "trigger_condition": "Item 1: period is a free float parameter. Item 2: nothing in target_function blocks non-finite values, and the callers pass period through without checking it. Item 4: period=float('inf') gives inf * 1e9 = inf, and round(inf) raises OverflowError; period=float('nan') makes round(nan) raise ValueError. Both are rules of round() that depend only on the argument.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "61cfc4ed0110"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: calling CyclicSendTaskABC._check_and_convert_messages without a converted definition is not yet supported",
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "tool_error",
+      "harness_path": "artifacts/cps/python-can/agent_cases/61cfc4ed0110/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/changelog.rst:131\n- gs_usb: Use ``BitTiming`` class internally to configure bitrate (:issue:`1747`, :issue:`1748`)\n- pcan: Fix unpack error in ``PcanBus._detect_available_configs()`` (:issue:`1767`)\n- socketcan: Improve error handling in ``SocketcanBus.__init__()`` (:issue:`1771`)\n- socketcan: Do not log exception on non-linux platforms (:issue:`1800`)\n- vector, kvaser: Activate channels after CAN filters were applied (:issue:`1413`, :issue:`1708`, :issue:`1796`)\n\n\ndoc/changelog.rst:445\n  xlFlushReceiveQueue to xldriver (:issue:`1387`).\n- Vector: Raise a CanInitializationError, if the CAN settings can not \n  be applied according to the arguments of ``VectorBus.__init__`` (:issue:`1426`).\n- Ixxat bus now implements BusState api and detects errors (:issue:`1141`)\n\n\n\ndoc/development.rst:239\n  :class:`can.BusABC`.\n  See :ref:`businternals` for more info on this one!\n* Register your backend bus class in ``BACKENDS`` in the file ``can.interfaces.__init__.py``.\n* Add docs where appropriate. At a minimum add to ``doc/interfaces.rst`` and add\n  a new interface specific document in ``doc/interface/*``.\n  It should document the supported platforms and also the hardware/software it requires.\n\ndoc/internal-api.rst:71\nlibrary users.\n\n.. automethod:: can.BusABC.__init__\n\n.. automethod:: can.BusABC.__iter__\n",
+      "agent_output": "ionCyclicSendTaskABC.__init__` (`original.py:180`) and `ThreadBasedCyclicSendTask.__init__` (`original.py:298`) pass it straight through, and nothing in `original.py` validates it.\n\n**What still needs to happen**\n- Run `./bin/esbmc harness.py --unwind 20 --multi-property` in the case folder. Approve that command or tell me how you want it run.\n- If it returns a conversion error, I'll fix the harness against `regras-harness` and `reparos-aprendidos`. I have not checked the harness against those rules line by line yet, so expect at least one iteration.\n\n**What the verdict will mean**\n- If ESBMC reports `VERIFICATION FAILED` on the `round` line with `inf` or `nan`, the hypothesis is confirmed for that input.\n- Expect the report to show `OverflowError` for `inf` and `ValueError` for `nan`, but only if ESBMC models `round()` that way. Whether it does is what the run will show.\n- This harness only exercises `CyclicSendTaskABC.__init__`. Whether the subclasses are safe is a separate question.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 48,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          13,
+          28
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 39.611,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/broadcastmanager.py",
+        "function": "CyclicSendTaskABC.__init__",
+        "suspect_expression": "messages[0].arbitration_id",
+        "line": 0,
+        "trigger_condition": "Item 1: messages comes from a caller-controlled Sequence. Item 2: the only protection is the helper, which is not in the provided context, so the guard is unverified. Item 4: if the helper returns an empty list for messages=[], then messages[0] raises IndexError on the next line. Reported because the helper is missing; if it raises ValueError on empty input, this is not reachable.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "b8d01c163742"
+      },
+      "verdict": "PIPELINE_ERROR",
+      "reason": "agent session failed: API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-can/agent_cases/b8d01c163742/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/changelog.rst:131\n- gs_usb: Use ``BitTiming`` class internally to configure bitrate (:issue:`1747`, :issue:`1748`)\n- pcan: Fix unpack error in ``PcanBus._detect_available_configs()`` (:issue:`1767`)\n- socketcan: Improve error handling in ``SocketcanBus.__init__()`` (:issue:`1771`)\n- socketcan: Do not log exception on non-linux platforms (:issue:`1800`)\n- vector, kvaser: Activate channels after CAN filters were applied (:issue:`1413`, :issue:`1708`, :issue:`1796`)\n\n\ndoc/changelog.rst:445\n  xlFlushReceiveQueue to xldriver (:issue:`1387`).\n- Vector: Raise a CanInitializationError, if the CAN settings can not \n  be applied according to the arguments of ``VectorBus.__init__`` (:issue:`1426`).\n- Ixxat bus now implements BusState api and detects errors (:issue:`1141`)\n\n\n\ndoc/development.rst:239\n  :class:`can.BusABC`.\n  See :ref:`businternals` for more info on this one!\n* Register your backend bus class in ``BACKENDS`` in the file ``can.interfaces.__init__.py``.\n* Add docs where appropriate. At a minimum add to ``doc/interfaces.rst`` and add\n  a new interface specific document in ``doc/interface/*``.\n  It should document the supported platforms and also the hardware/software it requires.\n\ndoc/internal-api.rst:71\nlibrary users.\n\n.. automethod:: can.BusABC.__init__\n\n.. automethod:: can.BusABC.__iter__\n",
+      "agent_output": "API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 496.582,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._writemessage",
+        "suspect_expression": "msgbuf[idx + 4] = msgdata[idx]",
+        "line": 0,
+        "trigger_condition": "The loop reads msgdata[idx] for every idx below datalen. If datalen is larger than the length of msgdata, the read raises IndexError at the first missing index. send() passes msg.data and msg.dlc without checking that they agree, so a data frame whose dlc is greater than len(data) reaches this read. The function does not guard against it, and the other caller _writeconfig builds configdata with length configsize, so it is safe there.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "976a7f8867c5"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython robotellBus._writemessage raises IndexError at the suspect expression with inputs [0, 1, 0, 0, 0, 0]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "IndexError",
+        "line": 32,
+        "runs": 257,
+        "reason": "",
+        "inputs": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "message": "bytearray index out of range",
+        "raised_at": 32,
+        "target_range": [
+          22,
+          55
+        ],
+        "draws": [
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "msgid": 0,
+          "msgdata": "<non-scalar; not captured>",
+          "datalen": 1,
+          "msgchan": 0,
+          "msgformat": 0,
+          "msgtype": 0
+        }
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/python-can/agent_cases/976a7f8867c5/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/interfaces/robotell.rst:25\n---\n\n.. autoclass:: can.interfaces.robotell.robotellBus\n    :members:\n",
+      "agent_output": "river passes nondeterministic `msgid`, `datalen`, `msgchan`, `msgformat` and `msgtype`. `msgdata` is `bytearray(n)` with a nondeterministic `n`, so its length is independent of `datalen`. That is the scenario the hypothesis describes.\n\n**What the graph showed:**\n- `_writemessage` has no callees in `original.py`.\n- `send` calls it with `msg.data` and `msg.dlc`, which matches your hypothesis.\n- `_writeconfig` passes `bytearray(configsize)` with `datalen=configsize`, so it cannot trigger the read overrun.\n- `_readconfig` uses a remote frame, so the copy loop does not run there.\n\n**Two things to check when ESBMC runs:**\n- The read `msgdata[idx]` happens before the store into `msgbuf`, so the hypothesised IndexError should come first when `len(msgdata) < datalen`.\n- `msgbuf` has 17 bytes, so `msgbuf[idx + 4]` overflows once `datalen > 13`. That is a second out-of-range path in the same loop, separate from your hypothesis. The verdict may show it instead of, or alongside, the `msgdata` read.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "IndexError",
+        "line": 32,
+        "runs": 257,
+        "reason": "",
+        "inputs": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "message": "bytearray index out of range",
+        "raised_at": 32,
+        "target_range": [
+          22,
+          55
+        ],
+        "draws": [
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "msgid": 0,
+          "msgdata": "<non-scalar; not captured>",
+          "datalen": 1,
+          "msgchan": 0,
+          "msgformat": 0,
+          "msgtype": 0
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 100,
+        "total": 100,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "robotellBus._writemessage is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/python-can/agent_cases/976a7f8867c5/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.06s",
+        "route": "replay"
+      },
+      "seconds": 359.326,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._writemessage",
+        "suspect_expression": "msgbuf[12] = datalen",
+        "line": 0,
+        "trigger_condition": "datalen is a free argument. Any value outside 0..255 fails when assigned to a bytearray element, so the function raises ValueError before building the packet. In the send() caller, msg.dlc is passed unchecked, so a Message with dlc = 256 or a negative dlc reaches this line, including remote frames where the earlier loop is skipped.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "c57880bfd5a7"
+      },
+      "verdict": "REPRODUCED_CPYTHON",
+      "reason": "ESBMC reached no decision (UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence); under CPython robotellBus._writemessage raises ValueError at the suspect expression with inputs [0, -1, 0, 0, 0]",
+      "target_preserved": true,
+      "replay": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 37,
+        "runs": 129,
+        "reason": "",
+        "inputs": [
+          0,
+          -1,
+          0,
+          0,
+          0
+        ],
+        "message": "byte must be in range(0, 256)",
+        "raised_at": 37,
+        "target_range": [
+          25,
+          58
+        ],
+        "draws": [
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "msgid": 0,
+          "msgdata": "<non-scalar; not captured>",
+          "datalen": -1,
+          "msgchan": 0,
+          "msgformat": 0,
+          "msgtype": 0
+        }
+      },
+      "esbmc_status": "unsupported_case",
+      "harness_path": "artifacts/cps/python-can/agent_cases/c57880bfd5a7/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/interfaces/robotell.rst:25\n---\n\n.. autoclass:: can.interfaces.robotell.robotellBus\n    :members:\n",
+      "agent_output": "emessage(nondet_int(), bytearray(8), nondet_int(), nondet_int(), nondet_int(), nondet_int())`. So `datalen`, `msgtype` and the others are free, which covers the remote-frame path where the loop is skipped.\n\n**Call-graph facts I used:** `_writemessage` has no callees in `original.py`. Its callers are `send` (passes `msg.dlc` unchecked, `msg.data`, and the flags), `_readconfig` (passes `_getconfigsize(...)`) and `_writeconfig` (passes `configsize`).\n\n**One confound to watch:** on the data-frame path, `msgdata[idx]` for `idx >= 8` will raise IndexError before line 308 is reached, since I pass `bytearray(8)`. If ESBMC reports that instead of the `datalen` assignment, the harness is exercising the wrong thing and I'll need to size `msgdata` from `datalen` or constrain the data-frame branch.\n\n**Next step:** approve the ESBMC run (`bin/esbmc harness.py --unwind 20 --multi-property`) and I'll iterate until it returns a verdict. I have not replied DONE, because the verdict has not been reached.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        }
+      ],
+      "esbmc_crash": false,
+      "smoke": {
+        "status": "reproduced",
+        "exception_type": "ValueError",
+        "line": 37,
+        "runs": 129,
+        "reason": "",
+        "inputs": [
+          0,
+          -1,
+          0,
+          0,
+          0
+        ],
+        "message": "byte must be in range(0, 256)",
+        "raised_at": 37,
+        "target_range": [
+          25,
+          58
+        ],
+        "draws": [
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int",
+          "<module>:nondet_int"
+        ],
+        "arguments": {
+          "self": "<non-scalar; not captured>",
+          "msgid": 0,
+          "msgdata": "<non-scalar; not captured>",
+          "datalen": -1,
+          "msgchan": 0,
+          "msgformat": 0,
+          "msgtype": 0
+        }
+      },
+      "unwind": 20,
+      "differential": {
+        "level": "stubs",
+        "agreed": 100,
+        "total": 100,
+        "divergences": [],
+        "preservation": "nao_medida",
+        "reason": "robotellBus._writemessage is not a free function of the original module"
+      },
+      "pytest": {
+        "status": "reproduces",
+        "path": "artifacts/cps/python-can/agent_cases/c57880bfd5a7/pytest/test_replay.py",
+        "reason": ".                                                                        [100%] 1 passed in 0.06s",
+        "route": "replay"
+      },
+      "seconds": 231.049,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/robotell.py",
+        "function": "robotellBus._readmessage",
+        "suspect_expression": "self.serialPortOrig.timeout = time_left",
+        "line": 0,
+        "trigger_condition": "Item 1: timeout is a free parameter from the caller (_recv_internal passes the user's recv timeout). Item 2: no guard blocks negative values on the first pass through the loop. Item 3: no try/except around the setter. Item 4: timeout=-1 with a non-None value reaches the setter on the first iteration and the pyserial rule raises ValueError. Whether -1 is a valid caller input depends on the python-can contract, which is not in the context, so this is a boundary-of-contract finding.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "9faea9ff7932"
+      },
+      "verdict": "UNSUPPORTED",
+      "reason": "ERROR: bytearray is not supported; use bytes for an immutable byte sequence",
+      "harness_path": "artifacts/cps/python-can/agent_cases/9faea9ff7932/harness.py",
+      "retried": true,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/interfaces/robotell.rst:25\n---\n\n.. autoclass:: can.interfaces.robotell.robotellBus\n    :members:\n",
+      "agent_output": "ser's timeout) is supported by the code: `_recv_internal` and `_readconfig` pass `timeout` through. `_writeconfig` passes a fixed `1`. Item 2 (no guard) holds: nothing checks the sign of `timeout` before the first pass through the loop. The contract question (whether `-1` is valid input in python-can) remains open. I did not check it, and it is not in the case folder.\n\n**Next step:** the crash is in ESBMC, so the fix belongs upstream. Reproduce it with a minimal case: a module-level instance of a user class whose `__init__` takes an object argument, called from a driver. Then decide with Fernanda whether to file an ESBMC issue (first checking that no PR already covers it, per the issue-only-without-PR rule) or to keep the harness on hold until the crash is fixed.\n\nI also tried the absolute path `bin/esbmc` first, but the tool refused it. I then ran `esbmc` from PATH in the same folder. `which esbmc` showed that this resolves to `bin/esbmc` in the case folder, so the binary is the same.",
+      "rounds": [
+        {
+          "index": 1,
+          "kind": "refused",
+          "warnings": []
+        },
+        {
+          "index": 2,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"msg\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"arg\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"port\" (default has type \"None\", parameter has type \"_SerialPort\")  [assignment]",
+            "mypy_new:error: Argument 1 to \"append\" of \"list\" has incompatible type \"bytearray\"; expected \"int\"  [arg-type]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"int\", variable has type \"bytearray\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 3,
+          "kind": "refused",
+          "warnings": [
+            "mypy_new:error: Incompatible default for parameter \"source\" (default has type \"None\", parameter has type \"list[int]\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"other\" (default has type \"None\", parameter has type \"bytearray\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"value\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"sub\" (default has type \"None\", parameter has type \"bytearray\")  [assignment]",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"msg\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"arg\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"port\" (default has type \"None\", parameter has type \"_SerialPort\")  [assignment]",
+            "mypy_new:error: Argument 1 to \"append\" of \"list\" has incompatible type \"bytearray\"; expected \"int\"  [arg-type]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"int\", variable has type \"bytearray\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 4,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Incompatible default for parameter \"source\" (default has type \"None\", parameter has type \"list[int]\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"other\" (default has type \"None\", parameter has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"value\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"sub\" (default has type \"None\", parameter has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"msg\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"arg\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"port\" (default has type \"None\", parameter has type \"_SerialPort\")  [assignment]",
+            "mypy_new:error: Argument 1 to \"append\" of \"list\" has incompatible type \"_ByteBuf\"; expected \"int\"  [arg-type]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"int\", variable has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 5,
+          "kind": "refused",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Incompatible default for parameter \"source\" (default has type \"None\", parameter has type \"list[int]\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"other\" (default has type \"None\", parameter has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"value\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"sub\" (default has type \"None\", parameter has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"msg\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"arg\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"port\" (default has type \"None\", parameter has type \"_SerialPort\")  [assignment]",
+            "mypy_new:error: Argument 1 to \"append\" of \"list\" has incompatible type \"_ByteBuf\"; expected \"int\"  [arg-type]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"int\", variable has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        },
+        {
+          "index": 6,
+          "kind": "crash",
+          "warnings": [
+            "body_changed",
+            "mypy_new:error: Incompatible default for parameter \"source\" (default has type \"None\", parameter has type \"list[int]\")  [assignment]",
+            "mypy_new:note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True",
+            "mypy_new:note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase",
+            "mypy_new:error: Incompatible default for parameter \"other\" (default has type \"None\", parameter has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"value\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"sub\" (default has type \"None\", parameter has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Name \"nondet_int\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"msg\" (default has type \"None\", parameter has type \"str\")  [assignment]",
+            "mypy_new:error: Incompatible default for parameter \"arg\" (default has type \"None\", parameter has type \"int\")  [assignment]",
+            "mypy_new:error: Returning Any from function declared to return \"float\"  [no-any-return]",
+            "mypy_new:error: Name \"nondet_float\" is not defined  [name-defined]",
+            "mypy_new:error: Incompatible default for parameter \"port\" (default has type \"None\", parameter has type \"_SerialPort\")  [assignment]",
+            "mypy_new:error: Argument 1 to \"append\" of \"list\" has incompatible type \"_ByteBuf\"; expected \"int\"  [arg-type]",
+            "mypy_new:error: Incompatible types in assignment (expression has type \"int\", variable has type \"_ByteBuf\")  [assignment]",
+            "mypy_new:error: Name \"nondet_bool\" is not defined  [name-defined]"
+          ]
+        }
+      ],
+      "esbmc_crash": true,
+      "first_attempt": {
+        "target_preserved": false,
+        "replay": {
+          "status": "unavailable",
+          "exception_type": "",
+          "line": null,
+          "runs": 0,
+          "reason": "ESBMC produced no verdict to validate",
+          "inputs": null,
+          "message": "",
+          "raised_at": null,
+          "target_range": null,
+          "draws": null,
+          "arguments": null
+        },
+        "esbmc_status": "tool_error",
+        "smoke": {
+          "status": "not_reproduced",
+          "exception_type": "",
+          "line": null,
+          "runs": 400,
+          "reason": "",
+          "inputs": null,
+          "message": "",
+          "raised_at": null,
+          "target_range": [
+            85,
+            158
+          ],
+          "draws": null,
+          "arguments": null
+        },
+        "unwind": 20,
+        "verdict": "UNSUPPORTED",
+        "reason": "ERROR: __ESBMC_new_object bound to a non-pointer lvalue of type signedbv; the frontend must allocate class instances through a pointer"
+      },
+      "target_preserved": true,
+      "replay": {
+        "status": "unavailable",
+        "exception_type": "",
+        "line": null,
+        "runs": 0,
+        "reason": "ESBMC produced no verdict to validate",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": null,
+        "draws": null,
+        "arguments": null
+      },
+      "esbmc_status": "unsupported_case",
+      "smoke": {
+        "status": "not_reproduced",
+        "exception_type": "",
+        "line": null,
+        "runs": 400,
+        "reason": "",
+        "inputs": null,
+        "message": "",
+        "raised_at": null,
+        "target_range": [
+          86,
+          159
+        ],
+        "draws": null,
+        "arguments": null
+      },
+      "unwind": 20,
+      "seconds": 1356.44,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/io/mf4.py",
+        "function": "FrameIterator.__init__",
+        "suspect_expression": "channel_group: ChannelGroup = self._mdf.groups[self._group_index]",
+        "line": 0,
+        "trigger_condition": "group_index is a free int parameter used directly as a list index with no range check. The three callers in the context block pass their group_index unchanged, and the iterator that supplies it is not shown. If a value equal to or above len(mdf.groups) reaches this line, Python raises IndexError before the loop runs. Whether this is reachable depends on how the base iterator builds the index, which is missing from the context.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "5a3266df7373"
+      },
+      "verdict": "PIPELINE_ERROR",
+      "reason": "agent session failed: API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-can/agent_cases/5a3266df7373/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/changelog.rst:131\n- gs_usb: Use ``BitTiming`` class internally to configure bitrate (:issue:`1747`, :issue:`1748`)\n- pcan: Fix unpack error in ``PcanBus._detect_available_configs()`` (:issue:`1767`)\n- socketcan: Improve error handling in ``SocketcanBus.__init__()`` (:issue:`1771`)\n- socketcan: Do not log exception on non-linux platforms (:issue:`1800`)\n- vector, kvaser: Activate channels after CAN filters were applied (:issue:`1413`, :issue:`1708`, :issue:`1796`)\n\n\ndoc/changelog.rst:445\n  xlFlushReceiveQueue to xldriver (:issue:`1387`).\n- Vector: Raise a CanInitializationError, if the CAN settings can not \n  be applied according to the arguments of ``VectorBus.__init__`` (:issue:`1426`).\n- Ixxat bus now implements BusState api and detects errors (:issue:`1141`)\n\n\n\ndoc/development.rst:239\n  :class:`can.BusABC`.\n  See :ref:`businternals` for more info on this one!\n* Register your backend bus class in ``BACKENDS`` in the file ``can.interfaces.__init__.py``.\n* Add docs where appropriate. At a minimum add to ``doc/interfaces.rst`` and add\n  a new interface specific document in ``doc/interface/*``.\n  It should document the supported platforms and also the hardware/software it requires.\n\ndoc/internal-api.rst:71\nlibrary users.\n\n.. automethod:: can.BusABC.__init__\n\n.. automethod:: can.BusABC.__iter__\n",
+      "agent_output": "API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 423.702,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFWriter._flush",
+        "suspect_expression": "data = zlib.compress(uncompressed_data, self.compression_level)",
+        "line": 0,
+        "trigger_condition": "compression_level is object state from a constructor argument. This function has no guard for values outside zlib's range (-1..9), and zlib.error is not caught. compression_level=10 passes the truthiness check and makes zlib.compress raise zlib.error. The failure surfaces later, at write time (from _add_object or stop), not at construction. If the constructor already rejects this value, the finding does not hold.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "15036f169217"
+      },
+      "verdict": "PIPELINE_ERROR",
+      "reason": "agent session failed: API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-can/agent_cases/15036f169217/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "API Error: Connection dropped (ECONNRESET). A VPN, firewall, or security software can cause this. Check those or switch networks, then try again.",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 659.421,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/interfaces/iscan.py",
+        "function": "IscanError.__init__",
+        "suspect_expression": "super().__init__(f'Function {function.__name__} failed{description}', error_code=error_code)",
+        "line": 0,
+        "trigger_condition": "The argument 'function' is free: the signature accepts any object and the callers forward it unchanged from the iscan wrapper. The only guard, the KeyError handler, covers ERROR_CODES, not the attribute read on 'function'. If the passed object has no __name__ (for example a functools.partial or a callable instance), the f-string at line 199 raises AttributeError before super().__init__ runs, so the exception that should report the iscan failure is replaced by an AttributeError. Whether a real iscan call passes such an object depends on the caller context, which is not shown.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "3a621bc2efee"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent wrote no harness.py",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-can/agent_cases/3a621bc2efee/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/changelog.rst:131\n- gs_usb: Use ``BitTiming`` class internally to configure bitrate (:issue:`1747`, :issue:`1748`)\n- pcan: Fix unpack error in ``PcanBus._detect_available_configs()`` (:issue:`1767`)\n- socketcan: Improve error handling in ``SocketcanBus.__init__()`` (:issue:`1771`)\n- socketcan: Do not log exception on non-linux platforms (:issue:`1800`)\n- vector, kvaser: Activate channels after CAN filters were applied (:issue:`1413`, :issue:`1708`, :issue:`1796`)\n\n\ndoc/changelog.rst:445\n  xlFlushReceiveQueue to xldriver (:issue:`1387`).\n- Vector: Raise a CanInitializationError, if the CAN settings can not \n  be applied according to the arguments of ``VectorBus.__init__`` (:issue:`1426`).\n- Ixxat bus now implements BusState api and detects errors (:issue:`1141`)\n\n\n\ndoc/development.rst:239\n  :class:`can.BusABC`.\n  See :ref:`businternals` for more info on this one!\n* Register your backend bus class in ``BACKENDS`` in the file ``can.interfaces.__init__.py``.\n* Add docs where appropriate. At a minimum add to ``doc/interfaces.rst`` and add\n  a new interface specific document in ``doc/interface/*``.\n  It should document the supported platforms and also the hardware/software it requires.\n\ndoc/internal-api.rst:71\nlibrary users.\n\n.. automethod:: can.BusABC.__init__\n\n.. automethod:: can.BusABC.__iter__\n",
+      "agent_output": "Failed to authenticate: OAuth session expired and could not be refreshed",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 574.447,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/util.py",
+        "function": "_dict2timing",
+        "suspect_expression": "BitTimingFd(**{key: int(data[key]) for key in typechecking.BitTimingFdDict.__annotations__}, strict=False)",
+        "line": 0,
+        "trigger_condition": "Item 1: data values come from the caller's config dict, which is user-controlled with no value type filter. Item 2: the only guard is the key-subset test, which does not block float values. Item 3: suppress(ValueError, TypeError) does not catch OverflowError, so it is not caught. Item 4: data={'f_clock': float('inf'), ...all FD keys...} passes the subset check and int(inf) raises OverflowError out of target_function, reaching _create_bus_config at can/util.py:239 and crashing the bus setup instead of returning None.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "1f22c8da8a8b"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent wrote no harness.py",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-can/agent_cases/1f22c8da8a8b/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "documentation": "doc/configuration.rst:10\nspecified in code, read from configuration files or environment variables.\n\nSee :func:`can.util.load_config` for implementation.\n\nIn Code\n-------\n\ndoc/internal-api.rst:140\n\n\n.. automodule:: can.util\n    :members:",
+      "agent_output": "Failed to authenticate: OAuth session expired and could not be refreshed",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 1.074,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFReader._parse_data",
+        "suspect_expression": "yield Message(... dlc=dlc2len(dlc), data=can_data[:valid_bytes], channel=channel - 1)",
+        "line": 0,
+        "trigger_condition": "Line 56 reads dlc from the file bytes with no bound. Item 4: a malformed object with dlc = 16 or more passes every guard in the function (only obj_size and next_pos are checked) and reaches dlc2len(dlc). If dlc2len is a plain table lookup, it raises IndexError instead of the library's BLFParseError, so the parser breaks on a reachable input. Line numbers are relative to the function snippet (1 = def line).",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "4da712bdafc3"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent wrote no harness.py",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-can/agent_cases/4da712bdafc3/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "Failed to authenticate: OAuth session expired and could not be refreshed",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 1.168,
+      "notebook_version": "b59f06d0f221"
+    },
+    {
+      "hypothesis": {
+        "file": "/home/fernanda/cps_scan/python-can/can/io/blf.py",
+        "function": "BLFReader._parse_data",
+        "suspect_expression": "timestamp = float(Decimal(timestamp) * factor) + start_timestamp",
+        "line": 0,
+        "trigger_condition": "Item 1: start_timestamp is object state, not a parameter. Item 2: no guard. Item 4: if the attribute is None at the time of parsing, the addition on line 45 raises TypeError for every object that reaches it. Whether this state is reachable depends on code outside this function, which is not in the context, so the finding is conditional. Line numbers are relative to the function snippet.",
+        "category": "",
+        "oracle": "",
+        "hypothesis_id": "5ea51feac502"
+      },
+      "verdict": "AGENT_FAILED",
+      "reason": "agent wrote no harness.py",
+      "target_preserved": null,
+      "replay": {},
+      "esbmc_status": "",
+      "harness_path": "artifacts/cps/python-can/agent_cases/5ea51feac502/harness.py",
+      "retried": false,
+      "skills": {
+        "regras-harness": "f7bd1d39eeef",
+        "reparos-aprendidos": "b59f06d0f221"
+      },
+      "agent_output": "Failed to authenticate: OAuth session expired and could not be refreshed",
+      "rounds": [],
+      "esbmc_crash": false,
+      "seconds": 1.066,
+      "notebook_version": "b59f06d0f221"
+    }
+  ]
+}

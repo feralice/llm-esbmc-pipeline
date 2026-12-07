@@ -1,0 +1,268 @@
+
+Modo V2 — etapa 1: detecção em 47 arquivo(s)
+  [1/47] Analisando cps_blinka_434.py::PWMOut.deinit...
+  [2/47] Analisando cps_cantools_595.py::SystemLoader._load_comments...
+  [3/47] Analisando cps_cantools_804.py::_dump_signals...
+  [4/47] Analisando cps_dronekit_890.py::Vehicle.is_armable...
+  [5/47] Analisando cps_gpiozero_716.py::CPUTemperature.__init__...
+  [5/47] Analisando cps_gpiozero_716.py::CPUTemperature.value...
+  [6/47] Analisando cps_gps_126.py::GPS._update_timestamp_utc...
+  [7/47] Analisando cps_gps_127.py::_parse_degrees...
+  [8/47] Analisando cps_gps_60.py::GPS.update...
+  [8/47] Analisando cps_gps_60.py::_parse_talker...
+  [9/47] Analisando cps_mavproxy_1032.py::FakeGPSModule.idle_task...
+  [10/47] Analisando cps_mavproxy_1380.py::MPSlipMapPanel.click_position_text...
+  [11/47] Analisando cps_mavproxy_1447.py::BatteryModule.cmd_bat...
+  [12/47] Analisando cps_mavproxy_1572.py::FTPModule.send...
+  [13/47] Analisando cps_mavproxy_741.py::LogModule.log_status...
+  [14/47] Analisando cps_mavproxy_881.py::FTPModule.__init__...
+  [14/47] Analisando cps_mavproxy_881.py::FTPModule.check_read_send...
+  [15/47] Analisando cps_mavproxy_989.py::LogModule.log_status...
+  [16/47] Analisando cps_minimqtt_5.py::MQTT.connect...
+  [17/47] Analisando cps_opcua_1131.py::HistoryDict.read_node_history...
+  [17/47] Analisando cps_opcua_1131.py::HistoryDict.read_event_history...
+  [18/47] Analisando cps_opcua_1826.py::UaProcessor._process_message...
+  [19/47] Analisando cps_opcua_1955.py::DataSetWriter.generate_uadp_dataset...
+  [20/47] Analisando cps_opcua_671.py::application_to_strings...
+  [21/47] Analisando cps_paho_118.py::Client._host_matches_cert...
+  [22/47] Analisando cps_piouart_6.py::UART.read...
+  [23/47] Analisando cps_pycomm3_331.py::PCCCStringType._slc_string_swap...
+  [24/47] Analisando cps_pymavlink_1058.py::DFReader_binary.init_arrays_fast...
+  [25/47] Analisando cps_pymavlink_1217.py::add_message...
+  [26/47] Analisando cps_pymavlink_1259.py::DFReader_binary.init_arrays_fast...
+  [27/47] Analisando cps_pymodbus_1738.py::ReadDeviceInformationResponse.calculateRtuFrameSize...
+  [28/47] Analisando cps_pymodbus_2921.py::FramerTLS.decode...
+  [29/47] Analisando cps_pymodbus_2977.py::WriteMultipleRegistersRequest.decode...
+  [30/47] Analisando cps_pymodbus_2980.py::ReadFileRecordRequest.decode...
+  [31/47] Analisando cps_pyrtcm_34.py::RTCMMessage.__str__...
+  [32/47] Analisando cps_pyserial_149.py::FramedPacket.data_received...
+  [33/47] Analisando cps_pyserial_820.py::PosixPollSerial.read...
+  [34/47] Analisando cps_pyspartn_4.py::SPARTNMessage.__init__...
+  [35/47] Analisando cps_pythoncan_1293.py::IscanError.__init__...
+  [36/47] Analisando cps_pythoncan_1599.py::find_available_interfaces...
+  [37/47] Analisando cps_pythoncan_1811.py::ASCReader.__iter__...
+  [37/47] Analisando cps_pythoncan_1811.py::ASCReader._process_fd_can_frame...
+  [38/47] Analisando cps_pythoncan_225.py::ASCReader.__iter__...
+  [39/47] Analisando cps_pythoncan_713.py::CanutilsLogReader.__iter__...
+  [40/47] Analisando cps_ros2cli_1026.py::InterfaceFlags.__str__...
+  [40/47] Analisando cps_ros2cli_1026.py::NetworkReport.report...
+  [41/47] Analisando cps_ros2cli_1112.py::get_port...
+  [42/47] Analisando cps_ros2cli_370.py::_check_network_config_helper...
+  [43/47] Analisando cps_ros2cli_646.py::ListVerb.main...
+  [44/47] Analisando cps_simpleio_43.py::map_range...
+  [45/47] Analisando cps_udsoncan_198.py::Client.send_request...
+  [46/47] Analisando cps_udsoncan_291.py::AsciiCodec.decode...
+  [47/47] Analisando cps_umqtt_1149.py::MQTTClient.connect...
+
+Modo V2 (motor verify): 103 hipótese(s) → especificação de entrada com claude-sonnet-5-5
+Regras desligadas pelas sondas: builtin_named_methods_renamed, compat_function_alias, compat_method_alias, project_decorators_removed
+[1/103] cps_blinka_434.py::PWMOut.deinit
+    -> CONFIRMED uncaught exception: AttributeError
+[2/103] cps_cantools_595.py::SystemLoader._load_comments
+    -> LLM_ONLY UNSUPPORTED: ERROR: Could not resolve type of receiver in member call '.attrib.get()'. Add a type annotation to the func
+[3/103] cps_cantools_804.py::_dump_signals
+    -> UNVALIDATED uncaught exception: AttributeError
+[4/103] cps_dronekit_890.py::Vehicle.is_armable
+    -> CONFIRMED uncaught exception: TypeError; unwinding assertion loop 6; unwinding assertion loop 5; unwinding assertion loop 4
+[5/103] cps_dronekit_890.py::Vehicle.is_armable
+    -> UNVALIDATED uncaught exception: TypeError; unwinding assertion loop 6; unwinding assertion loop 5; unwinding assertion loop 4
+[6/103] cps_gpiozero_716.py::CPUTemperature.__init__
+    -> NOT_CONFIRMED no_violation_found
+[7/103] cps_gpiozero_716.py::CPUTemperature.value
+    -> CONFIRMED uncaught exception: ZeroDivisionError
+[8/103] cps_gps_126.py::GPS._update_timestamp_utc
+    -> CONFIRMED uncaught exception: ValueError; unwinding assertion loop 2
+[9/103] cps_gps_126.py::GPS._update_timestamp_utc
+    -> OTHER_FAILURE uncaught exception: ValueError; unwinding assertion loop 2
+[10/103] cps_gps_127.py::_parse_degrees
+    -> ESBMC_TIMEOUT ESBMC excedeu o tempo limite; contraexemplo parcial não reproduzido no CPython.
+[11/103] cps_gps_127.py::_parse_degrees
+    -> CONFIRMED timeout após contraexemplo parcial; exceção reproduzida no CPython: ValueError
+[12/103] cps_gps_60.py::GPS.update
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot unpack empty - only tuples and arrays can be unpacked
+[13/103] cps_gps_60.py::GPS.update
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot unpack empty - only tuples and arrays can be unpacked
+[14/103] cps_gps_60.py::_parse_talker
+    -> CONFIRMED uncaught exception: IndexError
+[15/103] cps_mavproxy_1032.py::FakeGPSModule.idle_task
+    -> CONFIRMED uncaught exception: ZeroDivisionError
+[16/103] cps_mavproxy_1380.py::MPSlipMapPanel.click_position_text
+    -> UNVALIDATED Unsupported: non-constant argument in str % formatting; unwinding assertion loop 1; unwinding assertion loop 3
+[17/103] cps_mavproxy_1447.py::BatteryModule.cmd_bat
+    -> UNVALIDATED Unsupported: non-constant argument in str % formatting; unwinding assertion loop 2; unwinding assertion loop 1
+[18/103] cps_mavproxy_1447.py::BatteryModule.cmd_bat
+    -> UNVALIDATED Unsupported: non-constant argument in str % formatting; unwinding assertion loop 7; unwinding assertion loop 4
+[19/103] cps_mavproxy_1572.py::FTPModule.send
+    -> CONFIRMED uncaught exception: AttributeError
+[20/103] cps_mavproxy_1572.py::FTPModule.send
+    -> BOUND_INCONCLUSIVE unwinding assertion loop 5
+[21/103] cps_mavproxy_741.py::LogModule.log_status
+    -> LLM_ONLY UNSUPPORTED: ERROR: uncaught exception [N6type2t18symbolic_type_excpE]
+[22/103] cps_mavproxy_741.py::LogModule.log_status
+    -> LLM_ONLY UNSUPPORTED: ERROR: uncaught exception [N6type2t18symbolic_type_excpE]
+[23/103] cps_mavproxy_881.py::FTPModule.check_read_send
+    -> CONFIRMED uncaught exception: KeyError
+[24/103] cps_mavproxy_989.py::LogModule.log_status
+    -> LLM_ONLY UNSUPPORTED: ERROR: uncaught exception [N6type2t18symbolic_type_excpE]
+[25/103] cps_mavproxy_989.py::LogModule.log_status
+    -> LLM_ONLY UNSUPPORTED: ERROR: uncaught exception [N6type2t18symbolic_type_excpE]
+[26/103] cps_minimqtt_5.py::MQTT.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute '_sock' holds a '_Obj_self__sock' and is assigned a '_Opaque'; an attribute h
+[27/103] cps_minimqtt_5.py::MQTT.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute '_sock' holds a '_Obj_self__sock' and is assigned a '_Opaque'; an attribute h
+[28/103] cps_minimqtt_5.py::MQTT.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute '_sock' holds a '_Obj_self__sock' and is assigned a '_Opaque'; an attribute h
+[29/103] cps_minimqtt_5.py::MQTT.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute '_sock' holds a '_Obj_self__sock' and is assigned a '_Opaque'; an attribute h
+[30/103] cps_opcua_1131.py::HistoryDict.read_node_history
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot resolve attribute 'SourceTimestamp' on Subscript result
+[31/103] cps_opcua_1131.py::HistoryDict.read_event_history
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot resolve attribute 'Time' on Subscript result
+[32/103] cps_opcua_1826.py::UaProcessor._process_message
+    -> UNVALIDATED uncaught exception: void_ptr
+[33/103] cps_opcua_1826.py::UaProcessor._process_message
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot resolve nested attribute: RequestHandle
+[34/103] cps_opcua_1955.py::DataSetWriter.generate_uadp_dataset
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot resolve nested attribute: _meta
+[35/103] cps_opcua_671.py::application_to_strings
+    -> NOT_CONFIRMED no_violation_found
+[36/103] cps_opcua_671.py::application_to_strings
+    -> BOUND_INCONCLUSIVE unwinding assertion loop 1
+[37/103] cps_paho_118.py::Client._host_matches_cert
+    -> CONFIRMED uncaught exception: IndexError; unwinding assertion loop 9; unwinding assertion loop 10
+[38/103] cps_piouart_6.py::UART.read
+    -> NOT_CONFIRMED no_violation_found
+[39/103] cps_piouart_6.py::UART.read
+    -> BOUND_INCONCLUSIVE unwinding assertion loop 4
+[40/103] cps_piouart_6.py::UART.read
+    -> LLM_ONLY MISSING_DEPENDENCY: ERROR: Function "memoryview" not found (/home/fernanda/mestrado/llm_esbmc/artifacts/pgene601/congela
+[41/103] cps_pycomm3_331.py::PCCCStringType._slc_string_swap
+    -> NOT_CONFIRMED no_violation_found
+[42/103] cps_pycomm3_331.py::PCCCStringType._slc_string_swap
+    -> NOT_CONFIRMED no_violation_found
+[43/103] cps_pycomm3_331.py::PCCCStringType._slc_string_swap
+    -> NOT_CONFIRMED no_violation_found
+[44/103] cps_pymavlink_1058.py::DFReader_binary.init_arrays_fast
+    -> BOUND_INCONCLUSIVE unwinding assertion loop 4
+[45/103] cps_pymavlink_1058.py::DFReader_binary.init_arrays_fast
+    -> LLM_ONLY UNSUPPORTED: external array.array is both called and read
+[46/103] cps_pymavlink_1058.py::DFReader_binary.init_arrays_fast
+    -> LLM_ONLY UNSUPPORTED: external array.array is both called and read
+[47/103] cps_pymavlink_1058.py::DFReader_binary.init_arrays_fast
+    -> LLM_ONLY UNSUPPORTED: external array.array is both called and read
+[48/103] cps_pymavlink_1058.py::DFReader_binary.init_arrays_fast
+    -> LLM_ONLY UNSUPPORTED: external array.array is both called and read
+[49/103] cps_pymavlink_1217.py::add_message
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot resolve attribute '_instances' on Subscript result
+[50/103] cps_pymavlink_1217.py::add_message
+    -> ESBMC_TIMEOUT ESBMC direto excedeu o tempo limite de 180s.
+[51/103] cps_pymavlink_1217.py::add_message
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot resolve attribute '_instances' on Subscript result
+[52/103] cps_pymavlink_1217.py::add_message
+    -> LLM_ONLY UNSUPPORTED: ERROR: Cannot resolve attribute '_instances' on Subscript result
+[53/103] cps_pymavlink_1259.py::DFReader_binary.init_arrays_fast
+    -> LLM_ONLY UNSUPPORTED: external array.array is both called and read
+[54/103] cps_pymavlink_1259.py::DFReader_binary.init_arrays_fast
+    -> LLM_ONLY UNSUPPORTED: external array.array is both called and read
+[55/103] cps_pymavlink_1259.py::DFReader_binary.init_arrays_fast
+    -> LLM_ONLY UNSUPPORTED: external array.array is both called and read
+[56/103] cps_pymodbus_1738.py::ReadDeviceInformationResponse.calculateRtuFrameSize
+    -> CONFIRMED uncaught exception: IndexError
+[57/103] cps_pymodbus_1738.py::ReadDeviceInformationResponse.calculateRtuFrameSize
+    -> NOT_CONFIRMED no_violation_found
+[58/103] cps_pymodbus_2921.py::FramerTLS.decode
+    -> LLM_ONLY UNSUPPORTED: ERROR: TypeError: a list passed where a numpy array parameter is expected is not supported
+[59/103] cps_pymodbus_2977.py::WriteMultipleRegistersRequest.decode
+    -> LLM_ONLY UNSUPPORTED: ERROR: Tuple unpacking only supports simple names, not Attribute
+[60/103] cps_pymodbus_2977.py::WriteMultipleRegistersRequest.decode
+    -> LLM_ONLY UNSUPPORTED: ERROR: Tuple unpacking only supports simple names, not Attribute
+[61/103] cps_pymodbus_2980.py::ReadFileRecordRequest.decode
+    -> CONFIRMED uncaught exception: IndexError
+[62/103] cps_pymodbus_2980.py::ReadFileRecordRequest.decode
+    -> NOT_CONFIRMED no_violation_found
+[63/103] cps_pyrtcm_34.py::RTCMMessage.__str__
+    -> UNVALIDATED uncaught exception: IndexError; unwinding assertion loop 5; unwinding assertion loop 4; unwinding assertion loop 3
+[64/103] cps_pyrtcm_34.py::RTCMMessage.__str__
+    -> UNVALIDATED uncaught exception: IndexError; unwinding assertion loop 10; unwinding assertion loop 5; unwinding assertion loop 4; unw
+[65/103] cps_pyserial_149.py::FramedPacket.data_received
+    -> BOUND_INCONCLUSIVE unwinding assertion loop 2; unwinding assertion loop 1
+[66/103] cps_pyserial_820.py::PosixPollSerial.read
+    -> LLM_ONLY UNSUPPORTED: input type outside the supported subset: stub 'select.select': unsupported type 'tuple[list[int], list[int]
+[67/103] cps_pyspartn_4.py::SPARTNMessage.__init__
+    -> LLM_ONLY UNSUPPORTED: ERROR: bytes.fromhex() is only supported on a constant string
+[68/103] cps_pyspartn_4.py::SPARTNMessage.__init__
+    -> UNVALIDATED uncaught exception: AttributeError
+[69/103] cps_pyspartn_4.py::SPARTNMessage.__init__
+    -> UNVALIDATED uncaught exception: AttributeError
+[70/103] cps_pythoncan_1293.py::IscanError.__init__
+    -> LLM_ONLY UNSUPPORTED: ERROR: Unsupported: keyword argument 'error_code' to the modelled method Exception
+[71/103] cps_pythoncan_1293.py::IscanError.__init__
+    -> LLM_ONLY UNSUPPORTED: ERROR: Unsupported: keyword argument 'error_code' to the modelled method Exception
+[72/103] cps_pythoncan_1599.py::find_available_interfaces
+    -> LLM_ONLY UNSUPPORTED: ERROR: except with a dotted/attribute exception type is not supported
+[73/103] cps_pythoncan_1811.py::ASCReader.__iter__
+    -> LLM_ONLY UNSUPPORTED: ERROR: calling ASCReader._datetime_to_timestamp without a converted definition is not yet supported
+[74/103] cps_pythoncan_1811.py::ASCReader._process_fd_can_frame
+    -> LLM_ONLY UNSUPPORTED: ERROR: calling ASCReader._datetime_to_timestamp without a converted definition is not yet supported
+[75/103] cps_pythoncan_1811.py::ASCReader._process_fd_can_frame
+    -> LLM_ONLY UNSUPPORTED: ERROR: calling ASCReader._datetime_to_timestamp without a converted definition is not yet supported
+[76/103] cps_pythoncan_1811.py::ASCReader._process_fd_can_frame
+    -> LLM_ONLY UNSUPPORTED: ERROR: calling ASCReader._datetime_to_timestamp without a converted definition is not yet supported
+[77/103] cps_pythoncan_1811.py::ASCReader._process_fd_can_frame
+    -> LLM_ONLY UNSUPPORTED: ERROR: calling ASCReader._datetime_to_timestamp without a converted definition is not yet supported
+[78/103] cps_pythoncan_1811.py::ASCReader._process_fd_can_frame
+    -> LLM_ONLY UNSUPPORTED: ERROR: calling ASCReader._datetime_to_timestamp without a converted definition is not yet supported
+[79/103] cps_pythoncan_1811.py::ASCReader._process_fd_can_frame
+    -> LLM_ONLY UNSUPPORTED: ERROR: calling ASCReader._datetime_to_timestamp without a converted definition is not yet supported
+[80/103] cps_pythoncan_225.py::ASCReader.__iter__
+    -> OTHER_FAILURE uncaught exception: IndexError; unwinding assertion loop 16; unwinding assertion loop 1
+[81/103] cps_pythoncan_225.py::ASCReader.__iter__
+    -> OTHER_FAILURE uncaught exception: IndexError; unwinding assertion loop 16; unwinding assertion loop 1
+[82/103] cps_pythoncan_225.py::ASCReader.__iter__
+    -> OTHER_FAILURE uncaught exception: IndexError; unwinding assertion loop 16; unwinding assertion loop 1
+[83/103] cps_pythoncan_225.py::ASCReader.__iter__
+    -> OTHER_FAILURE uncaught exception: IndexError; unwinding assertion loop 16; unwinding assertion loop 1
+[84/103] cps_pythoncan_225.py::ASCReader.__iter__
+    -> OTHER_FAILURE uncaught exception: IndexError; unwinding assertion loop 16; unwinding assertion loop 1
+[85/103] cps_pythoncan_225.py::ASCReader.__iter__
+    -> OTHER_FAILURE uncaught exception: IndexError; unwinding assertion loop 16; unwinding assertion loop 1
+[86/103] cps_pythoncan_225.py::ASCReader.__iter__
+    -> CONFIRMED uncaught exception: IndexError; unwinding assertion loop 16; unwinding assertion loop 1
+[87/103] cps_pythoncan_713.py::CanutilsLogReader.__iter__
+    -> LLM_ONLY UNSUPPORTED: ERROR: passing a dynamically-typed variable to a function is not yet supported
+[88/103] cps_pythoncan_713.py::CanutilsLogReader.__iter__
+    -> LLM_ONLY UNSUPPORTED: ERROR: passing a dynamically-typed variable to a function is not yet supported
+[89/103] cps_pythoncan_713.py::CanutilsLogReader.__iter__
+    -> LLM_ONLY UNSUPPORTED: ERROR: passing a dynamically-typed variable to a function is not yet supported
+[90/103] cps_pythoncan_713.py::CanutilsLogReader.__iter__
+    -> LLM_ONLY UNSUPPORTED: ERROR: bytearray is not supported; use bytes for an immutable byte sequence
+[91/103] cps_pythoncan_713.py::CanutilsLogReader.__iter__
+    -> LLM_ONLY UNSUPPORTED: ERROR: passing a dynamically-typed variable to a function is not yet supported
+[92/103] cps_ros2cli_1026.py::InterfaceFlags.__str__
+    -> NOT_CONFIRMED no_violation_found
+[93/103] cps_ros2cli_1112.py::get_port
+    -> UNVALIDATED uncaught exception: ValueError; unwinding assertion loop 2; unwinding assertion loop 1
+[94/103] cps_ros2cli_370.py::_check_network_config_helper
+    -> ESBMC_TIMEOUT ESBMC direto excedeu o tempo limite de 180s.
+[95/103] cps_ros2cli_646.py::ListVerb.main
+    -> LLM_ONLY UNSUPPORTED: ERROR: subscripting a value whose type is not known is not supported
+[96/103] cps_simpleio_43.py::map_range
+    -> CONFIRMED uncaught exception: ZeroDivisionError
+[97/103] cps_udsoncan_198.py::Client.send_request
+    -> ESBMC_TIMEOUT ESBMC direto excedeu o tempo limite de 180s.
+[98/103] cps_udsoncan_291.py::AsciiCodec.decode
+    -> LLM_ONLY UNSUPPORTED: ERROR: /home/fernanda/mestrado/llm_esbmc/artifacts/pgene601/congelado-2026-11-28-r3/programs/281d7ab187a6_a
+[99/103] cps_umqtt_1149.py::MQTTClient.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute 'sock' holds a '_Obj_self_sock' and is assigned a 'socket'; an attribute hold
+[100/103] cps_umqtt_1149.py::MQTTClient.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute 'sock' holds a '_Obj_self_sock' and is assigned a 'socket'; an attribute hold
+[101/103] cps_umqtt_1149.py::MQTTClient.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute 'sock' holds a '_Obj_self_sock' and is assigned a '_Socket'; an attribute hol
+[102/103] cps_umqtt_1149.py::MQTTClient.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: calling method 'wrap_socket' on a value whose class is not known
+[103/103] cps_umqtt_1149.py::MQTTClient.connect
+    -> LLM_ONLY UNSUPPORTED: ERROR: unsupported: attribute 'sock' holds a '_Obj_self_sock' and is assigned a 'socket'; an attribute hold
+
+Vereditos: {'CONFIRMED': 14, 'UNVALIDATED': 11, 'OTHER_FAILURE': 7, 'NOT_CONFIRMED': 9, 'ESBMC_TIMEOUT': 4, 'LLM_ONLY': 53, 'BOUND_INCONCLUSIVE': 5}
+Níveis: {'esbmc_engine': 41, 'llm_only': 61}; veredito do ESBMC em 41/102, 14 confirmado(s); só LLM por motivo: {'harness_context': 11, 'esbmc_language': 25, 'esbmc_crash': 4, 'esbmc_timeout': 4, 'esbmc_bound': 5, 'other': 12}
+Relatório JSON: /home/fernanda/mestrado/llm_esbmc/artifacts/pgene601/congelado-2026-11-28-r3/v2_verify_report.json

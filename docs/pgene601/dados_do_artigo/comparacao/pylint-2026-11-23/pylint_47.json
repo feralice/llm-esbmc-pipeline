@@ -1,0 +1,614 @@
+[
+ {
+  "id": "cps_pymodbus_2980",
+  "exc": "struct.error",
+  "lines": [
+   66,
+   68,
+   176,
+   241
+  ],
+  "default": {},
+  "default_total": 5,
+  "errors": {},
+  "errors_total": 4
+ },
+ {
+  "id": "cps_pymavlink_1259",
+  "exc": "struct.error",
+  "lines": [
+   1334,
+   1335
+  ],
+  "default": {},
+  "default_total": 261,
+  "errors": {},
+  "errors_total": 8
+ },
+ {
+  "id": "cps_opcua_1131",
+  "exc": "IndexError",
+  "lines": [
+   155
+  ],
+  "default": {},
+  "default_total": 16,
+  "errors": {},
+  "errors_total": 3
+ },
+ {
+  "id": "cps_opcua_1955",
+  "exc": "struct.error",
+  "lines": [
+   153
+  ],
+  "default": {},
+  "default_total": 49,
+  "errors": {},
+  "errors_total": 11
+ },
+ {
+  "id": "cps_pythoncan_1811",
+  "exc": "ValueError",
+  "lines": [
+   219,
+   278,
+   292
+  ],
+  "default": {},
+  "default_total": 10,
+  "errors": {},
+  "errors_total": 4
+ },
+ {
+  "id": "cps_cantools_595",
+  "exc": "AttributeError",
+  "lines": [
+   1370,
+   1374
+  ],
+  "default": {},
+  "default_total": 91,
+  "errors": {},
+  "errors_total": 15
+ },
+ {
+  "id": "cps_cantools_804",
+  "exc": "UnboundLocalError",
+  "lines": [
+   868
+  ],
+  "default": {
+   "868": [
+    "no-else-return: Unnecessary \"else\" after \"return\", remove the \"else\" and de-indent the code inside it"
+   ]
+  },
+  "default_total": 50,
+  "default_fixed_same_msg": true,
+  "errors": {},
+  "errors_total": 8
+ },
+ {
+  "id": "cps_pythoncan_1599",
+  "exc": "KeyError",
+  "lines": [
+   69
+  ],
+  "default": {},
+  "default_total": 1,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_pythoncan_1293",
+  "exc": "AttributeError",
+  "lines": [
+   190,
+   195
+  ],
+  "default": {
+   "195": [
+    "access-member-before-definition: Access to member 'function' before its definition line 202"
+   ],
+   "190": [
+    "access-member-before-definition: Access to member 'error_code' before its definition line 200"
+   ]
+  },
+  "default_total": 16,
+  "default_fixed_same_msg": false,
+  "errors": {
+   "195": [
+    "access-member-before-definition: Access to member 'function' before its definition line 202"
+   ],
+   "190": [
+    "access-member-before-definition: Access to member 'error_code' before its definition line 200"
+   ]
+  },
+  "errors_total": 2,
+  "errors_fixed_same_msg": false
+ },
+ {
+  "id": "cps_pyserial_820",
+  "exc": "UnboundLocalError",
+  "lines": [
+   837
+  ],
+  "default": {
+   "837": [
+    "undefined-loop-variable: Using possibly undefined loop variable 'fd'"
+   ]
+  },
+  "default_total": 125,
+  "default_fixed_same_msg": false,
+  "errors": {},
+  "errors_total": 18
+ },
+ {
+  "id": "cps_pyserial_149",
+  "exc": "TypeError",
+  "lines": [
+   108
+  ],
+  "default": {},
+  "default_total": 18,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_pymavlink_1217",
+  "exc": "TypeError",
+  "lines": [
+   92,
+   95,
+   98
+  ],
+  "default": {
+   "98": [
+    "protected-access: Access to a protected member _instances of a client class"
+   ],
+   "95": [
+    "protected-access: Access to a protected member _instances of a client class"
+   ]
+  },
+  "default_total": 550,
+  "default_fixed_same_msg": true,
+  "errors": {},
+  "errors_total": 3
+ },
+ {
+  "id": "cps_mavproxy_1032",
+  "exc": "AttributeError",
+  "lines": [
+   74,
+   92
+  ],
+  "default": {},
+  "default_total": 13,
+  "errors": {},
+  "errors_total": 4
+ },
+ {
+  "id": "cps_mavproxy_881",
+  "exc": "TypeError",
+  "lines": [
+   128,
+   788
+  ],
+  "default": {},
+  "default_total": 132,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_dronekit_890",
+  "exc": "TypeError",
+  "lines": [
+   1778
+  ],
+  "default": {},
+  "default_total": 377,
+  "errors": {},
+  "errors_total": 28
+ },
+ {
+  "id": "cps_blinka_434",
+  "exc": "AttributeError",
+  "lines": [
+   52
+  ],
+  "default": {},
+  "default_total": 3,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_opcua_1826",
+  "exc": "TypeError",
+  "lines": [
+   209
+  ],
+  "default": {},
+  "default_total": 37,
+  "errors": {},
+  "errors_total": 5
+ },
+ {
+  "id": "cps_opcua_671",
+  "exc": "TypeError",
+  "lines": [
+   528
+  ],
+  "default": {},
+  "default_total": 62,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_ros2cli_1112",
+  "exc": "ValueError",
+  "lines": [
+   36
+  ],
+  "default": {},
+  "default_total": 8,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_ros2cli_1026",
+  "exc": "TypeError",
+  "lines": [
+   54,
+   141
+  ],
+  "default": {},
+  "default_total": 10,
+  "errors": {},
+  "errors_total": 4
+ },
+ {
+  "id": "cps_pymodbus_2921",
+  "exc": "IndexError",
+  "lines": [
+   24
+  ],
+  "default": {},
+  "default_total": 1,
+  "errors": {},
+  "errors_total": 1
+ },
+ {
+  "id": "cps_pymodbus_1738",
+  "exc": "struct.error",
+  "lines": [
+   129
+  ],
+  "default": {},
+  "default_total": 3,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_pymodbus_2977",
+  "exc": "struct.error",
+  "lines": [
+   259
+  ],
+  "default": {},
+  "default_total": 21,
+  "errors": {},
+  "errors_total": 6
+ },
+ {
+  "id": "cps_minimqtt_5",
+  "exc": "IndexError",
+  "lines": [
+   282
+  ],
+  "default": {},
+  "default_total": 11,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_umqtt_1149",
+  "exc": "IndexError",
+  "lines": [
+   119,
+   120,
+   121,
+   178,
+   179
+  ],
+  "default": {},
+  "default_total": 20,
+  "errors": {},
+  "errors_total": 1
+ },
+ {
+  "id": "cps_pyrtcm_34",
+  "exc": "KeyError",
+  "lines": [
+   262
+  ],
+  "default": {},
+  "default_total": 4,
+  "errors": {},
+  "errors_total": 2
+ },
+ {
+  "id": "cps_pycomm3_331",
+  "exc": "ValueError",
+  "lines": [
+   36
+  ],
+  "default": {},
+  "default_total": 15,
+  "errors": {},
+  "errors_total": 2
+ },
+ {
+  "id": "cps_udsoncan_291",
+  "exc": "UnicodeDecodeError",
+  "lines": [
+   70
+  ],
+  "default": {},
+  "default_total": 18,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_udsoncan_198",
+  "exc": "UnboundLocalError",
+  "lines": [
+   2170,
+   2171,
+   2173,
+   2175,
+   2185
+  ],
+  "default": {
+   "2185": [
+    "used-before-assignment: Using variable 'timeout_name_to_report' before assignment"
+   ],
+   "2170": [
+    "used-before-assignment: Using variable 'timeout_type_used' before assignment"
+   ]
+  },
+  "default_total": 801,
+  "default_fixed_same_msg": false,
+  "errors": {
+   "2185": [
+    "used-before-assignment: Using variable 'timeout_name_to_report' before assignment"
+   ],
+   "2170": [
+    "used-before-assignment: Using variable 'timeout_type_used' before assignment"
+   ]
+  },
+  "errors_total": 56,
+  "errors_fixed_same_msg": false
+ },
+ {
+  "id": "cps_gps_127",
+  "exc": "IndexError",
+  "lines": [
+   103
+  ],
+  "default": {},
+  "default_total": 6,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_gps_126",
+  "exc": "ValueError",
+  "lines": [
+   494
+  ],
+  "default": {},
+  "default_total": 6,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_gps_60",
+  "exc": "IndexError",
+  "lines": [
+   112,
+   251
+  ],
+  "default": {},
+  "default_total": 6,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_pythoncan_713",
+  "exc": "UnboundLocalError",
+  "lines": [
+   62,
+   67,
+   69,
+   80
+  ],
+  "default": {
+   "67": [
+    "invalid-name: Variable name \"dataBin\" doesn't conform to snake_case naming style"
+   ]
+  },
+  "default_total": 16,
+  "default_fixed_same_msg": true,
+  "errors": {},
+  "errors_total": 1
+ },
+ {
+  "id": "cps_pythoncan_225",
+  "exc": "ValueError",
+  "lines": [
+   40
+  ],
+  "default": {},
+  "default_total": 14,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_pymavlink_1058",
+  "exc": "KeyError",
+  "lines": [
+   1343
+  ],
+  "default": {},
+  "default_total": 256,
+  "errors": {},
+  "errors_total": 8
+ },
+ {
+  "id": "cps_mavproxy_989",
+  "exc": "ZeroDivisionError",
+  "lines": [
+   125,
+   128
+  ],
+  "default": {},
+  "default_total": 33,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_mavproxy_741",
+  "exc": "ValueError",
+  "lines": [
+   123
+  ],
+  "default": {},
+  "default_total": 32,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_piouart_6",
+  "exc": "TypeError",
+  "lines": [
+   187,
+   189
+  ],
+  "default": {},
+  "default_total": 4,
+  "errors": {},
+  "errors_total": 1
+ },
+ {
+  "id": "cps_mavproxy_1572",
+  "exc": "AttributeError",
+  "lines": [
+   190
+  ],
+  "default": {
+   "190": [
+    "line-too-long: Line too long (117/100)"
+   ]
+  },
+  "default_total": 134,
+  "default_fixed_same_msg": true,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_mavproxy_1447",
+  "exc": "KeyError",
+  "lines": [
+   54
+  ],
+  "default": {
+   "54": [
+    "consider-using-f-string: Formatting a regular string which could be an f-string"
+   ]
+  },
+  "default_total": 39,
+  "default_fixed_same_msg": true,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_gpiozero_716",
+  "exc": "ZeroDivisionError",
+  "lines": [
+   121,
+   146
+  ],
+  "default": {},
+  "default_total": 27,
+  "errors": {},
+  "errors_total": 2
+ },
+ {
+  "id": "cps_simpleio_43",
+  "exc": "ZeroDivisionError",
+  "lines": [
+   241
+  ],
+  "default": {},
+  "default_total": 3,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_pyspartn_4",
+  "exc": "TypeError",
+  "lines": [
+   74
+  ],
+  "default": {},
+  "default_total": 7,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_mavproxy_1380",
+  "exc": "TypeError",
+  "lines": [
+   534,
+   538
+  ],
+  "default": {},
+  "default_total": 89,
+  "errors": {},
+  "errors_total": 3
+ },
+ {
+  "id": "cps_ros2cli_370",
+  "exc": "AttributeError",
+  "lines": [
+   40
+  ],
+  "default": {},
+  "default_total": 6,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_ros2cli_646",
+  "exc": "AttributeError",
+  "lines": [
+   115,
+   116
+  ],
+  "default": {},
+  "default_total": 8,
+  "errors": {},
+  "errors_total": 0
+ },
+ {
+  "id": "cps_paho_118",
+  "exc": "IndexError",
+  "lines": [
+   2637
+  ],
+  "default": {},
+  "default_total": 289,
+  "errors": {},
+  "errors_total": 21
+ }
+]

@@ -1,0 +1,1719 @@
+{
+ "slides": [
+  {
+   "id": "s01_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s01_tt",
+     "type": "text",
+     "x": 0.7,
+     "y": 0.9,
+     "w": 8.6,
+     "h": 1.9,
+     "text": "Detecção de defeitos em Python de sistemas ciberfísicos com LLM e ESBMC-Python",
+     "size": 30,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s01_au",
+     "type": "text",
+     "x": 0.7,
+     "y": 2.9,
+     "w": 8.6,
+     "h": 0.45,
+     "text": "Fernanda Alice Duarte",
+     "size": 18,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s01_in",
+     "type": "text",
+     "x": 0.7,
+     "y": 3.4,
+     "w": 8.6,
+     "h": 1.0,
+     "text": "Programa de Pós-Graduação em Informática (PPGINF), UFAM\nPGENE601, Prof. Lucas C. Cordeiro\n1 de dezembro de 2026",
+     "size": 14,
+     "bold": false,
+     "color": "#6B7280"
+    }
+   ]
+  },
+  {
+   "id": "s02_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s02_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "Roteiro",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s02_c0",
+     "type": "ellipse",
+     "x": 0.7,
+     "y": 1.5,
+     "w": 0.5,
+     "h": 0.5,
+     "fill": "#3B5B7A",
+     "text": "1",
+     "size": 16,
+     "bold": true,
+     "color": "#FFFFFF",
+     "align": "CENTER"
+    },
+    {
+     "id": "s02_i0",
+     "type": "text",
+     "x": 1.4,
+     "y": 1.52,
+     "w": 3.6,
+     "h": 0.5,
+     "text": "Problema e perguntas de pesquisa",
+     "size": 16,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s02_c1",
+     "type": "ellipse",
+     "x": 0.7,
+     "y": 2.55,
+     "w": 0.5,
+     "h": 0.5,
+     "fill": "#3B5B7A",
+     "text": "2",
+     "size": 16,
+     "bold": true,
+     "color": "#FFFFFF",
+     "align": "CENTER"
+    },
+    {
+     "id": "s02_i1",
+     "type": "text",
+     "x": 1.4,
+     "y": 2.57,
+     "w": 3.6,
+     "h": 0.5,
+     "text": "Trabalhos relacionados",
+     "size": 16,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s02_c2",
+     "type": "ellipse",
+     "x": 0.7,
+     "y": 3.6,
+     "w": 0.5,
+     "h": 0.5,
+     "fill": "#3B5B7A",
+     "text": "3",
+     "size": 16,
+     "bold": true,
+     "color": "#FFFFFF",
+     "align": "CENTER"
+    },
+    {
+     "id": "s02_i2",
+     "type": "text",
+     "x": 1.4,
+     "y": 3.62,
+     "w": 3.6,
+     "h": 0.5,
+     "text": "Pipeline e um exemplo real",
+     "size": 16,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s02_c3",
+     "type": "ellipse",
+     "x": 5.2,
+     "y": 1.5,
+     "w": 0.5,
+     "h": 0.5,
+     "fill": "#3B5B7A",
+     "text": "4",
+     "size": 16,
+     "bold": true,
+     "color": "#FFFFFF",
+     "align": "CENTER"
+    },
+    {
+     "id": "s02_i3",
+     "type": "text",
+     "x": 5.9,
+     "y": 1.52,
+     "w": 3.6,
+     "h": 0.5,
+     "text": "Dados e método de avaliação",
+     "size": 16,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s02_c4",
+     "type": "ellipse",
+     "x": 5.2,
+     "y": 2.55,
+     "w": 0.5,
+     "h": 0.5,
+     "fill": "#3B5B7A",
+     "text": "5",
+     "size": 16,
+     "bold": true,
+     "color": "#FFFFFF",
+     "align": "CENTER"
+    },
+    {
+     "id": "s02_i4",
+     "type": "text",
+     "x": 5.9,
+     "y": 2.57,
+     "w": 3.6,
+     "h": 0.5,
+     "text": "Resultados (RQ1 a RQ5)",
+     "size": 16,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s02_c5",
+     "type": "ellipse",
+     "x": 5.2,
+     "y": 3.6,
+     "w": 0.5,
+     "h": 0.5,
+     "fill": "#3B5B7A",
+     "text": "6",
+     "size": 16,
+     "bold": true,
+     "color": "#FFFFFF",
+     "align": "CENTER"
+    },
+    {
+     "id": "s02_i5",
+     "type": "text",
+     "x": 5.9,
+     "y": 3.62,
+     "w": 3.6,
+     "h": 0.5,
+     "text": "Ameaças à validade e conclusão",
+     "size": 16,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s02_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s02_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "2",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s03_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s03_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "Um LLM aponta suspeitas, mas não prova que o erro acontece",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s03_k0",
+     "type": "round_rect",
+     "x": 0.5,
+     "y": 1.4,
+     "w": 2.85,
+     "h": 2.3,
+     "fill": "#EEF2F6"
+    },
+    {
+     "id": "s03_h0",
+     "type": "text",
+     "x": 0.65,
+     "y": 1.55,
+     "w": 2.55,
+     "h": 0.45,
+     "text": "LLM",
+     "size": 18,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s03_b0",
+     "type": "text",
+     "x": 0.65,
+     "y": 2.05,
+     "w": 2.55,
+     "h": 1.5,
+     "text": "Aponta a função e a expressão suspeita, mas sem prova de que o erro ocorre",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s03_k1",
+     "type": "round_rect",
+     "x": 3.55,
+     "y": 1.4,
+     "w": 2.85,
+     "h": 2.3,
+     "fill": "#EEF2F6"
+    },
+    {
+     "id": "s03_h1",
+     "type": "text",
+     "x": 3.6999999999999997,
+     "y": 1.55,
+     "w": 2.55,
+     "h": 0.45,
+     "text": "Verificação formal",
+     "size": 18,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s03_b1",
+     "type": "text",
+     "x": 3.6999999999999997,
+     "y": 2.05,
+     "w": 2.55,
+     "h": 1.5,
+     "text": "Prova a violação com um contraexemplo, mas é difícil de aplicar a Python, linguagem dinâmica",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s03_k2",
+     "type": "round_rect",
+     "x": 6.6,
+     "y": 1.4,
+     "w": 2.85,
+     "h": 2.3,
+     "fill": "#EEF2F6"
+    },
+    {
+     "id": "s03_h2",
+     "type": "text",
+     "x": 6.75,
+     "y": 1.55,
+     "w": 2.55,
+     "h": 0.45,
+     "text": "Análise estática",
+     "size": 18,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s03_b2",
+     "type": "text",
+     "x": 6.75,
+     "y": 2.05,
+     "w": 2.55,
+     "h": 1.5,
+     "text": "mypy e Pylint são o padrão em Python; em CPS, a verificação de código costuma se limitar a ela",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s03_p",
+     "type": "text",
+     "x": 0.5,
+     "y": 4.0,
+     "w": 9,
+     "h": 0.9,
+     "text": "Proposta: o LLM levanta a hipótese, o ESBMC-Python tenta provar e o CPython confirma que o erro acontece no código original",
+     "size": 16,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s03_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s03_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "3",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s04_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s04_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "Cinco perguntas de pesquisa guiam a avaliação",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s04_tb",
+     "type": "table",
+     "x": 0.5,
+     "y": 1.35,
+     "w": 9,
+     "size": 15,
+     "rows": [
+      [
+       "",
+       "Pergunta"
+      ],
+      [
+       "RQ1",
+       "Em quantos dos 47 defeitos o pipeline reproduz o erro e o ESBMC confirma?"
+      ],
+      [
+       "RQ2",
+       "Como o resultado se compara ao mypy, ao Pylint e aos testes dos PRs?"
+      ],
+      [
+       "RQ3",
+       "Que mudanças no pipeline foram necessárias e o que cada uma mudou?"
+      ],
+      [
+       "RQ4",
+       "Que defeitos reais o pipeline ajudou a encontrar em projetos de terceiros?"
+      ],
+      [
+       "RQ5",
+       "Que limitações do ESBMC-Python apareceram?"
+      ]
+     ],
+     "header": true,
+     "col_widths": [
+      0.9,
+      8.1
+     ],
+     "col_align": [
+      "START",
+      "START"
+     ]
+    },
+    {
+     "id": "s04_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s04_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "4",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s05_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s05_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "Entre os trabalhos lidos, nenhum verifica Python de CPS diretamente",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s05_tb",
+     "type": "table",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 9,
+     "size": 13,
+     "rows": [
+      [
+       "Trabalho",
+       "Código",
+       "Como verifica",
+       "Diferença"
+      ],
+      [
+       "PyVeritas (2025)",
+       "Python",
+       "LLM traduz para C; CBMC",
+       "defeitos injetados"
+      ],
+      [
+       "Agentic Model Checking (2026)",
+       "C e Rust",
+       "LLM especifica; CBMC, ESBMC ou Kani",
+       "não trata Python"
+      ],
+      [
+       "Model-Bench (2026)",
+       "Python",
+       "LLM escreve modelo formal",
+       "programas de exercício"
+      ],
+      [
+       "Zampetti et al. (2022)",
+       "CPS",
+       "caracteriza bugs reais",
+       "não detecta"
+      ],
+      [
+       "Iavich et al. (2026)",
+       "CPS",
+       "revisão de análise estática",
+       "não trata Python"
+      ],
+      [
+       "Este trabalho",
+       "Python de CPS",
+       "ESBMC-Python direto e CPython",
+       "defeitos reais"
+      ]
+     ],
+     "header": true,
+     "col_widths": [
+      2.6,
+      1.4,
+      3.0,
+      2.0
+     ],
+     "col_align": [
+      "START",
+      "START",
+      "START",
+      "START"
+     ]
+    },
+    {
+     "id": "s05_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s05_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "5",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s06_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s06_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "O LLM propõe, o ESBMC verifica e o CPython confirma",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s06_b",
+     "type": "text",
+     "x": 6.9,
+     "y": 1.4,
+     "w": 2.6,
+     "h": 3.6,
+     "text": "Cinza: etapas com LLM\n\nO LLM devolve só os tipos das entradas, em JSON; o programa de teste é gerado sem LLM\n\nConfirmado: o ESBMC aponta a exceção e o CPython a reproduz no código original",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s06_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s06_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "6",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s07_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s07_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "Exemplo: o TypeError do DroneKit confirmado do início ao fim",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s07_code",
+     "type": "rect",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 9,
+     "h": 0.75,
+     "fill": "#EEF2F6",
+     "text": "return self.mode != 'INITIALISING' and self.gps_0.fix_type > 1 and ...",
+     "size": 14,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s07_tb",
+     "type": "table",
+     "x": 0.5,
+     "y": 2.25,
+     "w": 9,
+     "size": 13,
+     "rows": [
+      [
+       "Etapa",
+       "Saída real na rodada de referência"
+      ],
+      [
+       "Detecção (LLM)",
+       "fix_type pode ser None; None > 1 levanta TypeError"
+      ],
+      [
+       "Tipos (LLM, JSON)",
+       "\"self.gps_0.fix_type\": \"Optional[int]\""
+      ],
+      [
+       "ESBMC",
+       "uncaught exception: TypeError"
+      ],
+      [
+       "CPython",
+       "TypeError: '>' not supported between NoneType and int"
+      ],
+      [
+       "Veredito",
+       "Confirmado; o PR #890 corrigiu esse defeito"
+      ]
+     ],
+     "header": true,
+     "col_widths": [
+      2.2,
+      6.8
+     ],
+     "col_align": [
+      "START",
+      "START"
+     ]
+    },
+    {
+     "id": "s07_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s07_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "7",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s08_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s08_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "47 defeitos reais de 21 projetos, avaliados em três rodadas",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s08_v0",
+     "type": "text",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 1.4,
+     "h": 1.0,
+     "text": "47",
+     "size": 40,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s08_l0",
+     "type": "text",
+     "x": 2.0,
+     "y": 1.45,
+     "w": 2.8,
+     "h": 0.8,
+     "text": "defeitos com correção aceita",
+     "size": 15,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s08_v1",
+     "type": "text",
+     "x": 0.5,
+     "y": 2.5,
+     "w": 1.4,
+     "h": 1.0,
+     "text": "21",
+     "size": 40,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s08_l1",
+     "type": "text",
+     "x": 2.0,
+     "y": 2.65,
+     "w": 2.8,
+     "h": 0.8,
+     "text": "projetos Python de CPS",
+     "size": 15,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s08_v2",
+     "type": "text",
+     "x": 0.5,
+     "y": 3.7,
+     "w": 1.4,
+     "h": 1.0,
+     "text": "3",
+     "size": 40,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s08_l2",
+     "type": "text",
+     "x": 2.0,
+     "y": 3.85,
+     "w": 2.8,
+     "h": 0.8,
+     "text": "rodadas: 16, 28 e 29/11",
+     "size": 15,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s08_b",
+     "type": "text",
+     "x": 5.0,
+     "y": 1.35,
+     "w": 4.5,
+     "h": 3.6,
+     "text": "Protocolos: MAVLink, CAN, UDS, Modbus, OPC UA, MQTT, GNSS, serial, GPIO e ROS 2\nModelo: Claude Sonnet 5.5; ESBMC 8.6.0\nComparação: mypy 2.1.0, Pylint 4.1.4 e testes dos PRs\nVarredura exploratória em 17 repositórios\nOs 47 também serviram para ajustar o pipeline",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937",
+     "bullets": true,
+     "space_below": 8
+    },
+    {
+     "id": "s08_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s08_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "8",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s09_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s09_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "RQ1: o ESBMC confirmou 7 ou 8 dos 47 defeitos nas três rodadas",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s09_tb",
+     "type": "table",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 5.2,
+     "size": 14,
+     "rows": [
+      [
+       "Rodada",
+       "Hipótese na função",
+       "Reproduzido",
+       "Confirmado"
+      ],
+      [
+       "16/11",
+       "47",
+       "13",
+       "8"
+      ],
+      [
+       "28/11",
+       "46",
+       "11",
+       "7"
+      ],
+      [
+       "29/11",
+       "47",
+       "11",
+       "8"
+      ]
+     ],
+     "header": true,
+     "col_widths": [
+      1.0,
+      1.8,
+      1.25,
+      1.15
+     ],
+     "col_align": [
+      "START",
+      "END",
+      "END",
+      "END"
+     ]
+    },
+    {
+     "id": "s09_big",
+     "type": "text",
+     "x": 6.0,
+     "y": 1.25,
+     "w": 3.5,
+     "h": 0.8,
+     "text": "20 de 47",
+     "size": 36,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s09_bl",
+     "type": "text",
+     "x": 6.0,
+     "y": 2.05,
+     "w": 3.5,
+     "h": 0.7,
+     "text": "pararam antes da verificação (16/11)",
+     "size": 14,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s09_br",
+     "type": "text",
+     "x": 6.0,
+     "y": 2.8,
+     "w": 3.5,
+     "h": 1.6,
+     "text": "9: tipo não inferido\n7: construção não suportada\n2: biblioteca externa\n2: falha do ESBMC",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937",
+     "bullets": true,
+     "space_below": 4
+    },
+    {
+     "id": "s09_note",
+     "type": "text",
+     "x": 0.5,
+     "y": 3.4,
+     "w": 5.2,
+     "h": 1.6,
+     "text": "Reproduzido: o CPython levanta a exceção esperada. Confirmado: o ESBMC também a prova. A contagem por função não mede localização, pois todas as funções analisadas tinham defeito.",
+     "size": 14,
+     "bold": false,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s09_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s09_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "9",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s10_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s10_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "RQ2: o pipeline e as ferramentas estáticas acertaram defeitos diferentes",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s10_tb",
+     "type": "table",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 4.9,
+     "size": 13,
+     "rows": [
+      [
+       "Método",
+       "Defeitos (de 47)"
+      ],
+      [
+       "mypy, padrão",
+       "2"
+      ],
+      [
+       "mypy, --check-untyped-defs",
+       "5 (3 descrevem)"
+      ],
+      [
+       "Pylint, padrão",
+       "8 (3 descrevem)"
+      ],
+      [
+       "Testes dos PRs (11 com teste)",
+       "10"
+      ],
+      [
+       "Pipeline, reproduzido",
+       "13"
+      ],
+      [
+       "Pipeline, confirmado",
+       "8"
+      ]
+     ],
+     "header": true,
+     "col_widths": [
+      3.0,
+      1.9
+     ],
+     "col_align": [
+      "START",
+      "END"
+     ]
+    },
+    {
+     "id": "s10_v1",
+     "type": "text",
+     "x": 5.8,
+     "y": 1.25,
+     "w": 3.7,
+     "h": 0.75,
+     "text": "9 de 13",
+     "size": 28,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s10_l1",
+     "type": "text",
+     "x": 5.8,
+     "y": 1.95,
+     "w": 3.7,
+     "h": 0.9,
+     "text": "reproduzidos pelo pipeline não apontados pelo mypy, pelo Pylint nem pelos testes",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s10_v2",
+     "type": "text",
+     "x": 5.8,
+     "y": 2.9,
+     "w": 3.7,
+     "h": 0.75,
+     "text": "5 de 6",
+     "size": 28,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s10_l2",
+     "type": "text",
+     "x": 5.8,
+     "y": 3.6,
+     "w": 3.7,
+     "h": 1.3,
+     "text": "acertos das estáticas não reproduzidos pelo pipeline; em 4, o LLM apontou a expressão certa e o ESBMC parou",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s10_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s10_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "10",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s11_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s11_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "RQ3: o prompt aumentou a localização; o self-healing rendeu pouco",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s11_k0",
+     "type": "round_rect",
+     "x": 0.5,
+     "y": 1.4,
+     "w": 2.85,
+     "h": 3.2,
+     "fill": "#EEF2F6"
+    },
+    {
+     "id": "s11_h0",
+     "type": "text",
+     "x": 0.65,
+     "y": 1.6,
+     "w": 2.55,
+     "h": 0.7,
+     "text": "34 → 44",
+     "size": 26,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s11_b0",
+     "type": "text",
+     "x": 0.65,
+     "y": 2.4,
+     "w": 2.55,
+     "h": 2.0,
+     "text": "de 50 funções localizadas com o prompt escolhido no BugsInPy, antes dos 47",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s11_k1",
+     "type": "round_rect",
+     "x": 3.55,
+     "y": 1.4,
+     "w": 2.85,
+     "h": 3.2,
+     "fill": "#EEF2F6"
+    },
+    {
+     "id": "s11_h1",
+     "type": "text",
+     "x": 3.6999999999999997,
+     "y": 1.6,
+     "w": 2.55,
+     "h": 0.7,
+     "text": "Só tipos",
+     "size": 26,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s11_b1",
+     "type": "text",
+     "x": 3.6999999999999997,
+     "y": 2.4,
+     "w": 2.55,
+     "h": 2.0,
+     "text": "o programa de teste escrito pelo LLM gerava confirmações inválidas; o LLM passou a dar só os tipos",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s11_k2",
+     "type": "round_rect",
+     "x": 6.6,
+     "y": 1.4,
+     "w": 2.85,
+     "h": 3.2,
+     "fill": "#EEF2F6"
+    },
+    {
+     "id": "s11_h2",
+     "type": "text",
+     "x": 6.75,
+     "y": 1.6,
+     "w": 2.55,
+     "h": 0.7,
+     "text": "1 de 8",
+     "size": 26,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s11_b2",
+     "type": "text",
+     "x": 6.75,
+     "y": 2.4,
+     "w": 2.55,
+     "h": 2.0,
+     "text": "confirmados dependeu do self-healing; tipos, reparo e self-healing somaram 507 de 560 chamadas",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s11_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s11_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "11",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s12_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s12_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "RQ4: as varreduras levaram a 13 issues em projetos de terceiros",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s12_tb",
+     "type": "table",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 4.4,
+     "size": 14,
+     "rows": [
+      [
+       "Hipóteses nas varreduras",
+       "169"
+      ],
+      [
+       "com veredito do ESBMC",
+       "36"
+      ],
+      [
+       "  confirmadas",
+       "12"
+      ],
+      [
+       "erro só no CPython",
+       "26"
+      ],
+      [
+       "só com o LLM",
+       "107"
+      ]
+     ],
+     "header": true,
+     "col_widths": [
+      3.2,
+      1.2
+     ],
+     "col_align": [
+      "START",
+      "END"
+     ]
+    },
+    {
+     "id": "s12_b",
+     "type": "text",
+     "x": 5.3,
+     "y": 1.3,
+     "w": 4.2,
+     "h": 3.4,
+     "text": "13 issues em projetos de terceiros, mais 1 de busca manual\nOrigem: 3 do ESBMC, 1 do CPython e 9 de hipóteses do LLM conferidas à mão\n6 fechadas em 25/11; 1 corrigida por PR da autora no pymodbus\nReprodução posterior no ESBMC: erro achado sozinho em 4, assert confirmado em 7",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937",
+     "bullets": true,
+     "space_below": 8
+    },
+    {
+     "id": "s12_note",
+     "type": "text",
+     "x": 0.5,
+     "y": 4.5,
+     "w": 9,
+     "h": 0.5,
+     "text": "Sem gabarito, a varredura não mede precisão; cada achado foi conferido à mão antes de virar issue.",
+     "size": 12,
+     "bold": false,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s12_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s12_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "12",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s13_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s13_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "RQ5: os limites do ESBMC-Python viraram 42 issues e 6 PRs",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s13_tb",
+     "type": "table",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 5.4,
+     "size": 13,
+     "rows": [
+      [
+       "Grupo de issue no ESBMC",
+       "Issues"
+      ],
+      [
+       "Falha do próprio ESBMC",
+       "11"
+      ],
+      [
+       "Erro de execução não detectado",
+       "11"
+      ],
+      [
+       "Construção de Python recusada",
+       "10"
+      ],
+      [
+       "Semântica modelada de forma incorreta",
+       "6"
+      ],
+      [
+       "Falso alarme",
+       "3"
+      ],
+      [
+       "Contraexemplo sem a entrada",
+       "1"
+      ]
+     ],
+     "header": true,
+     "col_widths": [
+      4.3,
+      1.1
+     ],
+     "col_align": [
+      "START",
+      "END"
+     ]
+    },
+    {
+     "id": "s13_v1",
+     "type": "text",
+     "x": 6.3,
+     "y": 1.3,
+     "w": 3.2,
+     "h": 0.8,
+     "text": "42 issues",
+     "size": 32,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s13_l1",
+     "type": "text",
+     "x": 6.3,
+     "y": 2.05,
+     "w": 3.2,
+     "h": 0.5,
+     "text": "39 fechadas em 25/11",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s13_v2",
+     "type": "text",
+     "x": 6.3,
+     "y": 2.7,
+     "w": 3.2,
+     "h": 0.8,
+     "text": "6 PRs",
+     "size": 32,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s13_l2",
+     "type": "text",
+     "x": 6.3,
+     "y": 3.45,
+     "w": 3.2,
+     "h": 0.5,
+     "text": "da autora, integrados",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s13_note",
+     "type": "text",
+     "x": 6.3,
+     "y": 4.0,
+     "w": 3.2,
+     "h": 1.0,
+     "text": "44 de 169 hipóteses das varreduras pararam em construção não suportada",
+     "size": 14,
+     "bold": false,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s13_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s13_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "13",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s14_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s14_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "Os resultados são de desenvolvimento e de um único modelo",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s14_b",
+     "type": "text",
+     "x": 0.5,
+     "y": 1.35,
+     "w": 9,
+     "h": 3.6,
+     "text": "Os 47 defeitos serviram para ajustar o pipeline; não há conjunto independente\nUm único LLM nos 47 defeitos; três rodadas mostram a variação, mas não a medem\nA contagem por função não mede localização\nA leitura das mensagens e a conferência das issues foram feitas por uma pessoa\nAs varreduras não têm gabarito e não medem precisão",
+     "size": 16,
+     "bold": false,
+     "color": "#1F2937",
+     "bullets": true,
+     "space_below": 10
+    },
+    {
+     "id": "s14_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s14_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "14",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s15_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s15_t",
+     "type": "text",
+     "x": 0.5,
+     "y": 0.25,
+     "w": 9,
+     "h": 1.0,
+     "text": "Conclusão e trabalhos futuros",
+     "size": 24,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s15_h1",
+     "type": "text",
+     "x": 0.5,
+     "y": 1.3,
+     "w": 4.3,
+     "h": 0.45,
+     "text": "O que o estudo mostrou",
+     "size": 18,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s15_b1",
+     "type": "text",
+     "x": 0.5,
+     "y": 1.8,
+     "w": 4.3,
+     "h": 3.2,
+     "text": "O ESBMC confirmou 7 ou 8 dos 47 defeitos, a maioria fora do alcance do mypy e do Pylint\nO gargalo é levar a hipótese ao ESBMC: 20 dos 47 pararam antes\n13 issues em terceiros, 42 issues e 6 PRs no ESBMC-Python",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937",
+     "bullets": true,
+     "space_below": 8
+    },
+    {
+     "id": "s15_h2",
+     "type": "text",
+     "x": 5.2,
+     "y": 1.3,
+     "w": 4.3,
+     "h": 0.45,
+     "text": "Trabalhos futuros",
+     "size": 18,
+     "bold": true,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s15_b2",
+     "type": "text",
+     "x": 5.2,
+     "y": 1.8,
+     "w": 4.3,
+     "h": 3.2,
+     "text": "Programa de teste em versões mais simples até o ESBMC aceitar\nMensagens do mypy e do Pylint como pista para o LLM\nDefeitos de resultado errado, sem exceção\nDefeitos não usados no ajuste do pipeline",
+     "size": 14,
+     "bold": false,
+     "color": "#1F2937",
+     "bullets": true,
+     "space_below": 8
+    },
+    {
+     "id": "s15_f",
+     "type": "text",
+     "x": 0.5,
+     "y": 5.1,
+     "w": 6.5,
+     "h": 0.38,
+     "text": "Fernanda Alice Duarte  |  PGENE601  |  PPGINF/UFAM",
+     "size": 10,
+     "color": "#6B7280"
+    },
+    {
+     "id": "s15_n",
+     "type": "text",
+     "x": 8.7,
+     "y": 5.1,
+     "w": 0.8,
+     "h": 0.38,
+     "text": "15",
+     "size": 10,
+     "color": "#6B7280",
+     "align": "END"
+    }
+   ]
+  },
+  {
+   "id": "s16_pg",
+   "layout": "BLANK",
+   "elements": [
+    {
+     "id": "s16_t",
+     "type": "text",
+     "x": 0.7,
+     "y": 1.6,
+     "w": 8.6,
+     "h": 0.9,
+     "text": "Obrigada. Perguntas?",
+     "size": 36,
+     "bold": true,
+     "color": "#1F2937"
+    },
+    {
+     "id": "s16_l",
+     "type": "text",
+     "x": 0.7,
+     "y": 2.8,
+     "w": 8.6,
+     "h": 0.5,
+     "text": "github.com/feralice/llm-esbmc-pipeline",
+     "size": 16,
+     "bold": false,
+     "color": "#3B5B7A"
+    },
+    {
+     "id": "s16_a",
+     "type": "text",
+     "x": 0.7,
+     "y": 3.4,
+     "w": 8.6,
+     "h": 0.5,
+     "text": "Fernanda Alice Duarte  |  PPGINF/UFAM",
+     "size": 14,
+     "bold": false,
+     "color": "#6B7280"
+    }
+   ]
+  }
+ ]
+}
