@@ -192,7 +192,9 @@ def _shell_init(attributes: dict[str, str], indent: str, decl: _Declarer,
         lines += _required_key_lines(name, type_text, required.get(name, ()), body, decl)
         shape = parse_type(type_text)
         # ESBMC resolves self.x's methods from this annotation, not from the local's.
-        annotation = "" if shape is None or shape.kind == "none" else f": {_annotation(shape, cls)}"
+        # An annotated set attribute crashes ESBMC 8.8 (symbolic_type_excp); the local keeps its annotation.
+        annotation = ("" if shape is None or shape.kind in ("none", "set", "frozenset")
+                      else f": {_annotation(shape, cls)}")
         lines.append(f"{body}self.{name}{annotation} = _attr_{name}")
     if len(lines) == 1:
         lines.append(f"{body}pass")

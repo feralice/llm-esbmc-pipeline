@@ -20,6 +20,7 @@ from ..llm.rate_limit import UsageLimitReached
 from ..scan.callgraph import CallGraph
 from .astutil import undefined_globals
 from .attempts import prepare_spec
+from ..scan.exposure import is_public, module_all
 from .caller_facts import caught_by_callers, collect_facts, render_section
 from .grounding import Grounded, GroundingFailure, ground
 from .external_origin import stubbed_response_origin
@@ -202,9 +203,11 @@ def verify_hypothesis(
     timeout_seconds: int, work_dir: Path, max_repairs: int = 2, replay_runs: int = 400,
     strategy: str = "repair", rules: frozenset[str] = ALL_RULES, spec_context: str = "none",
     graph: CallGraph | None = None, fixed_source: str | None = None, replay_source: str | None = None,
-    repository_context: str = "",
+    repository_context: str = "", guards_for_public: bool = True,
 ) -> VerifyResult:
-    """``strategy="resample"`` spends the same call budget on independent samples that never see
+    """``guards_for_public=False`` (idea B6): a public function (``scan/exposure.is_public``) gets no assumption taken
+    from its callers' guards; the default keeps the behaviour of every earlier round.
+    ``strategy="resample"`` spends the same call budget on independent samples that never see
     the previous error: the baseline a guided repair has to beat (Olausson et al., ICLR 2024).
     ``spec_context="callers"`` shows the call sites and usage facts and rejects a spec they contradict;
     ``graph`` is the repository's call graph (scan mode), else the callers come from ``source`` alone.
@@ -228,6 +231,7 @@ def verify_hypothesis(
         return finish(verdict, reason)
 
     facts = collect_facts(h, grounded, source, graph=graph) if spec_context == "callers" else None
+    use_guards = guards_for_public or not is_public(h.function, module_all(source))
     caught = caught_by_callers(h, source, graph)
     context = render_section(facts, grounded) if facts is not None else ""
     if facts is not None:
@@ -249,7 +253,8 @@ def verify_hypothesis(
         record: dict = {"attempt": attempt, "spec": reply.harness, "feedback_given": feedback}
         result.attempts.append(record)
         previous = reply.harness
-        spec, problems, assumed = prepare_spec(reply.harness, grounded, facts, require_property=value)
+        spec, problems, assumed = prepare_spec(reply.harness, grounded, facts, require_property=value,
+                                               use_guards=use_guards)
         if problems:
             record["problems"] = problems
             feedback = "The JSON was rejected: " + "; ".join(problems)

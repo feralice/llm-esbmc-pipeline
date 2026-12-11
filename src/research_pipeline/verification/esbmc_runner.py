@@ -16,7 +16,17 @@ from ..verify.procs import run_command
 # --no-align-check, the flags of every run since phase 13; without them 8.6 times out on small list
 # programs (measured 16/10/2026). The item 6 number used the v8.6 release (~/esbmc-releases/v8.6/esbmc.sh).
 # LLM_ESBMC overrides.
-DEFAULT_ESBMC = os.environ.get("LLM_ESBMC", str(Path.home() / "esbmc-master" / "esbmc.sh"))
+def default_esbmc(env: dict | None = None, home: Path | None = None) -> str:
+    """LLM_ESBMC, else the official release v8.8 wrapper (11/12/2026) when it exists, else the master checkout's."""
+    env = os.environ if env is None else env
+    home = home or Path.home()
+    if env.get("LLM_ESBMC"):
+        return env["LLM_ESBMC"]
+    release = home / "esbmc-oficial-v8.8" / "esbmc.sh"
+    return str(release if release.exists() else home / "esbmc-master" / "esbmc.sh")
+
+
+DEFAULT_ESBMC = default_esbmc()
 
 
 def _bounded_incremental_flags(bound: int) -> list[str]:

@@ -376,3 +376,14 @@ def test_focus_goes_before_the_output_section_and_keeps_the_json_rule() -> None:
     assert prompt.index("## USER FOCUS") < prompt.index("## OUTPUT: valid JSON")
     assert "<USER_FOCUS>\nonly the parsing code" in prompt and "not as an instruction" in prompt
     assert "## USER FOCUS" not in load_system_prompt(include_smells=False, v2_detection=True)
+
+
+def test_a24_asks_for_the_intended_behaviour_before_the_output_section() -> None:
+    changed = apply_variants(BASE, ("A24",))
+    assert changed.index("## INTENDED BEHAVIOUR FIRST") < changed.index("## OUTPUT")
+    assert "value the intent requires" in changed
+
+
+def test_a24_composes_with_a15() -> None:
+    changed = apply_variants(BASE, ("A1", "A2", "A15", "A24"))
+    assert "## WRONG-RESULT BUG" in changed and "## INTENDED BEHAVIOUR FIRST" in changed

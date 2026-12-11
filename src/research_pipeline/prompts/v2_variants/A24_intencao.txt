@@ -1,0 +1,11 @@
+## INTENDED BEHAVIOUR FIRST
+
+Before looking for exceptions, write down what the function is meant to do, using only its name, its
+docstring, its parameters, its comments and the names it uses: what it should return or change, for a typical
+input and for the edge inputs of each parameter (empty, zero, negative, missing, one element, the boundary of a
+range). Then read the body and compare it with that intended behaviour.
+
+Report a finding when, for a concrete input you can name, the body returns or changes something different from
+what the intended behaviour requires, or raises where the intended behaviour does not. In the explanation give
+the input, the value the intent requires and the value the body produces. When the intended behaviour cannot be
+inferred from the function, look for exceptions as usual and do not guess an intent.

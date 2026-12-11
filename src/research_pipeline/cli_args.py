@@ -279,6 +279,13 @@ def build_parser() -> argparse.ArgumentParser:
              "e rejeita tipo contrariado pelo uso; 'none' é o pedido de antes (linha de base).",
     )
     parser.add_argument(
+        "--no-guards-for-public",
+        dest="guards_for_public",
+        action="store_false",
+        help="Motor verify (ideia B6): em função pública, não usa as guardas dos chamadores como suposição "
+             "(só vale com --spec-context callers). Padrão: usa, como nas rodadas anteriores.",
+    )
+    parser.add_argument(
         "--verification-sources",
         default=None,
         metavar="DIR",

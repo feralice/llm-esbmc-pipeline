@@ -7,6 +7,7 @@ import os
 from collections import defaultdict
 from pathlib import Path
 
+from .input_range import narrowings
 from .levels import limit_group
 from .outcome import CHECKED
 
@@ -17,6 +18,25 @@ _SIMPLIFIED = ("CONFIRMED_SIMPLIFIED",)
 # ESBMC decided nothing; CPython alone raised the exception at the suspect expression, past the same controls.
 _CPYTHON = ("REPRODUCED_CPYTHON",)
 _REJECTED = ("FIXED_ALSO_FAILS", "BEHAVIOUR_CHANGED", "STUB_INDUCED")
+
+
+def narrowed_safe(results: list[dict]) -> list[tuple[dict, list]]:
+    """Results where ESBMC said "safe" (NOT_CONFIRMED) on a program whose driver narrowed an input before the target
+    ran, with the narrowings (Evident, section 4.3.1; ``input_range``). Information only: no verdict changes.
+    A result without a readable program, or whose program does not parse, is skipped."""
+    found = []
+    for result in results:
+        path = result.get("program_path")
+        if result["verdict"] != "NOT_CONFIRMED" or not path:
+            continue
+        try:
+            source = Path(path).read_text(encoding="utf-8")
+            hits = narrowings(source, result["hypothesis"]["function"])
+        except (OSError, SyntaxError, ValueError, RecursionError):
+            continue
+        if hits:
+            found.append((result, hits))
+    return found
 
 
 def _where(result: dict, root: str | Path | None = None) -> str:
@@ -80,6 +100,7 @@ def render_run_report(results: list[dict], held: list[dict] | None = None,
             group = (r["verdict"] if r["verdict"] in CHECKED else
                      "harness_broken" if r["verdict"] == "HARNESS_BROKEN" else limit_group(r["verdict"], r.get("reason", "")))
             suspicions[group].append(r)
+    narrowed = narrowed_safe(results)
     failures = []
     if detection is not None and detection[1]:
         total, errors = detection
@@ -109,6 +130,13 @@ def render_run_report(results: list[dict], held: list[dict] | None = None,
              "", *(f"- {_where(r, root)}: {r.get('reason', '')}" for r in simplified), "",
              f"## Falsos positivos barrados pelos controles ({len(rejected)})", "",
              *(f"- {_where(r, root)}: {r['verdict']}, {r.get('reason', '')}" for r in rejected), "",
+             f"## Seguros com entrada estreitada ({len(narrowed)})", "",
+             "O ESBMC disse seguro, mas o programa montado fixou ou restringiu uma entrada antes de chamar a função "
+             "(constante, `__ESBMC_assume` ou saída antecipada). O ESBMC não viu os valores que ficaram de fora, "
+             "então \"seguro\" vale só para os valores permitidos e não é prova. Esta lista só informa; nenhum "
+             "veredito mudou.", "",
+             *(f"- {_where(r, root)}: " + "; ".join(f"{n.kind} em `{n.name}`: `{n.text}`" for n in hits)
+               for r, hits in narrowed), "",
              *([f"## Suspeitas do LLM que o ESBMC não verifica ({len(held)})", "",
                 *(f"- {_place(h['file'], h['function'], root)}: `{h['expression']}`. {h['explanation']}"
                   + (" Hipótese original refeita com definições; preservada como histórico." if h.get("retried") else "")

@@ -356,3 +356,13 @@ def test_dict_attribute_without_a_single_literal_origin_stays_free():
 def test_dict_attribute_loses_required_keys_when_the_class_removes_keys():
     popped = OPTIONS_SOURCE + "\n    def close(self):\n        self.options.pop('control')\n"
     assert "_attr_options['control']" not in _options_program(popped)
+
+
+def test_set_attribute_is_not_annotated_on_self():
+    # `self.x: set[int] = ...` makes ESBMC 8.8 crash (symbolic_type_excp; possiveis_problemas/80).
+    source = 'class K:\n    def get(self, i: int):\n        return len(self.ids) + i\n'
+    grounded = ground(BugHypothesis("k.py", "K.get", "len(self.ids) + i"), source)
+    program = render_program(grounded, InputSpec({"i": "int"}, {"ids": "set[int]"}, ()))
+    assert "        self.ids = _attr_ids\n" in program.source
+    assert "self.ids:" not in program.source
+    assert "_attr_ids: set[int]" in program.source

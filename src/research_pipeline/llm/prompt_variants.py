@@ -215,6 +215,14 @@ def _no_finding_allowed(prompt: str) -> str:
     return _swap("A23", prompt, "## OUTPUT: valid JSON", rules + "\n## OUTPUT: valid JSON")
 
 
+def _intent_first(prompt: str) -> str:
+    """A24: infer the intended behaviour from name, docstring and parameters, then compare the body with it
+    (intent inference as in Differential Prompting, Li et al., ASE 2023, and nl2postcond, Endres et al., FSE 2024).
+    Meant to run with A10 and A17, which send the docstring and the real names."""
+    rules = (_DIR / "A24_intencao.txt").read_text(encoding="utf-8")
+    return _swap("A24", prompt, "## OUTPUT: valid JSON", rules + "\n## OUTPUT: valid JSON")
+
+
 VARIANTS: dict[str, Callable[[str], str]] = {"A1": _report_without_context, "A2": _input_checklist, "A3": _ranked,
                                              "A6": _any_wrong_behaviour, "A7": _reason_first,
                                              "A8": _worked_examples, "A9": _cause_and_crash,
@@ -223,7 +231,8 @@ VARIANTS: dict[str, Callable[[str], str]] = {"A1": _report_without_context, "A2"
                                              "A15": _wrong_result, "A16": _consistency,
                                              "A17": _real_names, "A18": _valid_input, "A19": _callees,
                                              "A20": _caller_slices, "A21": _exception_contexts,
-                                             "A22": _decorators, "A23": _no_finding_allowed}
+                                             "A22": _decorators, "A23": _no_finding_allowed,
+                                             "A24": _intent_first}
 
 
 def apply_variants(prompt: str, names: tuple[str, ...]) -> str:

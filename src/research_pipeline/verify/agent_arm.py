@@ -89,7 +89,9 @@ HARNESS_BROKEN = "HARNESS_BROKEN"
 REPRODUCED_CPYTHON = "REPRODUCED_CPYTHON"
 _NO_DECISION = frozenset({UNSUPPORTED, ESBMC_TIMEOUT, ESBMC_ERROR, BOUND_INCONCLUSIVE})
 DIFFERENTIAL_RUNS = 100
-PLUGIN_DIR = Path.home() / ".claude/plugins/cache/esbmc-marketplace/esbmc-plugin/1.1.0"
+# 1.2.0: Fernanda's PR #7 branch (feralice/agent-marketplace, feat/update-for-esbmc-8.5, commit 09a0812),
+# installed on 08/12/2026 from ~/esbmc-agent-marketplace-pr7.
+PLUGIN_DIR = Path.home() / ".claude/plugins/cache/esbmc-marketplace/esbmc-plugin/1.2.0"
 
 SKILLS_DIR = Path(__file__).with_name("skills")
 

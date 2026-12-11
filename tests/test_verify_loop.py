@@ -379,3 +379,15 @@ def test_a_missing_inherited_member_gives_no_replay():
     assert loop._without_missing_member(missing, grounded).status == "unavailable"
     other = ReplayVerdict("reproduced", "AttributeError", 3, message="'C' object has no attribute 'zzz'")
     assert loop._without_missing_member(other, grounded).status == "reproduced"
+
+
+GUARDED = SOURCE + "\n\ndef mean(total, count):\n    if count > 0:\n        return ratio(total, count)\n    return 0\n"
+
+
+def test_public_function_gets_no_caller_assumption_only_when_asked(tmp_path, monkeypatch):
+    kept = _run_context(tmp_path / "a", monkeypatch, FakeLLM([GOOD]), GUARDED, "ratio", "total // count",
+                        spec_context="callers")
+    assert kept.attempts[-1].get("caller_assumptions") == ["count > 0"]
+    dropped = _run_context(tmp_path / "b", monkeypatch, FakeLLM([GOOD]), GUARDED, "ratio", "total // count",
+                           spec_context="callers", guards_for_public=False)
+    assert "caller_assumptions" not in dropped.attempts[-1]

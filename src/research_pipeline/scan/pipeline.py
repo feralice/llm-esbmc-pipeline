@@ -43,6 +43,7 @@ from ..verify.outcome import CONFIRMED
 from ..verify.report import summarize
 from ..verify.run_report import render_run_report
 from .callgraph import CallGraph, build_callgraph
+from .exposure import exposure, is_public, module_all
 from .project_tests import find_test_mentions, project_test_files
 from .dedupe import deduplicate, duplicates_markdown, function_ast
 from .context_retry import missing_context, retry_context
@@ -91,12 +92,14 @@ class Target:
     unit: CodeUnit = field(repr=False)
     centrality: float | None = None  # only measured with rank="pagerank"
     position: int | None = None  # 1-based rank among all eligible functions, kept when ``only`` narrows them
+    public: bool = True  # scan.exposure.is_public: the name (or __all__) lets code outside the repository call it
+    exposure: str = ""  # scan.exposure: reached by a repository caller, only by the public API, or internal
 
     def to_dict(self) -> dict:
         return {"key": self.key, "file": self.file, "function": self.qualname, "line": self.start_line,
                 "callers": self.callers, "risky_operations": self.risky_operations,
                 "centrality": None if self.centrality is None else round(self.centrality, 6),
-                "position": self.position}
+                "position": self.position, "public": self.public, "exposure": self.exposure}
 
 
 @dataclass
@@ -200,9 +203,13 @@ def select_targets(graph: CallGraph, *, limit: int | None = None, rank: str = "c
             continue
         unit = replace(unit, caller_context=caller_context(graph, function.key, depth=caller_depth))
         risky = sum(1 for op in unit.operations if op.kind in _RISKY_KINDS)
+        n_callers = len(graph.callers(function.key))
+        exported = module_all("\n".join(graph.sources.get(function.file, [])))
         targets.append(Target(function.key, str(graph.root / function.file), function.qualname,
-                              function.start_line, len(graph.callers(function.key)), risky, unit,
-                              scores.get(function.key, 0.0) if rank == "pagerank" else None))
+                              function.start_line, n_callers, risky, unit,
+                              scores.get(function.key, 0.0) if rank == "pagerank" else None,
+                              public=is_public(function.qualname, exported),
+                              exposure=exposure(function.qualname, n_callers, exported)))
     targets.sort(key=lambda target: rank_key(target, rank))
     for position, target in enumerate(targets, 1):
         target.position = position

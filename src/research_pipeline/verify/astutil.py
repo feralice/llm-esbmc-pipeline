@@ -239,6 +239,62 @@ def _header_expression(text: str) -> ast.expr | None:
 
 
 def _matching(function: ast.FunctionDef | ast.AsyncFunctionDef, expression: str) -> list[ast.AST]:
+    return _single_node(function, expression) or _several_nodes(function, expression)
+
+
+_COMPREHENSIONS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+
+
+def _several_nodes(function: ast.FunctionDef | ast.AsyncFunctionDef, expression: str) -> list[ast.AST]:
+    """Plan item 28. Shapes the model writes that are not one node, tried only when the single-node reading
+    found nothing, and always requiring the whole text to be in the code:
+
+    - ``a, b, c`` (a list of expressions, no parentheses): every element must be found; all are returned;
+    - ``for x in xs if cond`` (a comprehension clause copied alone): the comprehensions with these clauses;
+    - several statements: a run of consecutive statements in the same block, in the same order.
+    """
+    text = textwrap.dedent(expression).strip()
+    try:
+        tree = ast.parse(text, mode="eval").body
+    except SyntaxError:
+        tree = None
+    if isinstance(tree, ast.Tuple) and not text.startswith("("):
+        groups = [_single_node(function, ast.unparse(element)) for element in tree.elts]
+        return [node for group in groups for node in group] if all(groups) else []
+    try:
+        clauses = ast.parse(f"[_ {text}]", mode="eval").body.generators  # type: ignore[attr-defined]
+    except (SyntaxError, AttributeError):
+        clauses = None
+    if clauses:
+        wanted = [ast.dump(c, include_attributes=False) for c in clauses]
+        return [n for n in ast.walk(function) if isinstance(n, _COMPREHENSIONS)
+                and [ast.dump(c, include_attributes=False) for c in n.generators] == wanted]
+    return _statement_run(function, text)
+
+
+def _statement_run(function: ast.FunctionDef | ast.AsyncFunctionDef, text: str) -> list[ast.AST]:
+    """Consecutive statements of one block that equal the text. Lines are stripped when the text does not parse
+    as given: the model copies a second line with the indentation it had in the source."""
+    for candidate in (text, "\n".join(line.strip() for line in text.splitlines()) if ":" not in text else None):
+        try:
+            wanted = [ast.dump(s, include_attributes=False) for s in ast.parse(candidate or "").body]
+        except SyntaxError:
+            continue
+        if len(wanted) < 2:
+            return []
+        for node in ast.walk(function):
+            for block in (getattr(node, field, None) for field in ("body", "orelse", "finalbody")):
+                if not isinstance(block, list):
+                    continue
+                dumps = [ast.dump(s, include_attributes=False) for s in block]
+                for start in range(len(dumps) - len(wanted) + 1):
+                    if dumps[start:start + len(wanted)] == wanted:
+                        return block[start:start + len(wanted)]
+        return []
+    return []
+
+
+def _single_node(function: ast.FunctionDef | ast.AsyncFunctionDef, expression: str) -> list[ast.AST]:
     try:
         suspect: ast.AST = ast.parse(expression, mode="eval").body
         kind: type = ast.expr

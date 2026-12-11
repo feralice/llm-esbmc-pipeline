@@ -165,3 +165,17 @@ def test_guard_assumptions_follow_the_spec_types():
     assert guard_assumptions(facts, InputSpec({"s": "str", "n": "int"}, {}, ()), grounded) == (("len(s) > 0",), [])
     assumed, problems = guard_assumptions(facts, InputSpec({"s": "int", "n": "int"}, {}, ()), grounded)
     assert "len(s) > 0" in problems[0]
+
+
+def test_a_public_function_gets_no_assumption_from_its_callers_when_asked():
+    """B6, minimal version: a guard the repository's callers keep is not true of outside callers."""
+    import json
+
+    from research_pipeline.verify.attempts import prepare_spec
+
+    facts, grounded = _facts(ONE_CALLER, "head", "s[0]")
+    text = json.dumps({"params": {"s": "str", "n": "int"}, "attributes": {}, "assumptions": []})
+    _, _, with_guards = prepare_spec(text, grounded, facts, require_property=False)
+    _, _, without = prepare_spec(text, grounded, facts, require_property=False, use_guards=False)
+    assert with_guards == ("len(s) > 0",)
+    assert without == ()

@@ -141,3 +141,40 @@ def test_cpython_only_reproductions_are_listed_below_esbmc_confirmations():
     assert "x.py::g" in section and "KeyError" in section and "t.py" in section
     assert report.index("## Confirmados isolados (1)") < report.index("## Reproduzidos só no CPython")
     assert "x.py::g" not in report.split("## Suspeitas do LLM")[1]
+
+
+NARROWED = '''def ratio(total, count):
+    return total // count
+
+
+def _esbmc_main() -> None:
+    total: int = nondet_int()
+    count: int = nondet_int()
+    __ESBMC_assume(count > 0)
+    ratio(total, count)
+'''
+
+
+def test_safe_verdict_with_a_narrowed_input_is_listed_apart(tmp_path):
+    program = tmp_path / "narrowed.py"
+    program.write_text(NARROWED, encoding="utf-8")
+    report = render_run_report([_result("NOT_CONFIRMED", function="ratio", program_path=str(program))])
+    assert "## Seguros com entrada estreitada (1)" in report
+    assert "`count > 0`" in report
+    assert "não é prova" in report  # says what the list does and does not mean
+
+
+def test_safe_verdict_without_narrowing_or_program_is_not_listed(tmp_path):
+    clean = tmp_path / "clean.py"
+    clean.write_text(NARROWED.replace("    __ESBMC_assume(count > 0)\n", ""), encoding="utf-8")
+    results = [_result("NOT_CONFIRMED", function="ratio", program_path=str(clean)),
+               _result("NOT_CONFIRMED", function="ratio", program_path=str(tmp_path / "missing.py")),
+               _result("NOT_CONFIRMED", function="ratio")]
+    assert "Seguros com entrada estreitada (0)" in render_run_report(results)
+
+
+def test_only_safe_verdicts_are_checked_for_narrowing(tmp_path):
+    program = tmp_path / "narrowed.py"
+    program.write_text(NARROWED, encoding="utf-8")
+    report = render_run_report([_result("CONFIRMED", function="ratio", program_path=str(program))])
+    assert "Seguros com entrada estreitada (0)" in report

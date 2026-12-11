@@ -180,3 +180,34 @@ def test_provenance_finds_checkout_when_build_dir_is_a_symlink_to_another_disk(t
     assert result['repository_root'] == str(root)
     assert result['binary'] == str(elsewhere / 'src/esbmc/esbmc')
     assert len(result['commit']) == 40
+
+
+def release(tmp_path, *, with_marker=True):
+    """An official release: a binary outside any git checkout, with a marker file written when it was downloaded."""
+    folder = tmp_path / 'esbmc-release'
+    binary = folder / 'release/bin/esbmc'
+    binary.parent.mkdir(parents=True)
+    binary.write_text('#!/bin/sh\nprintf "ESBMC version 8.8.0\\n"\n')
+    binary.chmod(0o755)
+    if with_marker:
+        (folder / 'release.json').write_text(json.dumps(
+            {'tag': 'v8.8', 'url': 'https://example.org/esbmc-linux.zip', 'zip_sha256': 'a' * 64,
+             'downloaded_utc': '2026-12-11T04:09:00+00:00'}))
+    return folder, binary
+
+
+def test_official_release_is_accepted_and_recorded_by_tag_and_hash(tmp_path):
+    _, binary = release(tmp_path)
+    result = provenance_module.esbmc_provenance([str(binary)])
+    assert result['commit'] == 'release:v8.8'
+    assert result['version'] == 'ESBMC version 8.8.0'
+    assert len(result['binary_sha256']) == 64
+    assert result['release']['zip_sha256'] == 'a' * 64
+    assert result['repository_root'] is None
+    provenance_module.check_fresh(result)  # no commit date to compare: a release is not older than itself
+
+
+def test_release_without_marker_is_still_refused(tmp_path):
+    _, binary = release(tmp_path, with_marker=False)
+    with pytest.raises(ValueError, match='checkout'):
+        provenance_module.esbmc_provenance([str(binary)])
