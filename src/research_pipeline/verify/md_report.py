@@ -23,7 +23,8 @@ def _cell(value: object, limit: int = 160) -> str:
 
 def _code(value: object, limit: int = 120) -> str:
     text = _cell(value, limit)
-    return f"`{text.replace('`', "'")}`" if text else ""
+    safe = text.replace("`", "'")
+    return f"`{safe}`" if text else ""
 
 
 def _where(result: dict, root: str | None) -> str:
@@ -100,7 +101,7 @@ def render_markdown(report: dict) -> str:
               f"> {detection.get('functions', 0)} função(ões) analisada(s), {len(results)} suspeita(s) enviada(s) ao "
               "ESBMC.", ""]
     if detection.get("failed"):
-        lines += [f"> [!WARNING]", f"> A detecção falhou em {detection['failed']} de {detection.get('functions')} "
+        lines += ["> [!WARNING]", f"> A detecção falhou em {detection['failed']} de {detection.get('functions')} "
                   "funções; o relatório não diz nada sobre elas: "
                   + ", ".join(_code(row.get("function")) for row in failed[:10]), ""]
 
