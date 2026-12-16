@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Scans de repositórios Python da Amazon com o Codex (assinatura ChatGPT), no modo econômico.
-# Uso: bash scripts/scan_amazon_codex_2026-12-15.sh boto3|botocore|aws-lambda-builders|aws-sdk-pandas|powertools|todos
+# Uso: bash scripts/scan_amazon_codex_2026-12-15.sh boto3|botocore|aws-lambda-builders|aws-sdk-pandas|powertools|
+#      aws-cli|sagemaker|chalice|aws-sam-cli|todos
 # Sem YES=1 só simula (não chama a LLM). LIMIT muda o número de funções por repositório (padrão 20).
 # LEAN=1 liga --codex-lean (contexto fixo do Codex de ~15 mil para ~6,3 mil tokens por chamada). O boto3 rodou sem.
 # Configuração: motor de regras com a escada (B3), marca de stub (B4) e entrada pública (B5); no máximo 2 suspeitas
@@ -20,6 +21,10 @@ case $repo in
   aws-lambda-builders) input=$HOME/alvos/aws-lambda-builders ;;
   aws-sdk-pandas) input=$HOME/alvos/aws-sdk-pandas ;;
   powertools) input=$HOME/alvos/powertools ;;
+  aws-cli) input=$HOME/alvos/aws-cli ;;
+  sagemaker) input=$HOME/alvos/sagemaker-python-sdk ;;
+  chalice) input=$HOME/alvos/chalice ;;
+  aws-sam-cli) input=$HOME/alvos/aws-sam-cli ;;
   *) echo "repo desconhecido: $repo" >&2; exit 2 ;;
 esac
 out=$root/artifacts/scan_amazon_codex_2026-12-15/$repo
