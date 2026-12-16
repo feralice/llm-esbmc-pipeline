@@ -44,11 +44,14 @@ LLM_ONLY = "LLM_ONLY"
 # ESBMC and the replay agree, but the failing subscript reads a dict that a stub of a library call returned with
 # free keys: the harness invented the response, so the project is not shown to be at fault.
 DEPENDS_ON_LIBRARY = "DEPENDS_ON_LIBRARY"
+# The ladder (verify/ladder.py) simplified a program ESBMC refused, and ESBMC called the simplified one safe. That
+# says nothing about the original: never a safety verdict, never counted as checked.
+SIMPLIFIED_INCONCLUSIVE = "SIMPLIFIED_INCONCLUSIVE"
 
 VERDICTS = (CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED, GROUNDING_FAILED,
             MISSING_DEPENDENCY, UNSUPPORTED, SPEC_FAILED, ESBMC_TIMEOUT, ESBMC_ERROR, PIPELINE_ERROR, NO_SOURCE,
             VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, LLM_ONLY, BOUND_INCONCLUSIVE, DEPENDS_ON_LIBRARY,
-            HANDLED_BY_CALLER)
+            HANDLED_BY_CALLER, SIMPLIFIED_INCONCLUSIVE)
 # Verdicts reached by a program ESBMC actually checked: the success@k numerator.
 CHECKED = frozenset({CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED,
                      VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, DEPENDS_ON_LIBRARY, HANDLED_BY_CALLER})

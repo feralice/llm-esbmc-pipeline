@@ -12,7 +12,7 @@ alvos=$HOME/alvos
 backend=${BACKEND:-claude_cli}
 model=${MODEL:-sonnet}
 limit=${LIMIT:-40}
-out=$root/artifacts/scan_amazon_2026-11-22/$repo
+out=${OUT:-$root/artifacts/scan_amazon_2026-11-22/$repo}
 
 case $repo in
   pyathena) input=$alvos/PyAthena-upstream ;;

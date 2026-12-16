@@ -203,6 +203,21 @@ def _sandbox_import(name, globals=None, locals=None, fromlist=(), level=0):
 
 
 SEED_RUNS = 100
+# Idea B5: when set, small lists and dicts of scalars are recorded as arguments too (default: only scalars).
+CAPTURE_CONTAINERS = False
+_SCALARS = (str, int, float, bool, type(None))
+
+
+def _recordable(value):
+    if type(value) in _SCALARS:
+        return True
+    if not CAPTURE_CONTAINERS:
+        return False
+    if type(value) is list:
+        return len(value) <= 20 and all(type(v) in _SCALARS for v in value)
+    if type(value) is dict:
+        return len(value) <= 20 and all(type(k) is str and type(v) in _SCALARS for k, v in value.items())
+    return False
 
 
 def _seeded(seeds):
@@ -234,7 +249,7 @@ def _run_once(code, chooser, domains, max_list, target):
             count = frame.f_code.co_argcount + frame.f_code.co_kwonlyargcount
             names = frame.f_code.co_varnames[:count]
             values = frame.f_locals
-            arguments[id(frame)] = {name: values[name] if type(values[name]) in (str, int, float, bool, type(None))
+            arguments[id(frame)] = {name: values[name] if _recordable(values[name])
                                     else "<non-scalar; not captured>" for name in names if name in values}
 
     sys.stdout = io.StringIO()
@@ -306,6 +321,8 @@ def main(program_path, config_path, output_path):
         code = compile(handle.read(), "<program>", "exec", flags=__future__.annotations.compiler_flag)
     with open(config_path, encoding="utf-8") as handle:
         config = json.load(handle)
+    global CAPTURE_CONTAINERS
+    CAPTURE_CONTAINERS = bool(config.get("capture_containers"))
     first, last = config.get("range") or (0, 0)
     target = (config["function"], config["spans"], first, last, config.get("property_line", 0))
     # A wrong-result hypothesis looks for its property's violation, not for an exception at the suspect.

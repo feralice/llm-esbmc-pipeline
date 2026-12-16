@@ -393,6 +393,8 @@ def test_execute_scan_writes_relatorio_md(tmp_path: Path) -> None:
     execute_scan(plan, analyzer=_Analyzer(), spec_llm=None, verify=_fake_verify([]))
     text = (tmp_path / "out" / "relatorio.md").read_text(encoding="utf-8")
     assert "## Confirmados isolados (1)" in text and "## Suspeitas do LLM que o ESBMC não verifica (1)" in text
+    page = (tmp_path / "out" / "relatorio.html").read_text(encoding="utf-8")
+    assert "Bugs confirmados pelo ESBMC (1)" in page and "Suspeitas que o ESBMC não verifica (1)" in page
 
 
 def test_agent_results_without_tokens_report_cost_as_unmeasured(tmp_path: Path) -> None:
@@ -1009,3 +1011,57 @@ def test_scan_duplicates_outside_github_says_so_and_searches_nothing(tmp_path: P
     _prepare_scan(monkeypatch, _FullReviewer({"plausible": True, "cause": "reachable", "reason": "ok"}))
     assert _run_main(monkeypatch, _scan_twice_args(tmp_path, "--scan-duplicates")) == 0
     assert "duplicatas não serão buscadas" in capsys.readouterr().out
+
+
+def test_scan_files_keeps_only_the_functions_of_that_file(tmp_path: Path) -> None:
+    plan = plan_scan(_repo(tmp_path), tmp_path / "out", files=("calc.py",))
+    assert sorted(t.qualname for t in plan.targets) == ["first", "label", "ratio"]
+    assert all(Path(t.file).name == "calc.py" for t in plan.targets)
+
+
+def test_scan_files_refuses_a_file_with_no_selectable_function(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="nada.py"):
+        plan_scan(_repo(tmp_path), tmp_path / "out", files=("nada.py",))
+
+
+def test_cli_scan_accepts_a_file(tmp_path: Path, monkeypatch) -> None:
+    out = tmp_path / "out"
+    assert _run_main(monkeypatch, ["--mode", "scan", "--input", str(_repo(tmp_path) / "app.py"),
+                                   "--output-dir", str(out), "--backend", "openai"]) == 0
+    selection = json.loads((out / "scan_selection.json").read_text(encoding="utf-8"))
+    assert sorted(t["function"] for t in selection["targets"]) == ["head", "mean"]
+
+
+def test_cli_scan_accepts_file_and_function(tmp_path: Path, monkeypatch) -> None:
+    out = tmp_path / "out"
+    assert _run_main(monkeypatch, ["--mode", "scan", "--input", f"{_repo(tmp_path) / 'app.py'}::head",
+                                   "--output-dir", str(out), "--backend", "openai"]) == 0
+    selection = json.loads((out / "scan_selection.json").read_text(encoding="utf-8"))
+    assert [t["function"] for t in selection["targets"]] == ["head"]
+
+
+class _ManyAnalyzer(_Analyzer):
+    def analyze(self, unit):
+        self.units.append(unit)
+        self.telemetry_events.append({"total_tokens": 10})
+        if unit.qualname == "ratio":
+            return [_finding("a / b"), _finding("a + b"), _finding("a - b")]
+        return []
+
+
+def test_scan_cap_sends_only_n_hypotheses_per_function_and_reports_the_rest(tmp_path: Path) -> None:
+    plan = plan_scan(_repo(tmp_path), tmp_path / "out", max_per_function=1)
+    calls: list = []
+    report = execute_scan(plan, analyzer=_ManyAnalyzer(), spec_llm=None, verify=_fake_verify(calls))
+    assert [h.suspect_expression for h in calls[0]["hypotheses"]] == ["a / b"]
+    assert [c["expression"] for c in report["detection"]["capped"]] == ["a + b", "a - b"]
+    assert plan.to_dict()["max_per_function"] == 1
+    assert "Fora da fila por economia (2)" in (tmp_path / "out" / "relatorio.html").read_text(encoding="utf-8")
+
+
+def test_scan_without_cap_sends_every_hypothesis(tmp_path: Path) -> None:
+    plan = plan_scan(_repo(tmp_path), tmp_path / "out")
+    calls: list = []
+    report = execute_scan(plan, analyzer=_ManyAnalyzer(), spec_llm=None, verify=_fake_verify(calls))
+    assert len(calls[0]["hypotheses"]) == 3 and "capped" not in report["detection"]
+    assert "max_per_function" not in plan.to_dict()

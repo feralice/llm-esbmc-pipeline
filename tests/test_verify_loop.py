@@ -10,11 +10,13 @@ from research_pipeline.verify import loop
 from research_pipeline.verify.hypothesis import BugHypothesis
 from research_pipeline.verify.llm_client import SynthResult
 from research_pipeline.verify.outcome import (
+    CHECKED,
     CONFIRMED,
     ESBMC_TIMEOUT,
     GROUNDING_FAILED,
     MISSING_DEPENDENCY,
     NOT_CONFIRMED,
+    SIMPLIFIED_INCONCLUSIVE,
     SPEC_FAILED,
     UNSUPPORTED,
 )
@@ -391,3 +393,174 @@ def test_public_function_gets_no_caller_assumption_only_when_asked(tmp_path, mon
     dropped = _run_context(tmp_path / "b", monkeypatch, FakeLLM([GOOD]), GUARDED, "ratio", "total // count",
                            spec_context="callers", guards_for_public=False)
     assert "caller_assumptions" not in dropped.attempts[-1]
+
+
+# --- the simplification ladder (ideas B3 and B12): off by default, never a safety verdict ---
+
+LADDER_SOURCE = ("def helper(x: int) -> int:\n    return x + 1\n\n\n"
+                 "def ratio(total, count):\n    unused = helper(total)\n    return total // count\n")
+REFUSED = "ERROR: unsupported: GeneratorExp"
+
+
+def _ladder_esbmc(*statuses):
+    """The first three runs are the harness's own attempts (all refused); the rest are the ladder's."""
+    return _esbmc(*statuses, stdout=REFUSED)
+
+
+def _ladder_run(tmp_path, monkeypatch, esbmc, replay=REPRODUCED, **kwargs):
+    return _run_ladder_hypothesis(tmp_path, monkeypatch, FakeLLM([GOOD, GOOD, GOOD]), esbmc, replay, **kwargs)
+
+
+def _run_ladder_hypothesis(tmp_path, monkeypatch, llm, esbmc, replay, **kwargs):
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", esbmc)
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: replay)
+    hypothesis = BugHypothesis("r.py", "ratio", "total // count", category="division_by_zero")
+    return loop.verify_hypothesis(hypothesis, llm=llm, source=LADDER_SOURCE, esbmc_command=["esbmc"], bound=5,
+                                  timeout_seconds=30, work_dir=tmp_path, **kwargs)
+
+
+def test_ladder_is_off_by_default(tmp_path, monkeypatch):
+    esbmc = _ladder_esbmc("tool_error", "tool_error", "tool_error")
+    result = _ladder_run(tmp_path, monkeypatch, esbmc)
+    assert result.verdict == UNSUPPORTED and len(esbmc.calls) == 3
+    assert "ladder" not in result.to_dict()
+
+
+def test_safe_after_simplifying_is_only_inconclusive(tmp_path, monkeypatch):
+    esbmc = _ladder_esbmc("tool_error", "tool_error", "tool_error", "no_violation_found")
+    result = _ladder_run(tmp_path, monkeypatch, esbmc, replay=ReplayVerdict("not_reproduced"), ladder=True)
+    assert result.verdict == SIMPLIFIED_INCONCLUSIVE and result.verdict not in CHECKED
+    assert result.to_dict()["ladder"]["level"] == "A"
+    stubbed = esbmc.calls[3]
+    assert "_stub_value" in stubbed and "return x + 1" not in stubbed
+
+
+def test_level_b_violation_still_needs_the_cpython_replay(tmp_path, monkeypatch):
+    # Level A is also refused; level B gets a violation, and the replay of the original code reproduces it.
+    esbmc = _ladder_esbmc("tool_error", "tool_error", "tool_error", "tool_error", "violation_found")
+    result = _ladder_run(tmp_path, monkeypatch, esbmc, ladder=True)
+    assert result.verdict == CONFIRMED
+    assert result.to_dict()["ladder"]["level"] == "B"
+    assert [t["level"] for t in result.ladder["tried"]] == ["A", "B"]
+    assert "helper" not in esbmc.calls[4].split("def ratio")[1]
+    unreplayed = _ladder_run(tmp_path / "x", monkeypatch,
+                             _ladder_esbmc("tool_error", "tool_error", "tool_error", "tool_error", "violation_found"),
+                             replay=ReplayVerdict("not_reproduced"), ladder=True)
+    assert unreplayed.verdict != CONFIRMED
+
+
+def test_ladder_that_gets_no_verdict_keeps_the_refusal_and_records_it(tmp_path, monkeypatch):
+    esbmc = _ladder_esbmc("tool_error", "tool_error", "tool_error", "tool_error", "tool_error")
+    result = _ladder_run(tmp_path, monkeypatch, esbmc, ladder=True)
+    assert result.verdict == UNSUPPORTED and len(esbmc.calls) == 5
+    assert result.ladder["level"] == "none" and len(result.ladder["tried"]) == 2
+
+
+def test_ladder_runs_when_esbmc_times_out(tmp_path, monkeypatch):
+    # A timeout is retried by check() itself (solvers, longer limit, smaller bounds), so give every one of
+    # those runs the same status, then let the ladder's first run report safe.
+    statuses = ["timeout"] * 8 + ["no_violation_found"]
+    esbmc = _esbmc(*statuses)
+    llm = FakeLLM([GOOD])
+    result = _run_ladder_hypothesis(tmp_path, monkeypatch, llm, esbmc, ReplayVerdict("not_reproduced"), ladder=True)
+    assert result.verdict == SIMPLIFIED_INCONCLUSIVE
+
+
+STUB_SOURCE = ("def ratio(client, n):\n    reply = client.count(n)\n    return 10 // reply\n")
+STUB_SPEC = json.dumps({"params": {"client": "object", "n": "int"}, "attributes": {}, "assumptions": [],
+                        "stubs": {"client.count": "int"}})
+
+
+def _run_stub(tmp_path, monkeypatch, **kwargs):
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", _esbmc("violation_found"))
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: REPRODUCED)
+    hypothesis = BugHypothesis("r.py", "ratio", "10 // reply", category="division_by_zero", line=3)
+    return loop.verify_hypothesis(hypothesis, llm=FakeLLM([STUB_SPEC]), source=STUB_SOURCE,
+                                  esbmc_command=["esbmc"], bound=5, timeout_seconds=30, work_dir=tmp_path,
+                                  **kwargs)
+
+
+def test_real_callee_check_is_off_by_default(tmp_path, monkeypatch):
+    result = _run_stub(tmp_path, monkeypatch)
+    assert result.verdict == CONFIRMED
+    assert "real_callee" not in result.to_dict()
+
+
+def test_a_confirmation_that_uses_a_stubbed_result_is_set_apart_when_asked(tmp_path, monkeypatch):
+    result = _run_stub(tmp_path, monkeypatch, real_callee_check=True)
+    assert result.verdict == "DEPENDS_ON_LIBRARY"
+    assert result.to_dict()["real_callee"]["stub_dependent"] == ["client.count"]
+    assert result.to_dict()["real_callee"]["real_rerun"] is False
+
+
+def test_a_confirmation_without_stub_is_kept_and_records_that_it_was_checked(tmp_path, monkeypatch):
+    result = _run(tmp_path, monkeypatch, FakeLLM([GOOD]), _esbmc("violation_found"))
+    assert result.verdict == CONFIRMED and result.real_callee == {}
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", _esbmc("violation_found"))
+    hypothesis = BugHypothesis("r.py", "ratio", "total // count", category="division_by_zero")
+    checked = loop.verify_hypothesis(hypothesis, llm=FakeLLM([GOOD]), source=SOURCE, esbmc_command=["esbmc"],
+                                     bound=5, timeout_seconds=30, work_dir=tmp_path, real_callee_check=True)
+    assert checked.verdict == CONFIRMED
+    assert checked.to_dict()["real_callee"] == {"checked": True, "stub_dependent": [], "method": "static",
+                                                "real_rerun": False}
+
+
+def _public_entry_run(tmp_path, monkeypatch, source, function, expression, replay, **kwargs):
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", _esbmc("violation_found"))
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: replay)
+    hypothesis = BugHypothesis("r.py", function, expression, category="division_by_zero")
+    return loop.verify_hypothesis(hypothesis, llm=FakeLLM([GOOD]), source=source, esbmc_command=["esbmc"],
+                                  bound=5, timeout_seconds=30, work_dir=tmp_path, **kwargs)
+
+
+ENTRY_SOURCE = ("def _ratio(total, count):\n    return total // count\n\n"
+                "def average(total, count):\n    return _ratio(total, count)\n")
+WITNESS = ReplayVerdict("reproduced", "ZeroDivisionError", 2, arguments={"total": 1, "count": 0})
+
+
+def test_public_entry_check_is_off_by_default(tmp_path, monkeypatch):
+    result = _public_entry_run(tmp_path, monkeypatch, ENTRY_SOURCE, "_ratio", "total // count", WITNESS)
+    assert result.verdict == CONFIRMED
+    assert "public_entry" not in result.to_dict()
+
+
+def test_public_entry_check_records_the_call_that_reproduced_and_keeps_the_verdict(tmp_path, monkeypatch):
+    result = _public_entry_run(tmp_path, monkeypatch, ENTRY_SOURCE, "_ratio", "total // count", WITNESS,
+                               public_entry_check=True)
+    assert result.verdict == CONFIRMED
+    record = result.to_dict()["public_entry"]
+    assert record["status"] == "confirmed_public" and record["call"] == "average(1, 0)"
+
+
+def test_public_entry_with_no_caller_is_its_own_group_and_keeps_the_verdict(tmp_path, monkeypatch):
+    source = "def _ratio(total, count):\n    return total // count\n"
+    result = _public_entry_run(tmp_path, monkeypatch, source, "_ratio", "total // count", WITNESS,
+                               public_entry_check=True)
+    assert result.verdict == CONFIRMED
+    assert result.to_dict()["public_entry"]["status"] == "caller_not_found"
+
+
+def test_public_entry_is_not_recorded_for_what_is_not_confirmed(tmp_path, monkeypatch):
+    missed = ReplayVerdict("not_reproduced")
+    result = _public_entry_run(tmp_path, monkeypatch, ENTRY_SOURCE, "_ratio", "total // count", missed,
+                               public_entry_check=True)
+    assert result.verdict != CONFIRMED and "public_entry" not in result.to_dict()
+
+
+def test_a_list_input_is_recovered_by_rerunning_the_same_inputs(tmp_path, monkeypatch):
+    source = "def _mean(v):\n    return 1 // len(v)\n\ndef average(v):\n    return _mean(v)\n"
+    seen = {}
+
+    def replay(program, function, **kwargs):
+        seen.update(kwargs)
+        arguments = {"v": [] if kwargs.get("capture_containers") else "<non-scalar; not captured>"}
+        return ReplayVerdict("reproduced", "ZeroDivisionError", 2, inputs=[3], arguments=arguments)
+
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", _esbmc("violation_found"))
+    monkeypatch.setattr(loop, "concrete_replay", replay)
+    hypothesis = BugHypothesis("r.py", "_mean", "1 // len(v)", category="division_by_zero")
+    spec = json.dumps({"params": {"v": "list[int]"}, "attributes": {}, "assumptions": []})
+    result = loop.verify_hypothesis(hypothesis, llm=FakeLLM([spec]), source=source, esbmc_command=["esbmc"],
+                                    bound=5, timeout_seconds=30, work_dir=tmp_path, public_entry_check=True)
+    assert result.to_dict()["public_entry"]["call"] == "average([])"
+    assert seen["inputs"] == [3] and seen["capture_containers"] is True

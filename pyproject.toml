@@ -22,6 +22,8 @@ files = [
   "src/research_pipeline/verify/agent_validation.py",
   "src/research_pipeline/verify/agent_scan.py",
   "src/research_pipeline/scan/pipeline.py",
+  "src/research_pipeline/verify/html_report.py",
+  "src/research_pipeline/verify/verdict_groups.py",
 ]
 
 [project]

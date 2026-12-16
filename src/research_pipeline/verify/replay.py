@@ -111,7 +111,8 @@ def _no_network_prefix() -> tuple[str, ...]:
 def concrete_replay(program: Program, function: str, *, max_runs: int = 400,
                     timeout_seconds: int = 20, seeds: dict[str, list] | None = None,
                     seeds_only: bool = False, random_runs: int = 0, seed: int = 0,
-                    inputs: list | None = None) -> ReplayVerdict:
+                    inputs: list | None = None,
+                    capture_containers: bool = False) -> ReplayVerdict:
     """``seeds_only`` runs ESBMC's counterexample values alone: a reproduction then shows those inputs,
     not a search of its own, break the program. ``inputs`` runs exactly that value sequence once."""
     if seeds_only and not any((seeds or {}).values()):
@@ -130,7 +131,7 @@ def concrete_replay(program: Program, function: str, *, max_runs: int = 400,
     config = {"function": function, "spans": spans, "range": target_range,
               "max_runs": max_runs, "deadline_seconds": max(1, timeout_seconds - 3), "seeds": seeds or {},
               "seeds_only": seeds_only, "random_runs": random_runs, "seed": seed,
-              "inputs": inputs, "str_constants": string_constants(source, tuple(target_range)),
+              "inputs": inputs, "capture_containers": capture_containers, "str_constants": string_constants(source, tuple(target_range)),
               "property_line": property_line}
     try:
         with tempfile.TemporaryDirectory(prefix="llm-esbmc-verify-") as temp_dir:

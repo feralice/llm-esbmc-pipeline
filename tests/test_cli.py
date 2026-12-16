@@ -45,3 +45,23 @@ def test_limit_and_focus_are_passed_through():
 def test_unknown_backend_is_rejected():
     with pytest.raises(SystemExit):
         build_parser().parse_args(["scan", "/tmp/repo", "--backend", "gemini"])
+
+
+def test_ladder_flag_is_off_unless_asked():
+    from research_pipeline.cli_args import build_parser
+    assert build_parser().parse_args(["--mode", "scan", "-i", "x"]).ladder is False
+    assert build_parser().parse_args(["--mode", "scan", "-i", "x", "--ladder"]).ladder is True
+
+
+def test_real_callee_check_flag_is_off_unless_asked():
+    from research_pipeline.cli_args import build_parser
+    assert build_parser().parse_args(["--mode", "scan", "-i", "x"]).real_callee_check is False
+    assert build_parser().parse_args(["--mode", "scan", "-i", "x", "--real-callee-check"]).real_callee_check is True
+
+
+def test_public_entry_check_flag_is_off_unless_asked():
+    from research_pipeline.cli_args import build_parser
+    off = build_parser().parse_args(["--mode", "scan", "-i", "x"])
+    assert off.public_entry_check is False and off.public_entry_levels == 2
+    on = build_parser().parse_args(["--mode", "scan", "-i", "x", "--public-entry-check", "--public-entry-levels", "3"])
+    assert on.public_entry_check is True and on.public_entry_levels == 3

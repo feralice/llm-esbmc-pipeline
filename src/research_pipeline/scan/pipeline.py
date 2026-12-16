@@ -41,6 +41,8 @@ from ..verify.levels import (
 from ..verify.loop import run_verify
 from ..verify.outcome import CONFIRMED
 from ..verify.report import summarize
+from ..hypothesis_cap import cap_per_function
+from ..verify.html_report import render_html
 from ..verify.run_report import render_run_report
 from .callgraph import CallGraph, build_callgraph
 from .exposure import exposure, is_public, module_all
@@ -121,6 +123,8 @@ class ScanPlan:
     prefilter: bool = False
     context_retry: bool = False
     dedupe: bool = False
+    files: tuple[str, ...] = ()
+    max_per_function: int | None = None
 
     def to_dict(self) -> dict:
         return {"root": str(self.root), "variants": list(self.variants), "rank": self.rank, "focus": self.focus,
@@ -130,6 +134,8 @@ class ScanPlan:
                 "targets": [t.to_dict() for t in self.targets],
                 **({"repository_context": self.repository_context.config_label} if self.repository_context else {}),
                 **({"prefilter": True} if self.prefilter else {}),
+                **({"files": list(self.files)} if self.files else {}),
+                **({"max_per_function": self.max_per_function} if self.max_per_function else {}),
                 **({"context_retry": True} if self.context_retry else {}),
                 **({"dedupe": True} if self.dedupe else {})}
 
@@ -182,10 +188,11 @@ def _exclusion(graph: CallGraph, function, include_examples: bool) -> str:
 def select_targets(graph: CallGraph, *, limit: int | None = None, rank: str = "callers",
                    include_examples: bool = False, only: tuple[str, ...] = (),
                    excluded: dict[str, int] | None = None, caller_depth: int = 1,
-                   skip: int = 0) -> tuple[list[Target], int]:
+                   skip: int = 0, files: tuple[str, ...] = ()) -> tuple[list[Target], int]:
     """Returns the selection and how many functions were eligible before ``limit``; ``excluded`` receives the
     count left out per reason. ``only`` (keys or qualified names) keeps just those functions, each with its
-    position in the full ranking, so a run on known functions still reports whether the ranking reaches them."""
+    position in the full ranking, so a run on known functions still reports whether the ranking reaches them.
+    ``files`` (paths relative to the root) keeps just the functions of those files, also with their full rank."""
     units = _units_by_location(graph)
     scores = pagerank(graph) if rank == "pagerank" else {}
     counts = excluded if excluded is not None else {}
@@ -214,6 +221,13 @@ def select_targets(graph: CallGraph, *, limit: int | None = None, rank: str = "c
     for position, target in enumerate(targets, 1):
         target.position = position
     total = len(targets)
+    if files:
+        wanted = {Path(name).as_posix() for name in files}
+        in_files = [t for t in targets if Path(t.file).relative_to(graph.root).as_posix() in wanted]
+        missing = sorted(wanted - {Path(t.file).relative_to(graph.root).as_posix() for t in in_files})
+        if missing:
+            raise ValueError(f"nenhuma função selecionável em: {', '.join(missing)}")
+        targets = in_files
     if only:
         missing = [name for name in only if not any(name in (t.key, t.qualname) for t in targets)]
         if missing:
@@ -233,7 +247,8 @@ def plan_scan(root: str | Path, output_dir: str | Path, *, limit: int | None = N
               variants: tuple[str, ...] = DEFAULT_VARIANTS, rank: str = "callers", smells: bool = False,
               focus: str = "", include_examples: bool = False, only: tuple[str, ...] = (),
               caller_depth: int = 1, repository_context: str = "off", prefilter: bool = False,
-              skip: int = 0, context_retry: bool = False, dedupe: bool = False) -> ScanPlan:
+              skip: int = 0, context_retry: bool = False, dedupe: bool = False,
+              files: tuple[str, ...] = (), max_per_function: int | None = None) -> ScanPlan:
     if context_retry and not prefilter:
         raise ValueError("--scan-context-retry requires --scan-prefilter")
     if caller_depth < 1:
@@ -243,9 +258,11 @@ def plan_scan(root: str | Path, output_dir: str | Path, *, limit: int | None = N
     graph = build_callgraph(root, include_tests=include_tests)
     excluded: dict[str, int] = {}
     targets, total = select_targets(graph, limit=limit, rank=rank, include_examples=include_examples,
-                                    only=only, excluded=excluded, caller_depth=caller_depth, skip=skip)
+                                    only=only, excluded=excluded, caller_depth=caller_depth, skip=skip,
+                                    files=files)
     plan = ScanPlan(graph.root, Path(output_dir), graph, targets, variants, estimate_tokens(targets, variants), total,
-                    rank, focus.strip(), excluded, only, caller_depth, prefilter=prefilter, context_retry=context_retry, dedupe=dedupe)
+                    rank, focus.strip(), excluded, only, caller_depth, prefilter=prefilter, context_retry=context_retry, dedupe=dedupe,
+                    files=files, max_per_function=max_per_function)
     if repository_context == "evidence":
         plan.repository_context = collect_repository_context(graph.root, graph)
         for target in targets:
@@ -474,6 +491,12 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
         save()
 
     candidates = [Candidate.from_dict(c) for t in plan.targets for c in checkpoint["detection"][t.key]["candidates"]]
+    capped: list[Candidate] = []
+    if plan.max_per_function:
+        # Token economy (B21): the rest stays in the report, never verified and never counted as safe.
+        candidates, capped = cap_per_function(candidates, plan.max_per_function)
+        if capped:
+            print(f"Limite de {plan.max_per_function} por função: {len(capped)} hipótese(s) fora da fila.")
     hypotheses = list({h.hypothesis_id: h for h in map(BugHypothesis.from_candidate, candidates)}.values())
 
     duplicates: list = []
@@ -509,6 +532,8 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
                      agent=getattr(verify, "label", "").startswith("agent"), capabilities=capabilities)
     if plan.dedupe:
         report["detection"]["duplicates"] = duplicates
+    if plan.max_per_function:
+        report["detection"]["capped"] = [c.to_dict() for c in capped]
     _write_json(plan.output_dir / "scan_report.json", report)
     (plan.output_dir / "scan_summary.md").write_text(summary_markdown(report), encoding="utf-8")
     held = [{"file": t.file, "function": t.qualname, **entry}
@@ -518,7 +543,8 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
     (plan.output_dir / "relatorio.md").write_text(
         render_run_report(results, held=held, detection=(len(plan.targets), errors), root=plan.root, duplicates=duplicates)
         + smells_section(plan.output_dir), encoding="utf-8")
-    print(f"Relatório: {plan.output_dir / 'scan_report.json'}")
+    (plan.output_dir / "relatorio.html").write_text(render_html(report), encoding="utf-8")
+    print(f"Relatório: {plan.output_dir / 'scan_report.json'}; para ler: {plan.output_dir / 'relatorio.html'}")
     return report
 
 

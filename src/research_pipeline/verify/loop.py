@@ -17,14 +17,17 @@ from typing import Protocol
 from research_pipeline.models import ESBMCDirectResult
 
 from ..llm.rate_limit import UsageLimitReached
-from ..scan.callgraph import CallGraph
+from ..scan.callgraph import CallGraph, build_source_callgraph
 from .astutil import undefined_globals
 from .attempts import prepare_spec
 from ..scan.exposure import is_public, module_all
-from .caller_facts import caught_by_callers, collect_facts, render_section
+from .caller_facts import caught_by_callers, collect_facts, function_key, render_section
 from .grounding import Grounded, GroundingFailure, ground
 from .external_origin import stubbed_response_origin
 from .hypothesis import VALUE_ORACLE, BugHypothesis
+from .ladder import run_ladder
+from .public_entry import DEFAULT_LEVELS, check_public_entry, not_checkable
+from .real_callee import RealCalleeCheck, stub_dependence
 from .llm_client import SynthResult, _bound_untrusted
 from .esbmc_run import check, esbmc_output
 from .oracle import convert, refusals
@@ -38,6 +41,7 @@ from .outcome import (
     NO_SOURCE,
     OTHER_FAILURE,
     PIPELINE_ERROR,
+    SIMPLIFIED_INCONCLUSIVE,
     SPEC_FAILED,
     UNSUPPORTED,
     EsbmcReading,
@@ -80,6 +84,9 @@ class VerifyResult:
     healing: list[dict] = field(default_factory=list)
     notebook_version: str = ""
     harness_state: dict | None = None
+    ladder: dict = field(default_factory=dict)
+    real_callee: dict = field(default_factory=dict)
+    public_entry: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -93,6 +100,9 @@ class VerifyResult:
             **({"healing": self.healing} if self.healing else {}),
             **({"notebook_version": self.notebook_version} if self.notebook_version else {}),
             **({"harness_state": self.harness_state} if self.harness_state is not None else {}),
+            **({"ladder": self.ladder} if self.ladder else {}),
+            **({"real_callee": self.real_callee} if self.real_callee else {}),
+            **({"public_entry": self.public_entry} if self.public_entry else {}),
         }
 
 
@@ -203,9 +213,20 @@ def verify_hypothesis(
     timeout_seconds: int, work_dir: Path, max_repairs: int = 2, replay_runs: int = 400,
     strategy: str = "repair", rules: frozenset[str] = ALL_RULES, spec_context: str = "none",
     graph: CallGraph | None = None, fixed_source: str | None = None, replay_source: str | None = None,
-    repository_context: str = "", guards_for_public: bool = True,
+    repository_context: str = "", guards_for_public: bool = True, ladder: bool = False,
+    real_callee_check: bool = False, public_entry_check: bool = False, public_entry_levels: int = DEFAULT_LEVELS,
 ) -> VerifyResult:
-    """``guards_for_public=False`` (idea B6): a public function (``scan/exposure.is_public``) gets no assumption taken
+    """``ladder=True`` (ideas B3 and B12, off by default): when ESBMC still refuses the program after the repairs, or runs
+    out of time, try level A (callees as stubs) then level B (cut to the suspect), see ``verify/ladder.py``. A "safe"
+    there is SIMPLIFIED_INCONCLUSIVE; a violation still needs the CPython replay of the original code.
+    ``real_callee_check=True`` (idea B4, off by default): a CONFIRMED whose suspect expression uses the result of a call
+    the harness stubbed becomes DEPENDS_ON_LIBRARY, and the result gets a ``real_callee`` record (static mark, see
+    ``verify/real_callee.py``; the real callee is not run).
+    ``public_entry_check=True`` (idea B5, minimal, off by default): beside a CONFIRMED, the result gets a ``public_entry``
+    record: the public call (found up to ``public_entry_levels`` callers above the target) that was run in CPython and
+    raised the same error, or ``caller_not_found``, or ``not_reproduced``. The verdict is never changed (see
+    ``verify/public_entry.py``).
+    ``guards_for_public=False`` (idea B6): a public function (``scan/exposure.is_public``) gets no assumption taken
     from its callers' guards; the default keeps the behaviour of every earlier round.
     ``strategy="resample"`` spends the same call budget on independent samples that never see
     the previous error: the baseline a guided repair has to beat (Olausson et al., ICLR 2024).
@@ -296,10 +317,24 @@ def verify_hypothesis(
             feedback = "ESBMC rejected the program: " + _with_line_context(reading.message, program)
             reached = reading.message
             continue
+        if ladder and not value and reading.kind in {"repairable", "timeout"}:
+            climbed = run_ladder(program.source, h.function, h.suspect_expression, path=path,
+                                 esbmc_command=esbmc_command, bound=bound, timeout_seconds=timeout_seconds,
+                                 work_dir=work_dir / path.stem)
+            result.ladder = climbed.record()
+            record["ladder"] = result.ladder
+            if climbed.reading is not None and climbed.esbmc is not None:
+                esbmc, reading, how = climbed.esbmc, climbed.reading, {**climbed.how, "ladder": climbed.level}
+                record.update({"esbmc_status": esbmc.status, "reading": reading.kind, "message": reading.message,
+                               **how, "ladder_program_path": climbed.program_path})
+                if reading.kind == "safe":
+                    return finish(SIMPLIFIED_INCONCLUSIVE, f"level {climbed.level}: ESBMC found the simplified "
+                                  "program safe; this says nothing about the original")
         replay = (ReplayVerdict("unavailable", reason=no_replay) if no_replay
                   else _replay_if_checked(reading, program, grounded, replay_runs, esbmc_output(esbmc)))
         if replay.status in {"not_reproduced", "other_failure"} and reading.kind == "violation" and esbmc_command \
-                and "nondet_str()" in program.source:
+                and "nondet_str()" in program.source \
+                and not how.get("ladder"):
             witness_bound = how["unwind"] if isinstance(how["unwind"], int) and how["unwind"] else bound
             witness_timeout = min(timeout_seconds, 30) if how.get("partial_timeout") else timeout_seconds
             for multi, seconds in ((False, witness_timeout), (True, timeout_seconds)):
@@ -347,8 +382,18 @@ def verify_hypothesis(
             if origin:
                 return finish(DEPENDS_ON_LIBRARY, f"{reading.message}; the dict read comes from the stubbed call "
                                                   f"{origin}(), whose real response the harness does not know")
+        if verdict == CONFIRMED and real_callee_check:
+            invented = stub_dependence(source, grounded)
+            result.real_callee = RealCalleeCheck(True, invented).to_dict()
+            if invented:
+                return finish(DEPENDS_ON_LIBRARY, f"{reading.message}; the suspect expression uses the result of "
+                                                  f"the stubbed call {', '.join(invented)}, whose real value the "
+                                                  "harness does not know")
         if verdict == CONFIRMED and esbmc_command:
             result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command, bound, work_dir)
+        if verdict == CONFIRMED and public_entry_check:
+            result.public_entry = _public_entry_evidence(h, source, graph, program, grounded, replay,
+                                                         public_entry_levels)
         return finish(verdict, reading.message)
     if held is not None:
         result.replay = held[0]
@@ -388,6 +433,24 @@ def _value_outcome(result: VerifyResult, reading: EsbmcReading, esbmc: ESBMCDire
     if control is not None:
         result.control = control.to_dict()
     return verdict, reason
+
+
+def _public_entry_evidence(h: BugHypothesis, source: str, graph: CallGraph | None, program: Program,
+                           grounded: Grounded, replay: ReplayVerdict, levels: int) -> dict:
+    """Idea B5: the evidence record beside a CONFIRMED finding; it never changes the verdict."""
+    try:
+        if graph is None:
+            graph = build_source_callgraph(source, Path(h.file).name)
+    except (SyntaxError, ValueError, RecursionError):
+        return not_checkable("the source does not parse", levels)
+    arguments = replay.arguments
+    if arguments and any(v == "<non-scalar; not captured>" for v in arguments.values()) and replay.inputs is not None:
+        # The same inputs once more, this time keeping small lists and dicts (the first replay kept scalars only).
+        again = concrete_replay(program, grounded.method_name, inputs=replay.inputs, capture_containers=True)
+        if again.status == "reproduced" and again.arguments:
+            arguments = again.arguments
+    key = function_key(graph, h.file, h.function)
+    return check_public_entry(graph, key, source, arguments, replay.exception_type, max_levels=levels)
 
 
 def _pytest_for(program: Program, grounded: Grounded, spec: InputSpec, replay: ReplayVerdict,

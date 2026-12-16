@@ -12,7 +12,7 @@ from research_pipeline.verify.loop import verify_hypothesis
 from research_pipeline.verify.outcome import CONFIRMED, NOT_CONFIRMED, UNVALIDATED
 
 ESBMC = Path(DEFAULT_ESBMC)
-pytestmark = pytest.mark.skipif(not ESBMC.exists(), reason="ESBMC v8.6 wrapper not installed")
+pytestmark = pytest.mark.skipif(not ESBMC.exists(), reason="ESBMC wrapper not installed")
 
 TRACKER = '''class Tracker:
     def __init__(self, mode, cfg):
@@ -169,11 +169,13 @@ def test_bug_past_the_first_bound_is_found_by_raising_it(tmp_path):
     assert result.attempts[-1]["unwind"] == 10
 
 
-def test_member_esbmc_refuses_is_stubbed_and_the_rest_of_re_kept(tmp_path):
+def test_re_sub_and_re_match_are_verified_and_the_bug_confirmed(tmp_path):
+    # ESBMC v8.6 refused re.sub, and the pipeline stubbed that member only (esbmc_refused_members_stubbed; the
+    # mechanism is unit-tested in test_verify_oracle.py). The official v8.8, the default since 11/12/2026, models
+    # re.sub itself: the stub the LLM asked for is ignored and the bug is confirmed on the real call.
     source = ('import re\n\n\ndef clean(s: str):\n    t = re.sub("x", "", s)\n'
               '    if re.match("ab", s):\n        return 0\n    return 10 // len(t)\n')
     result = _verify(tmp_path, "clean", "10 // len(t)", {"stubs": {"_esbmc_re_sub": "str"}}, source=source)
-    assert any(t.startswith("esbmc_refused_members_stubbed:_esbmc_re_sub") for t in result.transforms), result.to_dict()
     assert result.verdict == CONFIRMED, result.to_dict()
 
 

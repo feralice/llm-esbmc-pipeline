@@ -10,6 +10,7 @@ from pathlib import Path
 from .input_range import narrowings
 from .levels import limit_group
 from .outcome import CHECKED
+from .verdict_groups import groups_markdown
 
 _CONFIRMED = ("CONFIRMED",)
 _HANDLED = ("HANDLED_BY_CALLER",)
@@ -113,6 +114,7 @@ def render_run_report(results: list[dict], held: list[dict] | None = None,
               f"controles, {len(simplified)} confirmadas só em código simplificado, {len(cpython)} reproduzidas só no "
               f"CPython, {len(results) - len(confirmed) - len(rejected) - len(simplified) - len(cpython)} não confirmadas (o ESBMC disse seguro, "
               "não decidiu, ou o harness não chegou a rodar)."), "",
+             *groups_markdown([r["verdict"] for r in results]),
              f"## Confirmados isolados ({len(confirmed)})", "",
              *(["confirmado no harness; a entrada usada pode não ser alcançável pelo código real; leia o código e reproduza fora do harness antes de reportar.",
                 "Exige auditoria manual antes de reportar.", ""] if confirmed else []),

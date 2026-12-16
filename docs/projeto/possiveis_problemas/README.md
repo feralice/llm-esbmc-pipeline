@@ -9,15 +9,17 @@ Rodar com `./rodar.sh /caminho/do/esbmc "--no-pointer-check --no-align-check"`. 
 `--unwind 5 --multi-property`. As duas flags extras desligam as checagens de memória dos modelos em C;
 `--no-bounds-check` não pode entrar, porque troca o `IndexError` do Python por `out-of-bounds read in list`.
 
-## Situação no master `8a556e9d68` (01/12/2026)
+## Situação no master `bf59131f0c` (07/12/2026)
 
-ESBMC 8.8.0, compilado em 01/12 do master de `esbmc/esbmc` (Z3 e Bitwuzla), em `~/esbmc-upstream`. SHA-256 em
+ESBMC 8.8.0, compilado em 07/12 do master de `esbmc/esbmc` (só Z3; Bitwuzla desligado no cache), em `~/esbmc-master`. SHA-256 em
 `baseline.json` e em `docs/experimentos/ESBMC_VERSOES.md`. Medido com
-`./rodar.sh ~/esbmc-upstream/build/src/esbmc/esbmc "--no-pointer-check --no-align-check"`. O build de
+`./rodar.sh ~/esbmc-master/build/src/esbmc/esbmc "--no-pointer-check --no-align-check"`. O build de
 `de72a905` foi apagado. Estado das issues conferido no GitHub no mesmo dia.
 
 **Regra de Fernanda (01/12): só abrir issue quando não der para contornar.** Por isso a tabela abaixo tem uma
 coluna de contorno. Nada foi aberto em 01/12; as candidatas estão na seção seguinte, para ela decidir.
+
+**Conferido de novo em 07/12/2026 com `bf59131f0c`: os reprodutores abaixo dão o mesmo resultado de 01/12** (nenhum foi corrigido nos 351 commits novos). A #11152 foi fechada em 06/12; as #10792, #10207, #10352 e #8461 seguem abertas; a #9312 segue fechada, mas o reprodutor 83 ainda é recusado.
 
 **Mudou desde 16/11 (2 reprodutores saíram da pasta):**
 
@@ -26,16 +28,17 @@ coluna de contorno. Nada foi aberto em 01/12; as candidatas estão na seção se
 | 20 (`**kw` no `__init__`) | #9074, fechada em 18/11 | FAILED com `ZeroDivisionError`, como o CPython; trocando `n // 0` por `n // 1`, SUCCESSFUL |
 | 79 (dict aninhado reatribuído) | #10791, fechada em 18/11 | SUCCESSFUL; com `assert len(...) == 2` SUCCESSFUL e com `== 3` FAILED |
 
-**Ainda dão problema (13 reprodutores, 10 deles iguais a 16/11):**
+**Saíram da pasta em 07/12/2026 (não são mais bug do ESBMC; continuam no histórico do git):** 24 (numpy: virou recusa
+explícita de propósito, #9141), 31 (string de tamanho livre, não é erro de veredito), 45 (só a apresentação do
+contraexemplo; #9091 fechada como "not planned") e 51, 52 e 53 (o ESBMC responde certo; o problema é o `pytest_gen`,
+nosso). As seções históricas abaixo ainda citam esses arquivos.
 
-| Arquivo | Veredito em `8a556e9d68` | Issue | Contorno |
+**Ainda dão problema (9 reprodutores, em 07/12/2026):**
+
+| Arquivo | Veredito em `bf59131f0c` | Issue | Contorno |
 |---|---|---|---|
-| `24_numpy_shape_parametro.py` | recusa explícita (`numpy.array()` de valor que não é lista literal) | #9077 fechada; virou recusa (#9141) | nenhum fiel |
-| `31_strip_split_laco.py` | só `unwinding assertion` (laços 6 e 7) | nenhuma | não é erro de veredito: string de tamanho livre |
 | `33_atributo_ausente_uniao.py` | recusa: `storing or passing 'x', which holds an instance of A or B` | #10792 aberta; #8408 fechada em 14/11 | nenhum fiel |
-| `45_nondet_str_contraexemplo.py` | FAILED, sem o valor de `s` | #9091 fechada como "not planned" | nenhum (é apresentação) |
 | `48_atributo_aninhado_campo_none.py` | `Cannot resolve nested attribute: next` | nenhuma | `compat.py` |
-| `51_pytest_metodo.py`, `52_...`, `53_...` | FAILED; gerador de pytest igual a 16/11 | nenhuma | `pytest_gen` trata as chamadas inválidas |
 | `57_global_nondet_str_lida_em_funcao.py` | aborta: `Unexpected index type in computer_pointer_offset` | nenhuma | driver |
 | `65_parametro_reatribuido_dict_get.py` | `Member 'is_none' is not a field of pointer_struct` | rascunho em `issues/` | `compat_rebound_parameter` |
 | `66_desempacotar_getitem_de_atributo.py` | recusa: `Cannot unpack pointer` | rascunho em `issues/` | `compat_attribute_item` |
@@ -69,7 +72,12 @@ sem relação: #10352 e #8461 (contorno a testar: um stub único para o atributo
 
 **Sem reprodutor mínimo ainda (não dá para decidir):**
 
-- udsoncan_291, `__init__` que não chama o da base em todos os caminhos: parente da #11152 (aberta), não igual.
+- udsoncan_291, `__init__` que não chama o da base em todos os caminhos: **mudou em 07/12.** No ESBMC de 07/12
+  (`bf59131f0c`) a recusa de 16/11 ("does not call the base `__init__` ... not modelled") **não aparece mais**:
+  o ESBMC verifica o programa e acha `AttributeError` na leitura de `packstr`. A #11152 foi fechada em 06/12. Não
+  conferi se foi ela que mudou o resultado. Teste: programa remontado sem LLM a partir da especificação gravada
+  no relatório de 16/11 (as duas hipóteses do caso); não é o programa original, que não existe mais em disco.
+  O gabarito espera `UnicodeDecodeError`, então no pipeline seria "outra exceção", não `CONFIRMED`.
 - minimqtt_5, erro novo `Element size cannot be zero` (em um dos três programas).
 - pythoncan_1293, argumento nomeado para `Exception`: um exemplo mínimo (reprodutor tentado e descartado em 01/12)
   passa; falta reduzir a partir do programa de teste completo.
@@ -95,10 +103,7 @@ O estado das issues foi conferido no GitHub no mesmo dia. Os arquivos de resulta
 | Arquivo | Veredito em `de72a905e0` | Issue |
 |---|---|---|
 | `20_kwargs.py` | `Object "kw" not found` | #9074 (aberta) |
-| `24_numpy_shape_parametro.py` | recusa explícita: `numpy.array() of a value that is not a numpy array or a list or tuple literal` | #9077 (fechada: o erro virou recusa explícita, #9141) |
-| `31_strip_split_laco.py` | só `unwinding assertion` (laços 6 e 7) | nenhuma |
 | `33_atributo_ausente_uniao.py` | recusa: `storing or passing 'x', which holds an instance of A or B` | #8408 (fechada em 14/11; o programa da issue, uma chamada de método, passou a dar o veredito certo, mas este reprodutor é outra construção e continua recusado) e #10792 (aberta em 16/11, só para o atributo de `Union`) |
-| `45_nondet_str_contraexemplo.py` | FAILED, sem o valor de `s` | #9091 (fechada como "not planned") |
 | `48_atributo_aninhado_campo_none.py` | `Cannot resolve nested attribute: next` | nenhuma (contorno no `compat.py`) |
 | `51_pytest_metodo.py` | FAILED (`ZeroDivisionError`); o teste gerado chama `media(arg0)` como função solta, e o método é de `Conta` | nenhuma |
 | `52_pytest_varios_args.py` | FAILED (`ZeroDivisionError`); teste gerado `f(arg0,arg1,arg2)` | nenhuma |
@@ -149,10 +154,7 @@ FAILED, então o SUCCESSFUL é o veredito certo e não um erro que passa batido.
 | Arquivo | Veredito em `822227ff96` | Desde `451f54c` | Issue |
 |---|---|---|---|
 | `20_kwargs.py` | `Object "kw" not found` | igual | #9074 (aberta) |
-| `24_numpy_shape_parametro.py` | recusa: `numpy.array() of a value that is not a numpy array or a list or tuple literal` | igual | #9077 (fechada pelo #9141, já era recusa explícita) |
-| `31_strip_split_laco.py` | só `unwinding assertion` (laços 6 e 7) | igual | nenhuma |
 | `33_atributo_ausente_uniao.py` | recusa: `storing or passing 'x', which holds an instance of A or B` | igual | #8408 (aberta) |
-| `45_nondet_str_contraexemplo.py` | FAILED (`return_value$_strcmp$1 != 0`), sem o valor de `s` | igual | #9091 (fechada, "not planned") |
 | `48_atributo_aninhado_campo_none.py` | `Cannot resolve nested attribute: next` | igual | nenhuma |
 | `51_pytest_metodo.py` | FAILED (`ZeroDivisionError`) | igual (gerador de pytest não remedido hoje) | nenhuma |
 | `52_pytest_varios_args.py` | FAILED (`ZeroDivisionError`) | igual (idem) | nenhuma |
@@ -184,10 +186,7 @@ ficaram de 03/11, nenhum mudou de veredito no `rodar.sh`; o gerador de pytest do
 | Arquivo | Construção | CPython | ESBMC `451f54c` | Issue |
 |---|---|---|---|---|
 | `20_kwargs.py` | `kw.get('error')` com `**kw` no `__init__` | `ZeroDivisionError` | `Object "kw" not found` | #9074 (aberta) |
-| `24_numpy_shape_parametro.py` | `np.array(data).shape[1]` com `data: list[list[float]]` | `ZeroDivisionError` | recusa: `numpy.array() of a value that is not a numpy array or a list or tuple literal` | #9077 (fechada pelo #9141, que troca o erro por recusa explícita) |
-| `31_strip_split_laco.py` | `nondet_str().strip().split("\n")` e `split` dentro do laço | executa | com `--unwind 5` termina só com `unwinding assertion` (laços 6 e 7), esperado para string de tamanho livre; com `--unwind 12` continua sem veredito em 300 s (em `c0813af` não terminava nem com `--unwind 5`) | nenhuma: escalonamento do solver com string nondet |
 | `33_atributo_ausente_uniao.py` | `x.size` com `x: Union[A, B]` valendo `B()` | `AttributeError` | recusa: `storing or passing 'x', which holds an instance of A or B` | #8408 (aberta), mesma construção |
-| `45_nondet_str_contraexemplo.py` | `assert s != "ab"` com `s = nondet_str()` | `AssertionError` com `"ab"` | FAILED, sem o valor de `s` no contraexemplo (o trace só tem o `State 1` da linha 5) | #9091 (fechada como "not planned": é apresentação, não verificação) |
 | `48_atributo_aninhado_campo_none.py` | `current.prev.next = ...` com `prev` iniciado em `None` | `AttributeError` | `Cannot resolve nested attribute: next` | nenhuma (contorno no `verify/compat.py`) |
 | `51_pytest_metodo.py` | gerador de pytest num método | ver seção abaixo | mesmo teste gerado de 22/10 | nenhuma |
 | `52_pytest_varios_args.py` | gerador de pytest com vários argumentos | ver seção abaixo | teste gerado já reproduz (mudou sem issue; no d520, igual a 22/10) | nenhuma |

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "qb_bucketsort",
+    "cohort": "sv_quixbugs_amostra",
+    "file": "qb_bucketsort.py",
+    "function": "bucketsort",
+    "expression": "for i, count in enumerate(arr):",
+    "line": 11,
+    "categories": [
+      "wrong_result"
+    ],
+    "expected_type": "",
+    "failure_kind": "valor",
+    "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+    "provenance": {
+      "project": "QuixBugs",
+      "license": "MIT",
+      "source_task": "python/quixbugs/bucketsort_1 e bucketsort_2",
+      "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+    },
+    "spec_sv": "def main() -> None:\n    arr = _sv_verifier.nondet_list(_sv_verifier.nondet_int)\n    k = _sv_verifier.nondet_int()\n    # Precondition: every element of arr is in range(k), with bounds on\n    # len(arr) and k.\n    if not (len(arr) <= 4 and 0 <= k <= 4):\n        return\n    for x in arr:\n        if not (0 <= x < k):\n            return\n    assert bucketsort(arr, k) == sorted(arr)"
+  },
+  {
+    "id": "qb_kth",
+    "cohort": "sv_quixbugs_amostra",
+    "file": "qb_kth.py",
+    "function": "kth",
+    "expression": "return kth(above, k)",
+    "line": 16,
+    "categories": [
+      "wrong_result"
+    ],
+    "expected_type": "",
+    "failure_kind": "valor",
+    "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+    "provenance": {
+      "project": "QuixBugs",
+      "license": "MIT",
+      "source_task": "python/quixbugs/kth_1 e kth_2",
+      "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+    },
+    "spec_sv": "def main() -> None:\n    arr = _sv_verifier.nondet_list(_sv_verifier.nondet_int)\n    k = _sv_verifier.nondet_int()\n    # Precondition 0 <= k < len(arr), with a bound on len(arr).\n    if not (len(arr) <= 5 and 0 <= k < len(arr)):\n        return\n    assert kth(arr, k) == sorted(arr)[k]"
+  },
+  {
+    "id": "qb_to_base",
+    "cohort": "sv_quixbugs_amostra",
+    "file": "qb_to_base.py",
+    "function": "to_base",
+    "expression": "result = result + alphabet[i]",
+    "line": 14,
+    "categories": [
+      "wrong_result"
+    ],
+    "expected_type": "",
+    "failure_kind": "valor",
+    "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+    "provenance": {
+      "project": "QuixBugs",
+      "license": "MIT",
+      "source_task": "python/quixbugs/to_base_1 e to_base_2",
+      "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+    },
+    "spec_sv": "def main() -> None:\n    num = _sv_verifier.nondet_int()\n    b = _sv_verifier.nondet_int()\n    # Precondition num > 0 and 2 <= b <= 36, with a bound on num.\n    if not (1 <= num <= 1000 and 2 <= b <= 36):\n        return\n    assert int(to_base(num, b), b) == num"
+  },
+  {
+    "id": "qb_knapsack",
+    "cohort": "sv_quixbugs_amostra",
+    "file": "qb_knapsack.py",
+    "function": "knapsack",
+    "expression": "if weight < j:",
+    "line": 15,
+    "categories": [
+      "wrong_result"
+    ],
+    "expected_type": "",
+    "failure_kind": "valor",
+    "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+    "provenance": {
+      "project": "QuixBugs",
+      "license": "MIT",
+      "source_task": "python/quixbugs/knapsack_1 e knapsack_2",
+      "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+    },
+    "spec_sv": "def main() -> None:\n    capacity = _sv_verifier.nondet_int()\n    weights = _sv_verifier.nondet_list(_sv_verifier.nondet_int)\n    values = _sv_verifier.nondet_list(_sv_verifier.nondet_int)\n    # Bounds on the input: at most 3 items, with small capacity, positive\n    # weights and small values.\n    n = len(weights)\n    if not (0 <= capacity <= 4 and n <= 3 and len(values) == n):\n        return\n    items = []\n    for i in range(n):\n        if not (1 <= weights[i] <= 4 and 0 <= values[i] <= 3):\n            return\n        items.append((weights[i], values[i]))\n    # The best value over all subsets of the items.\n    best = 0\n    for mask in range(2 ** n):\n        weight = 0\n        value = 0\n        for i in range(n):\n            if mask >> i & 1:\n                weight += weights[i]\n                value += values[i]\n        if weight <= capacity and value > best:\n            best = value\n    assert knapsack(capacity, items) == best"
+  }
+]

@@ -58,3 +58,9 @@ def test_list_records_argument_length_and_elements_and_replays_exactly():
 def test_fixed_input_still_obeys_assumptions():
     p = program('def f(n):\n    return 1 // n\n\nn = nondet_int()\n__ESBMC_assume(n != 0)\nf(n)\n')
     assert concrete_replay(p, 'f', inputs=[0]).status == 'not_reproduced'
+
+
+def test_containers_are_recorded_as_arguments_only_when_asked():
+    p = program('def f(v):\n    return 1 // len(v)\n\nf([])\n')
+    assert concrete_replay(p, 'f', inputs=[]).arguments == {"v": "<non-scalar; not captured>"}
+    assert concrete_replay(p, 'f', inputs=[], capture_containers=True).arguments == {"v": []}

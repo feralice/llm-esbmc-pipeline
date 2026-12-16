@@ -1,46 +1,22 @@
 {
   "identity": {
     "command": [
-      "/home/fernanda/esbmc-upstream/build/src/esbmc/esbmc"
+      "/home/fernanda/esbmc-master/build/src/esbmc/esbmc"
     ],
     "version": "ESBMC version 8.8.0 64-bit x86_64 linux",
-    "commit": "8a556e9d68 (master upstream, 01/12/2026)",
+    "commit": "bf59131f0c (master upstream, 07/12/2026)",
     "files": {
-      "/home/fernanda/esbmc-upstream/build/src/esbmc/esbmc": "b04c2e3f32cd2c91bde4c8b6780d5299ae4bbfc82e5ff8e2e78f684870ecd8bc"
+      "/home/fernanda/esbmc-master/build/src/esbmc/esbmc": "7cf40c024b8047d1f05d917761967a6278b1eea692e8314bd1be1c235ef07924"
     }
   },
   "outcomes": {
-    "24_numpy_shape_parametro.py": {
-      "outcome": "refused",
-      "detail": "ERROR: TypeError: numpy.array() of a value that is not a numpy array or a list or tuple literal is n"
-    },
-    "31_strip_split_laco.py": {
-      "outcome": "timeout",
-      "detail": "FAILED (unwinding assertion loop 6; unwinding assertion loop 7)"
-    },
     "33_atributo_ausente_uniao.py": {
       "outcome": "refused",
       "detail": "ERROR: 33_atributo_ausente_uniao.py:24:13: storing or passing 'x', which holds an instance of A or B"
     },
-    "45_nondet_str_contraexemplo.py": {
-      "outcome": "failed",
-      "detail": "FAILED (assertion return_value$_strcmp$1 != 0)"
-    },
     "48_atributo_aninhado_campo_none.py": {
       "outcome": "refused",
       "detail": "ERROR: Cannot resolve nested attribute: next"
-    },
-    "51_pytest_metodo.py": {
-      "outcome": "failed",
-      "detail": "FAILED (uncaught exception: ZeroDivisionError)"
-    },
-    "52_pytest_varios_args.py": {
-      "outcome": "failed",
-      "detail": "FAILED (uncaught exception: ZeroDivisionError)"
-    },
-    "53_pytest_str.py": {
-      "outcome": "failed",
-      "detail": "FAILED (uncaught exception: ValueError; unwinding assertion loop 1)"
     },
     "57_global_nondet_str_lida_em_funcao.py": {
       "outcome": "crash",

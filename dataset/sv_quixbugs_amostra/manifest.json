@@ -1,0 +1,93 @@
+{
+  "evaluation_policy": {
+    "detection_scope": "all items; the spec_sv is never shown to the detector",
+    "patch_context_items": []
+  },
+  "description": "QuixBugs sample from SV-Benchmarks (see README.md)",
+  "items": [
+    {
+      "id": "qb_bucketsort",
+      "cohort": "sv_quixbugs_amostra",
+      "file": "qb_bucketsort.py",
+      "function": "bucketsort",
+      "expression": "for i, count in enumerate(arr):",
+      "line": 11,
+      "categories": [
+        "wrong_result"
+      ],
+      "expected_type": "",
+      "failure_kind": "valor",
+      "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+      "provenance": {
+        "project": "QuixBugs",
+        "license": "MIT",
+        "source_task": "python/quixbugs/bucketsort_1 e bucketsort_2",
+        "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+      },
+      "detection_file": "arquivo_com_bug/qb_bucketsort.py"
+    },
+    {
+      "id": "qb_kth",
+      "cohort": "sv_quixbugs_amostra",
+      "file": "qb_kth.py",
+      "function": "kth",
+      "expression": "return kth(above, k)",
+      "line": 16,
+      "categories": [
+        "wrong_result"
+      ],
+      "expected_type": "",
+      "failure_kind": "valor",
+      "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+      "provenance": {
+        "project": "QuixBugs",
+        "license": "MIT",
+        "source_task": "python/quixbugs/kth_1 e kth_2",
+        "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+      },
+      "detection_file": "arquivo_com_bug/qb_kth.py"
+    },
+    {
+      "id": "qb_to_base",
+      "cohort": "sv_quixbugs_amostra",
+      "file": "qb_to_base.py",
+      "function": "to_base",
+      "expression": "result = result + alphabet[i]",
+      "line": 14,
+      "categories": [
+        "wrong_result"
+      ],
+      "expected_type": "",
+      "failure_kind": "valor",
+      "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+      "provenance": {
+        "project": "QuixBugs",
+        "license": "MIT",
+        "source_task": "python/quixbugs/to_base_1 e to_base_2",
+        "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+      },
+      "detection_file": "arquivo_com_bug/qb_to_base.py"
+    },
+    {
+      "id": "qb_knapsack",
+      "cohort": "sv_quixbugs_amostra",
+      "file": "qb_knapsack.py",
+      "function": "knapsack",
+      "expression": "if weight < j:",
+      "line": 15,
+      "categories": [
+        "wrong_result"
+      ],
+      "expected_type": "",
+      "failure_kind": "valor",
+      "failure_kind_source": "sv-benchmarks: assertion-safety false em _1 e true em _2",
+      "provenance": {
+        "project": "QuixBugs",
+        "license": "MIT",
+        "source_task": "python/quixbugs/knapsack_1 e knapsack_2",
+        "repo_url": "https://gitlab.com/sosy-lab/benchmarking/sv-benchmarks"
+      },
+      "detection_file": "arquivo_com_bug/qb_knapsack.py"
+    }
+  ]
+}

@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="CAMINHO",
         help=(
             "Arquivo(s) Python ou diretório. Diretórios são lidos recursivamente. "
-            "No modo scan, um único diretório de repositório."
+            "No modo scan, uma pasta de repositório, um arquivo .py ou arquivo.py::função."
         ),
     )
     parser.add_argument(
@@ -284,6 +284,34 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_false",
         help="Motor verify (ideia B6): em função pública, não usa as guardas dos chamadores como suposição "
              "(só vale com --spec-context callers). Padrão: usa, como nas rodadas anteriores.",
+    )
+    parser.add_argument(
+        "--ladder",
+        action="store_true",
+        help="Motor verify (ideias B3 e B12): se o ESBMC ainda recusa o programa depois dos reparos, ou estoura o "
+             "tempo, tenta o nível A (funções chamadas viram stub) e depois o B (recorte até a suspeita). "
+             "'Seguro' depois de simplificar vale só SIMPLIFIED_INCONCLUSIVE. Padrão: desligado.",
+    )
+    parser.add_argument(
+        "--real-callee-check",
+        action="store_true",
+        help="Motor verify (ideia B4): um CONFIRMED cuja expressão suspeita usa o resultado de uma chamada que o "
+             "harness trocou por stub vira DEPENDS_ON_LIBRARY e ganha o campo real_callee no JSON. Checagem "
+             "estática: não roda a função real. Padrão: desligado.",
+    )
+    parser.add_argument(
+        "--public-entry-check",
+        action="store_true",
+        help="Motor verify (ideia B5, mínima): ao lado de cada CONFIRMED, grava o campo public_entry: a chamada "
+             "pública que o pipeline achou no grafo de chamadas e reproduziu no CPython, ou 'chamador não "
+             "encontrado', ou 'não reproduzida'. Não muda o veredito e não descarta nada. Padrão: desligado.",
+    )
+    parser.add_argument(
+        "--public-entry-levels",
+        type=int,
+        default=2,
+        metavar="N",
+        help="Com --public-entry-check: quantos níveis de chamadores subir até uma função pública. Padrão: 2.",
     )
     parser.add_argument(
         "--verification-sources",

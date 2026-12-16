@@ -199,12 +199,12 @@ LLM é obrigatório: as chamadas HTTP usam `urllib`. Para desenvolvimento, insta
 módulos listados em `pyproject.toml`, não todo o legado.
 
 **Requisito externo:** uma instalação compatível do ESBMC-Python. O padrão atual
-é `~/esbmc-master/esbmc.sh`, substituído por `LLM_ESBMC` ou `--esbmc-command`.
+é a release oficial v8.8 em `~/esbmc-oficial-v8.8/esbmc.sh` (11/12/2026; se não existir, `~/esbmc-master/esbmc.sh`), substituído por `LLM_ESBMC` ou `--esbmc-command`.
 Registre a versão e as flags da instalação usada em cada rodada; resultados
 históricos devem ser reproduzidos com o ambiente correspondente.
 
 ```bash
-"${LLM_ESBMC:-$HOME/esbmc-master/esbmc.sh}" --version
+"${LLM_ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}" --version
 ```
 
 Os workers CPython exigem Linux x86_64/aarch64 com Landlock ABI 3 ou posterior e

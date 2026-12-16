@@ -440,6 +440,10 @@ def _mode_v2_verify(
             strategy=args.spec_strategy,
             spec_context=args.spec_context,
             guards_for_public=args.guards_for_public,
+            ladder=args.ladder,
+            real_callee_check=args.real_callee_check,
+            public_entry_check=args.public_entry_check,
+            public_entry_levels=args.public_entry_levels,
             strict_sources=args.verification_sources_strict,
             fixed_sources=Path(args.fixed_sources) if args.fixed_sources else None,
             rules=ALL_RULES - frozenset(capabilities["disabled_rules"]),
@@ -567,24 +571,44 @@ def _build_synthesizer(args: argparse.Namespace, synth_backend: str, synth_model
     )
 
 
+def scan_target(inputs: list[str]) -> tuple[Path, tuple[str, ...], tuple[str, ...]] | None:
+    """``--input`` of the scan: a folder; a ``.py`` file; or ``file.py::function``. For a file, the root is the
+    folder above its outermost package (the folders with ``__init__.py``), so imports between modules resolve."""
+    if len(inputs) != 1:
+        return None
+    path_text, _, function = inputs[0].partition("::")
+    path = Path(path_text)
+    if path.is_dir() and not function:
+        return path, (), ()
+    if not (path.is_file() and path.suffix == ".py"):
+        return None
+    path = path.resolve()
+    root = path.parent
+    while (root / "__init__.py").exists() and root.parent != root:
+        root = root.parent
+    return root, (path.relative_to(root).as_posix(),), ((function,) if function else ())
+
+
 def mode_scan(args: argparse.Namespace) -> int:
     if args.profile == "congelado":
         print("O perfil congelado exige --mode hybrid ou benchmark; sua procedência é registrada na V2.",
               file=sys.stderr)
         return 1
-    root = Path(args.input[0])
-    if len(args.input) != 1 or not root.is_dir():
-        print("O modo scan recebe um único diretório de repositório em --input.", file=sys.stderr)
+    target = scan_target(args.input)
+    if target is None:
+        print("O modo scan recebe em --input uma pasta, um arquivo .py ou arquivo.py::função.", file=sys.stderr)
         return 1
+    root, files, only = target
     try:
         variants = tuple(v for v in args.v2_variants.split(",") if v) or DEFAULT_SCAN_VARIANTS
         plan = plan_scan(root, args.output_dir or _default_output_dir("scan"), limit=args.scan_limit, variants=variants,
                          include_tests=args.scan_include_tests, rank=args.scan_rank,
                          smells=args.scan_smells, focus=args.scan_focus,
-                         include_examples=args.scan_include_examples, only=tuple(args.scan_only),
+                         include_examples=args.scan_include_examples, only=tuple(args.scan_only) + only,
                          caller_depth=args.scan_caller_depth, repository_context=args.scan_repository_context,
                          prefilter=args.scan_prefilter, skip=args.scan_skip, context_retry=args.scan_context_retry,
-                         dedupe=args.scan_dedupe)
+                         dedupe=args.scan_dedupe, files=files,
+                         max_per_function=args.max_hypotheses_per_function)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -657,6 +681,10 @@ def mode_scan(args: argparse.Namespace) -> int:
                               esbmc_command=args.esbmc_command, bound=args.bound, timeout_seconds=args.timeout,
                               strategy=args.spec_strategy, spec_context=args.spec_context, graph=plan.graph,
                               guards_for_public=args.guards_for_public,
+                              ladder=args.ladder,
+                              real_callee_check=args.real_callee_check,
+                              public_entry_check=args.public_entry_check,
+                              public_entry_levels=args.public_entry_levels,
                               healer=build_healer(args.heal, llm=spec_llm, esbmc_command=args.esbmc_command,
                                                   graph=plan.graph, auto_lessons=args.auto_lessons,
                                                   run_dir=plan.output_dir, kb_content_cache=args.kb_content_cache),
@@ -770,6 +798,10 @@ def mode_v2(args: argparse.Namespace) -> int:
         "spec_strategy": args.spec_strategy,
         "spec_context": args.spec_context,
         "guards_for_public": args.guards_for_public,
+        "ladder": args.ladder,
+        "real_callee_check": args.real_callee_check,
+        "public_entry_check": args.public_entry_check,
+        "public_entry_levels": args.public_entry_levels,
         "bound": args.bound,
         "timeout": args.timeout,
         "llm_timeout": args.llm_timeout,
