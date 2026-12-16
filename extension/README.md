@@ -4,7 +4,8 @@ Command `/verify <target> [options] [focus]`. The target is a folder, a file (`p
 function (`path/file.py::function`, `path/file.py::Class.method`). The call graph picks the functions, the LLM
 points out possible runtime bugs, a harness is built for each suspicion and ESBMC-Python confirms them. The
 report separates the confirmed bugs (each with the failing test) from the LLM's suspicions that were not
-confirmed, and is saved twice: `relatorio.md` and `relatorio.html` (one page, opens in any browser, no server).
+confirmed, and is saved twice: `relatorio.md` (summary, one card per confirmed bug), `relatorio.html` (the same as one page, opens in any
+browser, no server) and `relatorio_detalhado.md` (the full list).
 
 `/verify-repo` is the old name and still works.
 

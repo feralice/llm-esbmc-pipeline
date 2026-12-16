@@ -67,7 +67,7 @@ What the options mean, to tell the user when they ask:
    exit code: anything other than 0 means part of detection failed, and the report starts by listing those
    failures.
 
-5. **Show the result.** Read `$OUT/relatorio.md` and present, with what the report contains, in this order:
+5. **Show the result.** Read `$OUT/relatorio.md` (the summary; `relatorio_detalhado.md` has the full list) and present, with what the report contains, in this order:
    - detection failures, if any (functions that were not analysed);
    - the 5-group summary table;
    - bugs **confirmed by ESBMC**, each with the expression, the input that breaks it and the test, when there is one;

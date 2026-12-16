@@ -59,3 +59,23 @@ def test_confirmed_that_the_public_api_did_not_reproduce_is_a_lead_not_a_bug():
     assert "Confirmados só no programa de teste (1)" in page
     text = render_run_report([public, isolated, unchecked])
     assert "## Confirmados isolados (2)" in text and "## Confirmados só no programa de teste (1)" in text
+
+
+def test_markdown_report_has_summary_cards_and_no_empty_sections():
+    from research_pipeline.verify.md_report import render_markdown
+
+    confirmed = _result("CONFIRMED", "a|b", replay={"exception_type": "KeyError", "message": "'x'"},
+                        public_entry={"checked": True, "status": "confirmed_public", "call": "api({})"})
+    isolated = _result("CONFIRMED", "c", public_entry={"checked": True, "status": "not_reproduced", "reason": "r"})
+    text = render_markdown(_report([confirmed, isolated, _result("NOT_CONFIRMED"), _result("NOT_CONFIRMED")]))
+    assert "**1 bug(s) para olhar primeiro**" in text and "### 1. `m.py::f` · `KeyError`" in text
+    assert "a\\|b" in text and "`api({})`" in text
+    assert "## 🔍 Pistas (não são bugs)" in text and "nenhuma chamada pública" in text
+    assert "o ESBMC disse seguro (até o limite de laços e de tempo; não é prova) (2)" in text
+    assert "Barrados pelos controles" not in text.split("## Resumo")[1].split("## 🐞")[1]
+
+
+def test_markdown_report_without_bugs_says_so():
+    from research_pipeline.verify.md_report import render_markdown
+
+    assert "Nenhum bug confirmado nesta rodada." in render_markdown(_report([_result("LLM_ONLY")]))

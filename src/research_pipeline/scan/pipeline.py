@@ -44,6 +44,7 @@ from ..verify.report import summarize
 from ..hypothesis_cap import cap_per_function
 from ..llm.codex_lean import enabled as codex_lean_enabled
 from ..verify.html_report import render_html
+from ..verify.md_report import render_markdown
 from ..verify.run_report import render_run_report
 from .callgraph import CallGraph, build_callgraph
 from .exposure import exposure, is_public, module_all
@@ -541,7 +542,9 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
             for t in plan.targets for entry in checkpoint["detection"][t.key]["held"]]
     errors = [f"{t.qualname}: {checkpoint['detection'][t.key]['error']}" for t in plan.targets
               if checkpoint["detection"][t.key]["error"]]
-    (plan.output_dir / "relatorio.md").write_text(
+    (plan.output_dir / "relatorio.md").write_text(render_markdown(report) + smells_section(plan.output_dir),
+                                                  encoding="utf-8")
+    (plan.output_dir / "relatorio_detalhado.md").write_text(
         render_run_report(results, held=held, detection=(len(plan.targets), errors), root=plan.root, duplicates=duplicates)
         + smells_section(plan.output_dir), encoding="utf-8")
     (plan.output_dir / "relatorio.html").write_text(render_html(report), encoding="utf-8")

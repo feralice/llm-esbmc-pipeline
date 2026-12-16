@@ -391,7 +391,7 @@ def test_cli_scan_focus_reaches_the_selection(tmp_path: Path, monkeypatch) -> No
 def test_execute_scan_writes_relatorio_md(tmp_path: Path) -> None:
     plan = plan_scan(_repo(tmp_path), tmp_path / "out")
     execute_scan(plan, analyzer=_Analyzer(), spec_llm=None, verify=_fake_verify([]))
-    text = (tmp_path / "out" / "relatorio.md").read_text(encoding="utf-8")
+    text = (tmp_path / "out" / "relatorio_detalhado.md").read_text(encoding="utf-8")
     assert "## Confirmados isolados (1)" in text and "## Suspeitas do LLM que o ESBMC não verifica (1)" in text
     page = (tmp_path / "out" / "relatorio.html").read_text(encoding="utf-8")
     assert "Bugs confirmados pelo ESBMC (1)" in page and "Suspeitas que o ESBMC não verifica (1)" in page
@@ -430,7 +430,7 @@ def test_failed_detection_is_reported_not_read_as_a_clean_repo(tmp_path: Path) -
 
     plan = plan_scan(_repo(tmp_path), tmp_path / "out")
     execute_scan(plan, analyzer=Broken(), spec_llm=None, verify=_fake_verify([]))
-    text = (tmp_path / "out" / "relatorio.md").read_text(encoding="utf-8")
+    text = (tmp_path / "out" / "relatorio_detalhado.md").read_text(encoding="utf-8")
     assert text.index("## A detecção falhou em 5 de 5 funções") < text.index("## Confirmados")
     assert "usage limit" in text
 

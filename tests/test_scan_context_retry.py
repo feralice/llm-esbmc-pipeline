@@ -82,7 +82,7 @@ def test_cli_retry_requires_prefilter(tmp_path, monkeypatch, capsys):
 def test_retry_history_is_visible_in_reports(tmp_path):
     plan = make_plan(tmp_path, context_retry=True)
     execute_scan(plan, analyzer=Analyzer(), spec_llm=None, verify=_fake_verify([]))
-    for filename in ('scan_summary.md', 'relatorio.md'):
+    for filename in ('scan_summary.md', 'relatorio_detalhado.md'):
         text = (plan.output_dir / filename).read_text()
         assert 'refeita com definições' in text
         assert 'helper(x)' in text

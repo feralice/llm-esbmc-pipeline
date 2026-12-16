@@ -33,7 +33,7 @@ def test_dedupe_verifies_only_identical_ast(tmp_path, enabled, second, count):
         if groups:
             assert groups[0]['representante']['file'].endswith('/a.py')
             assert groups[0]['duplicatas'][0]['file'].endswith('/b.py')
-            for filename in ('scan_summary.md', 'relatorio.md'):
+            for filename in ('scan_summary.md', 'relatorio_detalhado.md'):
                 text = (plan.output_dir / filename).read_text()
                 assert '2 hipóteses em 2 funções idênticas, verificadas 1 vez' in text
                 assert 'b.py' in text and 'CONFIRMED' in text

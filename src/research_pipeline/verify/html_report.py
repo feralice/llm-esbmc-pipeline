@@ -11,15 +11,11 @@ import os
 from collections import Counter
 from pathlib import Path
 
+from .report_buckets import CONFIRMED, LEADS, REJECTED
 from .run_report import evidence, public_api_missed
 from .verdict_groups import GROUPS, split_groups
 
-_CONFIRMED = {"CONFIRMED", "VALUE_CONFIRMED"}
-_LEADS = {"CONFIRMED_SIMPLIFIED": "confirmado só em código simplificado pelo agente",
-          "REPRODUCED_CPYTHON": "reproduzido só no CPython, sem veredito do ESBMC",
-          "HANDLED_BY_CALLER": "todo chamador conhecido captura a exceção",
-          "DEPENDS_ON_LIBRARY": "depende de valor inventado por stub de função chamada"}
-_REJECTED = {"FIXED_ALSO_FAILS", "BEHAVIOUR_CHANGED", "STUB_INDUCED"}
+_CONFIRMED, _LEADS, _REJECTED = CONFIRMED, LEADS, REJECTED
 
 _STYLE = """
 body{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1d1d1f}
