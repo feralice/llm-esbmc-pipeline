@@ -11,7 +11,7 @@ import os
 from collections import Counter
 from pathlib import Path
 
-from .run_report import evidence
+from .run_report import evidence, public_api_missed
 from .verdict_groups import GROUPS, split_groups
 
 _CONFIRMED = {"CONFIRMED", "VALUE_CONFIRMED"}
@@ -117,14 +117,27 @@ def render_html(report: dict) -> str:
         out.append('<p class="note">Vereditos fora dos 5 grupos (braço do agente ou níveis de validação, ainda sem '
                    "grupo): " + ", ".join(f"<code>{_e(k)}</code> ({n})" for k, n in sorted(unmapped.items())) + ".</p>")
 
-    confirmed = sorted((r for r in results if r.get("verdict") in _CONFIRMED), key=lambda r: -len(evidence(r)))
+    confirmed = sorted((r for r in results if r.get("verdict") in _CONFIRMED and not public_api_missed(r)),
+                       key=lambda r: -len(evidence(r)))
+    isolated = [r for r in results if public_api_missed(r)]
     out.append(f"<h2>Bugs confirmados pelo ESBMC ({len(confirmed)})</h2>")
     if confirmed:
         out.append('<p class="warn">Confirmado no programa de teste montado pelo pipeline. A entrada pode não ser '
                    "alcançável pelo código real: leia o código e reproduza fora do harness antes de reportar.</p>")
-    out.append(_table(["Onde", "Expressão", "Contraexemplo", "Evidência", "Teste"],
+    out.append(_table(["Onde", "Expressão", "Contraexemplo", "Evidência", "Chamada pública", "Teste"],
                       [[_place(r, root), _expression(r), _counterexample(r),
-                        _e(", ".join(evidence(r)) or "só ESBMC e replay"), _test(r)] for r in confirmed]))
+                        _e(", ".join(evidence(r)) or "só ESBMC e replay"),
+                        f"<code>{_e((r.get('public_entry') or {}).get('call'))}</code>"
+                        if (r.get("public_entry") or {}).get("call") else '<span class="note">não checada</span>',
+                        _test(r)] for r in confirmed]))
+    if isolated:
+        out.append(f"<h2>Confirmados só no programa de teste ({len(isolated)})</h2>")
+        out.append('<p class="note">O ESBMC quebrou a função no programa de teste, mas nenhuma chamada pública levantou o '
+                   "mesmo erro (por exemplo, um <code>None</code> que o harness inventou). Pista, não bug.</p>")
+        out.append(_table(["Onde", "Expressão", "Contraexemplo", "Por que não chegou pela API"],
+                          [[_place(r, root), _expression(r), _counterexample(r),
+                            _e(f"{(r.get('public_entry') or {}).get('status')}: "
+                               f"{(r.get('public_entry') or {}).get('reason', '')}")] for r in isolated]))
 
     leads = [r for r in results if r.get("verdict") in _LEADS]
     out.append(f"<h2>Pistas, não bugs ({len(leads)})</h2>")

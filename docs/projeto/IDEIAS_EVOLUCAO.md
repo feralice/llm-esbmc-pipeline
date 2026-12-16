@@ -711,6 +711,19 @@ B20 o assistente achou no artigo da PGENE601 e nas revisões de 03/12.
   para erros parecidos, para gastar menos reparos. Seria uma variante medida contra a base (B20), não uma troca.
 - `[ ] quali   [ ] dissertação   [ ] fora`
 
+### B28. `None` inventado pelo harness em atributo (caso do boto3, 15/12)
+
+- **Caso:** scan da Amazon com o Codex (15/12), boto3, `ConditionExpressionBuilder._build_name_placeholder`
+  (`boto3/dynamodb/conditions.py`). CONFIRMED com `AttributeError: 'NoneType' object has no attribute 'split'`
+  quando `value.name` é `None`. No programa de teste, a LLM declarou `name: Optional[str]`; no boto3,
+  `AttributeBase.__init__(self, name)` só faz `self.name = name`, então `None` só vem de `Attr(None)` (uso errado da API).
+  A checagem pela entrada pública (B5) não achou função pública que reproduza (`not_reproduced`).
+- **Fernanda (15/12): é falso positivo** ("vamos usar pra melhorar o harness e falar que é falso positivo").
+- **Proposta do assistente:** quando um atributo só recebe um parâmetro do construtor, sem padrão `None` e sem
+  chamador passando `None`, não declarar `Optional`; ou marcar o resultado como "`None` vindo do harness", como a B4
+  faz com stub. Não implementado: os scans estavam rodando (uma mudança por vez, B20).
+- `[ ] quali   [ ] dissertação   [ ] fora`
+
 ## Parte C. Regras de medição
 
 Não são estudos: são o que faz qualquer número da quali ser confiável. **Fernanda disse (01/12):** "número

@@ -48,3 +48,14 @@ def test_markdown_report_has_the_group_table():
     text = render_run_report([_result("CONFIRMED"), _result("UNSUPPORTED"), _result("HARNESS_BROKEN")])
     assert "| confirmado | 1 |" in text and "| não deu para verificar | 1 |" in text
     assert "HARNESS_BROKEN" in text
+
+
+def test_confirmed_that_the_public_api_did_not_reproduce_is_a_lead_not_a_bug():
+    public = _result("CONFIRMED", "a", public_entry={"checked": True, "status": "confirmed_public", "call": "api(0)"})
+    isolated = _result("CONFIRMED", "b", public_entry={"checked": True, "status": "not_reproduced", "reason": "r"})
+    unchecked = _result("CONFIRMED", "c")
+    page = render_html(_report([public, isolated, unchecked]))
+    assert "Bugs confirmados pelo ESBMC (2)" in page and "api(0)" in page
+    assert "Confirmados só no programa de teste (1)" in page
+    text = render_run_report([public, isolated, unchecked])
+    assert "## Confirmados isolados (2)" in text and "## Confirmados só no programa de teste (1)" in text

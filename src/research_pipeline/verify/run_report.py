@@ -21,6 +21,13 @@ _CPYTHON = ("REPRODUCED_CPYTHON",)
 _REJECTED = ("FIXED_ALSO_FAILS", "BEHAVIOUR_CHANGED", "STUB_INDUCED")
 
 
+def public_api_missed(result: dict) -> bool:
+    """A CONFIRMED whose public-entry check ran (B5) and found no public call that raises the same error: ESBMC broke
+    the function only inside the test program. Shown as a lead, never as a bug; the verdict in the JSON is unchanged."""
+    entry = result.get("public_entry") or {}
+    return result.get("verdict") in _CONFIRMED and bool(entry.get("checked")) and entry.get("status") != "confirmed_public"
+
+
 def narrowed_safe(results: list[dict]) -> list[tuple[dict, list]]:
     """Results where ESBMC said "safe" (NOT_CONFIRMED) on a program whose driver narrowed an input before the target
     ran, with the narrowings (Evident, section 4.3.1; ``input_range``). Information only: no verdict changes.
@@ -89,7 +96,9 @@ def render_run_report(results: list[dict], held: list[dict] | None = None,
     """``held``: findings the detection itself marked as not verifiable by ESBMC (a wrong value, the
     environment), each with ``file``, ``function``, ``expression`` and ``explanation``. ``detection``: how many
     functions were analysed and the errors of those that failed, so a failed scan never reads as a clean one."""
-    confirmed = sorted((r for r in results if r["verdict"] in _CONFIRMED), key=lambda r: -len(evidence(r)))
+    confirmed = sorted((r for r in results if r["verdict"] in _CONFIRMED and not public_api_missed(r)),
+                       key=lambda r: -len(evidence(r)))
+    isolated = [r for r in results if public_api_missed(r)]
     handled = [r for r in results if r["verdict"] in _HANDLED]
     simplified = [r for r in results if r["verdict"] in _SIMPLIFIED]
     cpython = sorted((r for r in results if r["verdict"] in _CPYTHON), key=lambda r: -len(evidence(r)))
@@ -119,6 +128,12 @@ def render_run_report(results: list[dict], held: list[dict] | None = None,
              *(["confirmado no harness; a entrada usada pode não ser alcançável pelo código real; leia o código e reproduza fora do harness antes de reportar.",
                 "Exige auditoria manual antes de reportar.", ""] if confirmed else []),
              *(_confirmed(r, root) for r in confirmed), "",
+             *([f"## Confirmados só no programa de teste ({len(isolated)})", "",
+                "O ESBMC quebrou a função no programa de teste, mas a checagem pela entrada pública não achou chamada "
+                "pública que levante o mesmo erro (por exemplo, um `None` que o harness inventou). Pista, não bug.", "",
+                *(f"- {_where(r, root)}: `{r['hypothesis'].get('suspect_expression', '')}`; "
+                  f"{(r.get('public_entry') or {}).get('status')}: {(r.get('public_entry') or {}).get('reason', '')}"
+                  for r in isolated), ""] if isolated else []),
              f"## Tratados pelo chamador ({len(handled)})", "",
              "O ESBMC confirmou a exceção na função isolada, mas todo chamador conhecido a captura. Não chega ao usuário "
              "por esse caminho.", "",
