@@ -1871,3 +1871,14 @@ Escrito em 26/11/2026, depois das rodadas, para registrar versões que faltavam 
 - **Base, concluída (do `scan_summary.md`).** 40 funções, 12 hipóteses, 3 seguradas pela LLM: 1 `CONFIRMED`, 10 `LLM_ONLY`, 1 `BOUND_INCONCLUSIVE`. O `CONFIRMED` ainda não foi conferido à mão.
 - **A24, incompleta.** Parou duas vezes por limite de uso da LLM (semanal e de 5 horas); checkpoint salvo; falta retomar com o mesmo script (`YES=1 bash scripts/scan_pyathena_lote2_2026-12-13.sh a24`). Sem relatório final.
 - **O que isso NÃO permite dizer.** Nada sobre o efeito da `A24` até ela terminar e as hipóteses dos dois braços serem lidas. Uma execução por braço não mede ruído.
+
+## Amazon com o Codex, modo econômico (15/12/2026)
+
+**Estado: em andamento, só o boto3 rodando. Nenhum número ainda.** Fernanda autorizou rodar o boto3 com o Codex ("ta bem, ta rodando com o codex né"); os outros 4 repositórios esperam o gasto medido no boto3.
+
+- **Objetivo.** Ela pediu (15/12) scans de repositórios Python da Amazon, "o máximo possível que não consuma muito token", com o Codex. É um scan sem gabarito (A5), não um experimento da pergunta A.
+- **Configuração.** `scripts/scan_amazon_codex_2026-12-15.sh <repo>`; pipeline no commit `b3e4faf`; ESBMC 8.8.0 oficial; `--backend codex --synth-backend codex`; 20 funções por repositório (PageRank); motor de regras com `--ladder --real-callee-check --public-entry-check`; economia: `--max-hypotheses-per-function 2 --scan-prefilter --scan-dedupe`. Saída: `artifacts/scan_amazon_codex_2026-12-15/<repo>/` (com `relatorio.html`).
+- **Repositórios.** boto3, botocore, aws-lambda-builders, aws-sdk-pandas, powertools (clones em `~/alvos`, commits gravados em `commit_alvo.txt`).
+- **Diferenças em relação aos scans de novembro (mais de uma mudança junta).** Backend (Codex em vez de `sonnet`), sem `--scan-repository-context`, com limite por função e com a escada. Por isso os números **não** se comparam com os scans anteriores.
+- **O que isso NÃO permite dizer.** Sem gabarito, não mede bug perdido; uma execução não mede ruído; as suspeitas além do limite por função não foram verificadas.
+- **Mudança no meio (15/12, pedido de Fernanda: "tô achando muito token ainda, bora ir aumentando as funções").** Medi nas sessões do Codex que ~80% dos tokens de cada chamada eram contexto do próprio Codex (instruções de agente, skills, ferramentas, `AGENTS.md`). Criei `--codex-lean` (`llm/codex_lean.py`): contexto fixo de ~15 mil para ~6,3 mil tokens numa chamada vazia; num teste real de 1 função, detecção 8,6 mil e montagem 7,2 mil tokens, bug de teste confirmado. **O boto3 rodou sem a flag (20 funções); botocore, aws-lambda-builders, aws-sdk-pandas e powertools rodam com a flag e 40 funções cada.** São configurações diferentes: não comparar o boto3 com os outros.

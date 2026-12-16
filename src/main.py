@@ -69,6 +69,7 @@ from research_pipeline.verify.agent_scan import agent_verifier
 from research_pipeline.verify.levels import consolidate, level_summary
 from research_pipeline.verify.healing import build_healer
 from research_pipeline.verify.loop import run_verify
+from research_pipeline.llm.codex_lean import ENV as CODEX_LEAN_ENV
 from research_pipeline.hypothesis_cap import cap_per_function
 from research_pipeline.hypothesis_review import PROMPT_PATH as REVIEW_PROMPT_PATH, review_candidates, split_by_threshold
 from research_pipeline.verify.esbmc_provenance import check_fresh, esbmc_provenance
@@ -1148,6 +1149,8 @@ def main() -> int:
     if args.mode != "scan" and args.scan_repository_context != "off":
         print("--scan-repository-context evidence é exclusivo do modo scan.", file=sys.stderr)
         return 1
+    if args.codex_lean:
+        os.environ[CODEX_LEAN_ENV] = "1"  # read by both codex exec call sites, detection and synthesis
 
 
     dispatch = {

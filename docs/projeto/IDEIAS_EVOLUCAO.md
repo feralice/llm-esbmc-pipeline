@@ -699,6 +699,18 @@ B20 o assistente achou no artigo da PGENE601 e nas revisões de 03/12.
 
 ---
 
+### B27. LangChain, LangGraph e RAG (pergunta de Fernanda, 15/12)
+
+- **Fernanda perguntou (15/12):** "tava dando uma estudada langchain langgraph e rag, seria algo interessante pro pipeline?"
+- **Leitura do assistente (não é decisão):** LangChain e LangGraph são bibliotecas de orquestração; o pipeline já tem a
+  dele, em Python determinístico (detecção, síntese, ESBMC, reexecução, checkpoint e retomada). Trocar por elas não
+  mudaria o resultado e seria engenharia, não pesquisa. RAG (buscar texto relevante e colocar no prompt) já existe em
+  partes: exemplos por semelhança (`--example-pool`, B19), evidências do repositório (`--scan-repository-context
+  evidence`) e o caderno de reparos do agente. Onde um RAG novo poderia ajudar: na montagem do programa para o ESBMC
+  (82% dos tokens na rodada de 16/11), buscando as limitações conhecidas do ESBMC-Python e reparos que já deram certo
+  para erros parecidos, para gastar menos reparos. Seria uma variante medida contra a base (B20), não uma troca.
+- `[ ] quali   [ ] dissertação   [ ] fora`
+
 ## Parte C. Regras de medição
 
 Não são estudos: são o que faz qualquer número da quali ser confiável. **Fernanda disse (01/12):** "número

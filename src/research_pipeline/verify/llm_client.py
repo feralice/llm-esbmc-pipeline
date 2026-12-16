@@ -21,6 +21,7 @@ from ..llm.backends.claude_cli import claude_print_command, claude_workdir, cli_
 from ..llm.failure_policy import (ContextOverflow, DeadlineExceeded, EmptyResponse, FailurePolicy, as_transient,
                                   run_with_policy)
 from ..llm.rate_limit import UsageLimitReached, call_failure, is_daily_quota_exhausted
+from ..llm.codex_lean import lean_args
 from ..llm.telemetry import response_event
 
 _FENCE = re.compile(r"```(?:python|json)?\s*\n(.*?)```", re.DOTALL)
@@ -271,7 +272,7 @@ class LLMClient:
             out_path = Path(handle.name)
         try:
             command = [
-                self.codex_command, "exec",
+                self.codex_command, "exec", *lean_args(),
                 "--sandbox", "read-only",
                 "--json",
                 "-o", str(out_path),

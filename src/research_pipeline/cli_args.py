@@ -252,6 +252,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--heal-triage", action="store_true",
                         help="Não pede reparo para hipóteses que o ESBMC recusou como UNSUPPORTED (economiza chamadas; "
                              "pode perder confirmações que só apareceriam depois do reparo).")
+    parser.add_argument("--codex-lean", action="store_true",
+                        help="Backend codex: chama o codex exec sem as instruções de agente do Codex, sem skills, "
+                             "ferramentas nem AGENTS.md, numa pasta vazia (medido em 15/12: o contexto fixo cai de "
+                             "~15 mil para ~6,3 mil tokens por chamada). Muda a entrada do LLM: rodadas sem a flag não "
+                             "são comparáveis. Ignorada pelos outros backends.")
     parser.add_argument("--claude-isolated", action=argparse.BooleanOptionalAction, default=False,
                         help="Backend claude_cli: envia o prompt do pipeline como prompt de sistema, sem ferramentas, "
                              "skills nem servidores MCP, numa pasta vazia (CLAUDE.md do projeto não é lido; o global e hooks "

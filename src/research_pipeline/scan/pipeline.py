@@ -42,6 +42,7 @@ from ..verify.loop import run_verify
 from ..verify.outcome import CONFIRMED
 from ..verify.report import summarize
 from ..hypothesis_cap import cap_per_function
+from ..llm.codex_lean import enabled as codex_lean_enabled
 from ..verify.html_report import render_html
 from ..verify.run_report import render_run_report
 from .callgraph import CallGraph, build_callgraph
@@ -659,6 +660,7 @@ def _report(plan: ScanPlan, detection: dict, hypotheses: list[BugHypothesis], re
         "created_at": datetime.now(timezone.utc).isoformat(),
         "config": {"root": str(plan.root), "variants": list(plan.variants),
                    "model": getattr(analyzer, "model", ""), "caller_depth": plan.caller_depth,
+                   "codex_lean": codex_lean_enabled(),
                    "capabilities": capabilities, "repository": _git_state(plan.root, at_root=True),
                    "pipeline": _git_state(Path(__file__).resolve().parent)},
         "graph": plan.graph.stats(),

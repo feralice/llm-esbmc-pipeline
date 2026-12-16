@@ -6,6 +6,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from ..codex_lean import lean_args
 from ...models import CodeUnit, Finding
 from ..findings import (
     coerce_findings_payload,
@@ -78,6 +79,7 @@ class CodexAnalyzer:
             command = [
                 self.codex_command,
                 "exec",
+                *lean_args(),
                 "--sandbox",
                 "read-only",
                 "--json",
