@@ -220,7 +220,7 @@ def verify_hypothesis(
     graph: CallGraph | None = None, fixed_source: str | None = None, replay_source: str | None = None,
     repository_context: str = "", guards_for_public: bool = True, ladder: bool = False,
     real_callee_check: bool = False, public_entry_check: bool = False, public_entry_levels: int = DEFAULT_LEVELS,
-    none_check: bool = False,
+    none_check: bool = False, stop_repeated_repair: bool = False,
 ) -> VerifyResult:
     """``ladder=True`` (ideas B3 and B12, off by default): when ESBMC still refuses the program after the repairs, or runs
     out of time, try level A (callees as stubs) then level B (cut to the suspect), see ``verify/ladder.py``. A "safe"
@@ -231,6 +231,9 @@ def verify_hypothesis(
     ``none_check=True`` (idea B28, marking form, off by default): a CONFIRMED whose failing operand is an input the
     harness set to None with no sign in the code that it can be None becomes INVENTED_NONE, with a ``none_origin``
     record (static, see ``verify/none_origin.py``).
+    ``stop_repeated_repair=True`` (off by default): when a repair returns the same specification and ESBMC repeats
+    the same refusal, stop repairing (go to the ladder, if on): the next round would see the same input. Measured
+    on the AWS scans of 15-17/12/2026: 41 of 281 synthesis calls, about 14% of the synthesis tokens.
     ``public_entry_check=True`` (idea B5, minimal, off by default): beside a CONFIRMED, the result gets a ``public_entry``
     record: the public call (found up to ``public_entry_levels`` callers above the target) that was run in CPython and
     raised the same error, or ``caller_not_found``, or ``not_reproduced``. The verdict is never changed (see
@@ -274,6 +277,7 @@ def verify_hypothesis(
     work_dir.mkdir(parents=True, exist_ok=True)
     previous, feedback, last_problems = "", "", []
     refinements, limit, held, reached = 0, 1 + max_repairs, None, ""
+    last_refusal: tuple[str, str] | None = None
     attempt = -1
     while (attempt := attempt + 1) < limit:
         shown_previous, shown_feedback = (previous, feedback) if strategy == "repair" else ("", "")
@@ -322,10 +326,16 @@ def verify_hypothesis(
         esbmc, reading, how = check(path, esbmc_command=esbmc_command, bound=bound,
                                     timeout_seconds=timeout_seconds, work_dir=work_dir / path.stem)
         record.update({"esbmc_status": esbmc.status, "reading": reading.kind, "message": reading.message, **how})
-        if reading.kind == "repairable" and attempt - refinements < max_repairs:
+        repeated = stop_repeated_repair and last_refusal == (reply.harness.strip(), reading.message)
+        if repeated:
+            record["repair_stopped"] = "same specification and same ESBMC refusal as the previous attempt"
+        if reading.kind == "repairable" and attempt - refinements < max_repairs and not repeated:
             feedback = "ESBMC rejected the program: " + _with_line_context(reading.message, program)
             reached = reading.message
+            last_refusal = (reply.harness.strip(), reading.message)
             continue
+        if reading.kind == "repairable":
+            reached = reading.message
         if ladder and not value and reading.kind in {"repairable", "timeout"}:
             climbed = run_ladder(program.source, h.function, h.suspect_expression, path=path,
                                  esbmc_command=esbmc_command, bound=bound, timeout_seconds=timeout_seconds,

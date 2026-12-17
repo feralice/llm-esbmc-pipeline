@@ -594,3 +594,28 @@ def test_a_confirmation_from_an_invented_none_becomes_a_lead_when_asked(tmp_path
     result = _run_none(tmp_path, monkeypatch, none_check=True)
     assert result.verdict == "INVENTED_NONE"
     assert result.to_dict()["none_origin"] == {"checked": True, "invented": ["items"], "method": "static"}
+
+
+@pytest.mark.parametrize("stop, calls", [(False, 3), (True, 2)])
+def test_a_repair_that_repeats_the_spec_and_the_refusal_stops_when_asked(tmp_path, monkeypatch, stop, calls):
+    llm = FakeLLM([GOOD, GOOD, GOOD])
+    esbmc = _esbmc("tool_error", "tool_error", "tool_error", stdout="ERROR: unsupported: GeneratorExp")
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", esbmc)
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: REPRODUCED)
+    hypothesis = BugHypothesis("r.py", "ratio", "total // count", category="division_by_zero")
+    result = loop.verify_hypothesis(hypothesis, llm=llm, source=SOURCE, esbmc_command=["esbmc"], bound=5,
+                                    timeout_seconds=30, work_dir=tmp_path, stop_repeated_repair=stop)
+    assert result.verdict == UNSUPPORTED and len(result.attempts) == calls
+    assert ("repair_stopped" in result.attempts[-1]) == stop
+
+
+def test_a_repair_that_changes_the_spec_keeps_going(tmp_path, monkeypatch):
+    other = json.dumps({"params": {"total": "int", "count": "int"}, "attributes": {}, "assumptions": ["count > 0"]})
+    llm = FakeLLM([GOOD, other, GOOD])
+    esbmc = _esbmc("tool_error", "tool_error", "tool_error", stdout="ERROR: unsupported: GeneratorExp")
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", esbmc)
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: REPRODUCED)
+    hypothesis = BugHypothesis("r.py", "ratio", "total // count", category="division_by_zero")
+    result = loop.verify_hypothesis(hypothesis, llm=llm, source=SOURCE, esbmc_command=["esbmc"], bound=5,
+                                    timeout_seconds=30, work_dir=tmp_path, stop_repeated_repair=True)
+    assert len(result.attempts) == 3

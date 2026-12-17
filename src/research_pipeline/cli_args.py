@@ -42,7 +42,8 @@ PROFILES: dict[str, dict] = {
     # Experiments of the qualification keep one switch at a time (B20) and do not use it.
     "completo": {"ladder": True, "real_callee_check": True, "public_entry_check": True, "scan_value_held": True,
                  "codex_lean": True, "max_hypotheses_per_function": 2, "scan_dedupe": True, "scan_prefilter": True,
-                 "operational_retries": 2, "none_check": True},
+                 "operational_retries": 2, "none_check": True,
+                 "stop_repeated_repair": True},
 }
 
 
@@ -309,6 +310,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Motor verify (ideia B4): um CONFIRMED cuja expressão suspeita usa o resultado de uma chamada que o "
              "harness trocou por stub vira DEPENDS_ON_LIBRARY e ganha o campo real_callee no JSON. Checagem "
              "estática: não roda a função real. Padrão: desligado.",
+    )
+    parser.add_argument(
+        "--stop-repeated-repair",
+        action="store_true",
+        help="Motor verify (economia): se o reparo devolve a mesma especificação e o ESBMC repete a mesma recusa, "
+             "para de reparar (segue para a escada, se ligada). Nos scans da AWS (15-17/12) evitaria 41 de 281 "
+             "chamadas de síntese, cerca de 14%% dos tokens. Padrão: desligado.",
     )
     parser.add_argument(
         "--none-check",

@@ -1921,3 +1921,7 @@ executadas no código atual; Fernanda autorizou a abertura.
   que só a nomeia) que o código nunca trata como sem aquela chave. Reavaliação sem LLM: 4 dos 5 `KeyError`
   confirmados do botocore marcados (`request_dict`, `model`, `shape.members` duas vezes); `d[step]` não, porque `d`
   muda no laço. Somando o `None`: dos 9 confirmados do botocore, 8 sairiam como pista.
+- Economia (17/12): medindo os tokens de síntese dos scans da AWS (boto3, boto3 parte 2, botocore; 2,98 M), 49%
+  foram para casos `LLM_ONLY` (o ESBMC recusa o programa). Em 21 hipóteses o reparo devolveu a mesma
+  especificação e o ESBMC repetiu a mesma recusa; parar ali evitaria 41 de 281 chamadas (≈420 mil tokens, 14%),
+  e em só 1 desses 21 o resultado mudou depois. Feito como `--stop-repeated-repair`, no perfil `completo`.
