@@ -1,0 +1,149 @@
+"""Idea B28, marking form: does the confirmed failure come from a None the harness invented?
+
+The harness may declare an input ``Optional`` and choose ``None`` with no sign in the code that the value can be
+None (boto3, 15 and 17/12/2026: ``self = None``, ``self.meta = None``, ``subresources = None``). Such a CONFIRMED
+becomes INVENTED_NONE, a lead like DEPENDS_ON_LIBRARY: still listed, never counted as a bug of the project.
+
+Static and conservative. The value that was None is read from the CPython message, and only an input the harness
+sets is judged: ``self``, a parameter, or an attribute chain on them. A local variable is never marked, because
+the code itself may produce its None. Evidence that the value can be None, searched in the whole module: a None
+default or an Optional/None annotation of the parameter, ``x is None`` / ``x is not None`` / ``x == None`` /
+``x != None``, an assignment ``x = None`` or an annotation of ``x`` with Optional/None.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from dataclasses import dataclass
+
+from .grounding import Grounded
+
+# CPython messages of an operation on None, and the kind of node whose operand was None.
+_ATTRIBUTE = re.compile(r"'NoneType' object has no attribute '(\w+)'")
+_ITERABLE = re.compile(r"'NoneType' object is not iterable")
+_SUBSCRIPT = re.compile(r"'NoneType' object is not subscriptable")
+_LEN = re.compile(r"object of type 'NoneType' has no len\(\)")
+_CONTAINER = re.compile(r"argument of type 'NoneType' is not (a container or )?iterable")
+
+
+@dataclass(frozen=True)
+class NoneOrigin:
+    checked: bool = False
+    # The inputs that were None with no evidence in the code that they can be, sorted.
+    invented: tuple[str, ...] = ()
+    method: str = "static"
+
+    def to_dict(self) -> dict:
+        return {"checked": self.checked, "invented": list(self.invented), "method": self.method}
+
+
+def _squash(text: str) -> str:
+    return "".join(text.split())
+
+
+def _function(tree: ast.AST, name: str, line: int) -> ast.FunctionDef | ast.AsyncFunctionDef | None:
+    found = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name]
+    for node in found:
+        if line and node.lineno <= line <= (node.end_lineno or node.lineno):
+            return node
+    return found[0] if found else None
+
+
+def _receivers(function: ast.AST, message: str, suspect: str, line: int) -> set[str]:
+    """The expressions that were None, among the nodes of the suspect expression (or of its line)."""
+    def here(node: ast.AST) -> bool:
+        return getattr(node, "lineno", None) == line or (bool(suspect) and _squash(ast.unparse(node)) in suspect)
+
+    found: set[str] = set()
+    if match := _ATTRIBUTE.search(message):
+        found = {ast.unparse(n.value) for n in ast.walk(function)
+                 if isinstance(n, ast.Attribute) and n.attr == match.group(1) and here(n)}
+    elif _ITERABLE.search(message):
+        iters = [n.iter for n in ast.walk(function) if isinstance(n, (ast.For, ast.AsyncFor, ast.comprehension))]
+        found = {ast.unparse(i) for i in iters if here(i)}
+    elif _SUBSCRIPT.search(message):
+        found = {ast.unparse(n.value) for n in ast.walk(function) if isinstance(n, ast.Subscript) and here(n)}
+    elif _CONTAINER.search(message):
+        found = {ast.unparse(n.comparators[0]) for n in ast.walk(function)
+                 if isinstance(n, ast.Compare) and len(n.ops) == 1 and isinstance(n.ops[0], (ast.In, ast.NotIn))
+                 and here(n)}
+    elif _LEN.search(message):
+        found = {ast.unparse(n.args[0]) for n in ast.walk(function)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "len" and n.args
+                 and here(n)}
+    return found
+
+
+def _params(function: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, tuple[ast.arg, ast.expr | None]]:
+    args = function.args
+    positional = [*args.posonlyargs, *args.args]
+    defaults: list[ast.expr | None] = [None] * (len(positional) - len(args.defaults)) + list(args.defaults)
+    table = {a.arg: (a, d) for a, d in zip(positional, defaults)}
+    table.update({a.arg: (a, d) for a, d in zip(args.kwonlyargs, args.kw_defaults)})
+    return table
+
+
+def _says_none(annotation: ast.expr | None) -> bool:
+    return annotation is not None and bool(re.search(r"\b(Optional|None)\b", ast.unparse(annotation)))
+
+
+def _is_none(node: ast.expr | None) -> bool:
+    return isinstance(node, ast.Constant) and node.value is None
+
+
+def _module_evidence(tree: ast.AST, receiver: str) -> bool:
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.Is, ast.IsNot,
+                                                                                              ast.Eq, ast.NotEq)):
+            sides = (node.left, node.comparators[0])
+            if any(_is_none(s) for s in sides) and any(ast.unparse(s) == receiver for s in sides):
+                return True
+        if isinstance(node, ast.Assign) and _is_none(node.value):
+            if any(ast.unparse(t) == receiver for t in node.targets):
+                return True
+        if isinstance(node, ast.AnnAssign) and ast.unparse(node.target) == receiver:
+            if _says_none(node.annotation) or _is_none(node.value):
+                return True
+    return False
+
+
+def _invented(receiver: str, function: ast.FunctionDef | ast.AsyncFunctionDef, tree: ast.AST,
+              is_method: bool) -> bool | None:
+    """True: an input the harness set to None with no evidence; False: evidence found; None: not an input."""
+    try:
+        node = ast.parse(receiver, mode="eval").body
+    except SyntaxError:
+        return None
+    root = node
+    while isinstance(root, ast.Attribute):
+        root = root.value
+    params = _params(function)
+    if not isinstance(root, ast.Name) or root.id not in params:
+        return None
+    if receiver == root.id:
+        if is_method and root.id == next(iter(params)):
+            return True  # the receiver of a method is never None
+        arg, default = params[root.id]
+        if _is_none(default) or _says_none(arg.annotation):
+            return False
+    return not _module_evidence(tree, receiver)
+
+
+def invented_none(source: str, grounded: Grounded, message: str) -> NoneOrigin:
+    """The None inputs behind a confirmed failure that the code gives no reason to expect."""
+    if "NoneType" not in message:
+        return NoneOrigin(checked=True)
+    tree = ast.parse(source)
+    hypothesis = grounded.hypothesis
+    function = _function(tree, grounded.method_name, hypothesis.line)
+    if function is None:
+        return NoneOrigin(checked=True)
+    is_method = any(isinstance(n, ast.ClassDef) and function in n.body for n in ast.walk(tree)) and not any(
+        isinstance(d, ast.Name) and d.id == "staticmethod" for d in function.decorator_list)
+    receivers = _receivers(function, message, _squash(hypothesis.suspect_expression), hypothesis.line)
+    verdicts = {r: _invented(r, function, tree, is_method) for r in receivers}
+    # Conservative: every None operand must be an input with no evidence; one unknown or justified keeps the verdict.
+    if not verdicts or any(v is not True for v in verdicts.values()):
+        return NoneOrigin(checked=True)
+    return NoneOrigin(checked=True, invented=tuple(sorted(verdicts)))

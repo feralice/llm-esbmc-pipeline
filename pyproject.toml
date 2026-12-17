@@ -26,6 +26,7 @@ files = [
   "src/research_pipeline/verify/verdict_groups.py",
   "src/research_pipeline/verify/md_report.py",
   "src/research_pipeline/verify/report_buckets.py",
+  "src/research_pipeline/verify/none_origin.py",
 ]
 
 [project]

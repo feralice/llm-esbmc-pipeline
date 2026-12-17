@@ -564,3 +564,33 @@ def test_a_list_input_is_recovered_by_rerunning_the_same_inputs(tmp_path, monkey
                                     bound=5, timeout_seconds=30, work_dir=tmp_path, public_entry_check=True)
     assert result.to_dict()["public_entry"]["call"] == "average([])"
     assert seen["inputs"] == [3] and seen["capture_containers"] is True
+
+
+NONE_SOURCE = "def names(items):\n    return [i.name for i in items]\n"
+NONE_SPEC = json.dumps({"params": {"items": "Optional[list[str]]"}, "attributes": {}, "assumptions": []})
+NONE_REPLAY = ReplayVerdict("reproduced", "TypeError", 2, message="'NoneType' object is not iterable")
+
+
+def _esbmc_type_error(path, **_):
+    return ESBMCDirectResult(source_file=str(path), status="violation_found", command=["esbmc"], returncode=1,
+                             summary="violation_found", stdout="",
+                             details={"violated_properties": ["uncaught exception: TypeError"], "violated_files": [""]})
+
+
+def _run_none(tmp_path, monkeypatch, **kwargs):
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", _esbmc_type_error)
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: NONE_REPLAY)
+    hypothesis = BugHypothesis("n.py", "names", "[i.name for i in items]", category="type_error", line=2)
+    return loop.verify_hypothesis(hypothesis, llm=FakeLLM([NONE_SPEC]), source=NONE_SOURCE,
+                                  esbmc_command=["esbmc"], bound=5, timeout_seconds=30, work_dir=tmp_path, **kwargs)
+
+
+def test_none_check_is_off_by_default(tmp_path, monkeypatch):
+    result = _run_none(tmp_path, monkeypatch)
+    assert result.verdict == CONFIRMED and "none_origin" not in result.to_dict()
+
+
+def test_a_confirmation_from_an_invented_none_becomes_a_lead_when_asked(tmp_path, monkeypatch):
+    result = _run_none(tmp_path, monkeypatch, none_check=True)
+    assert result.verdict == "INVENTED_NONE"
+    assert result.to_dict()["none_origin"] == {"checked": True, "invented": ["items"], "method": "static"}

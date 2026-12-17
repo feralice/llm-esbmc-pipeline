@@ -13,7 +13,8 @@ CONFIRMED = {"CONFIRMED", "VALUE_CONFIRMED"}
 LEADS = {"CONFIRMED_SIMPLIFIED": "confirmado só em código simplificado pelo agente",
          "REPRODUCED_CPYTHON": "reproduzido só no CPython, sem veredito do ESBMC",
          "HANDLED_BY_CALLER": "todo chamador conhecido captura a exceção",
-         "DEPENDS_ON_LIBRARY": "depende de valor inventado por stub de função chamada"}
+         "DEPENDS_ON_LIBRARY": "depende de valor inventado por stub de função chamada",
+         "INVENTED_NONE": "depende de None inventado: o código não mostra que esse valor pode ser None"}
 REJECTED = {"FIXED_ALSO_FAILS", "BEHAVIOUR_CHANGED", "STUB_INDUCED"}
 ISOLATED_REASON = "confirmado só no programa de teste: nenhuma chamada pública levantou o mesmo erro"
 

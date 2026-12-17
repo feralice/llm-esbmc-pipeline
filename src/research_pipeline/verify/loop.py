@@ -27,6 +27,7 @@ from .external_origin import stubbed_response_origin
 from .hypothesis import VALUE_ORACLE, BugHypothesis
 from .ladder import run_ladder
 from .public_entry import DEFAULT_LEVELS, check_public_entry, not_checkable
+from .none_origin import invented_none
 from .real_callee import RealCalleeCheck, stub_dependence
 from .llm_client import SynthResult, _bound_untrusted
 from .esbmc_run import check, esbmc_output
@@ -35,6 +36,7 @@ from .pytest_gen import pytest_reproducer
 from .outcome import (
     CONFIRMED,
     DEPENDS_ON_LIBRARY,
+    INVENTED_NONE,
     ESBMC_TIMEOUT,
     GROUNDING_FAILED,
     MISSING_DEPENDENCY,
@@ -86,6 +88,7 @@ class VerifyResult:
     harness_state: dict | None = None
     ladder: dict = field(default_factory=dict)
     real_callee: dict = field(default_factory=dict)
+    none_origin: dict = field(default_factory=dict)
     public_entry: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
@@ -102,6 +105,7 @@ class VerifyResult:
             **({"harness_state": self.harness_state} if self.harness_state is not None else {}),
             **({"ladder": self.ladder} if self.ladder else {}),
             **({"real_callee": self.real_callee} if self.real_callee else {}),
+            **({"none_origin": self.none_origin} if self.none_origin else {}),
             **({"public_entry": self.public_entry} if self.public_entry else {}),
         }
 
@@ -215,6 +219,7 @@ def verify_hypothesis(
     graph: CallGraph | None = None, fixed_source: str | None = None, replay_source: str | None = None,
     repository_context: str = "", guards_for_public: bool = True, ladder: bool = False,
     real_callee_check: bool = False, public_entry_check: bool = False, public_entry_levels: int = DEFAULT_LEVELS,
+    none_check: bool = False,
 ) -> VerifyResult:
     """``ladder=True`` (ideas B3 and B12, off by default): when ESBMC still refuses the program after the repairs, or runs
     out of time, try level A (callees as stubs) then level B (cut to the suspect), see ``verify/ladder.py``. A "safe"
@@ -222,6 +227,9 @@ def verify_hypothesis(
     ``real_callee_check=True`` (idea B4, off by default): a CONFIRMED whose suspect expression uses the result of a call
     the harness stubbed becomes DEPENDS_ON_LIBRARY, and the result gets a ``real_callee`` record (static mark, see
     ``verify/real_callee.py``; the real callee is not run).
+    ``none_check=True`` (idea B28, marking form, off by default): a CONFIRMED whose failing operand is an input the
+    harness set to None with no sign in the code that it can be None becomes INVENTED_NONE, with a ``none_origin``
+    record (static, see ``verify/none_origin.py``).
     ``public_entry_check=True`` (idea B5, minimal, off by default): beside a CONFIRMED, the result gets a ``public_entry``
     record: the public call (found up to ``public_entry_levels`` callers above the target) that was run in CPython and
     raised the same error, or ``caller_not_found``, or ``not_reproduced``. The verdict is never changed (see
@@ -389,6 +397,12 @@ def verify_hypothesis(
                 return finish(DEPENDS_ON_LIBRARY, f"{reading.message}; the suspect expression uses the result of "
                                                   f"the stubbed call {', '.join(invented)}, whose real value the "
                                                   "harness does not know")
+        if verdict == CONFIRMED and none_check:
+            origin_none = invented_none(source, grounded, replay.message or "")
+            result.none_origin = origin_none.to_dict()
+            if origin_none.invented:
+                return finish(INVENTED_NONE, f"{reading.message}; {', '.join(origin_none.invented)} was None, which the "
+                                             "harness chose with no sign in the code that it can be None")
         if verdict == CONFIRMED and esbmc_command:
             result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command, bound, work_dir)
         if verdict == CONFIRMED and public_entry_check:

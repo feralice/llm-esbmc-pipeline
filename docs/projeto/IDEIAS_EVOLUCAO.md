@@ -722,6 +722,13 @@ B20 o assistente achou no artigo da PGENE601 e nas revisões de 03/12.
 - **Proposta do assistente:** quando um atributo só recebe um parâmetro do construtor, sem padrão `None` e sem
   chamador passando `None`, não declarar `Optional`; ou marcar o resultado como "`None` vindo do harness", como a B4
   faz com stub. Não implementado: os scans estavam rodando (uma mudança por vez, B20).
+- **Fernanda (17/12): marcar, "faz igual ao stub"** (entre impedir e marcar, escolheu marcar). Feito como
+  `--none-check` (ligado no perfil `completo`): um CONFIRMED cujo operando que era `None` é uma entrada (`self`,
+  parâmetro ou atributo deles) sem sinal no módulo de que pode ser `None` (padrão `None`, anotação `Optional`,
+  `x is None`, `x = None`) vira `INVENTED_NONE`, uma pista com o registro `none_origin`. Variável local nunca é
+  marcada. Reavaliação sem LLM dos 8 confirmados do boto3 (15/12 e parte 2): 6 marcados; os outros 2 são o
+  `UnprocessedItems` (já `DEPENDS_ON_LIBRARY` pela B4) e este `_build_name_placeholder`, em que o `None` chega a
+  um auxiliar (`_split_attribute_name`) e a checagem, que só olha a própria função, não o vê.
 - `[ ] quali   [ ] dissertação   [ ] fora`
 
 ## Parte C. Regras de medição

@@ -1908,3 +1908,11 @@ executadas no código atual; Fernanda autorizou a abertura.
   novas tentativas. A fila da AWS usa `--profile completo` a partir do repositório seguinte ao botocore; o
   boto3 (15/12) e o botocore rodaram sem o caminho de resultado errado e sem a marca nova. O boto3, funções 21 a
   80 do ranking, roda com o perfil completo em `artifacts/scan_amazon_codex_2026-12-15/boto3_parte2/`.
+- Issues no ESBMC a partir dos programas de teste do scan do boto3 que derrubaram o ESBMC (minimizados pela IA,
+  conferidos no 8.8 e no master de 11/12; abertas com autorização de Fernanda, 17/12): #12355 (verdade de Optional
+  ou instância vai ao solver sem conversão), #12356 (SIGSEGV em `dict.get` sem chave numa dict de instâncias),
+  #12357 (dict aninhada devolvida por método, continuação da #10205), #12358 (instância vinda de `dict.get` tida
+  como falsa: falso negativo), #12359 (`{}` em `Optional[dict]` aborta). Um quinto crash já era a #10960, corrigida.
+- B28 (decisão de Fernanda em 17/12: marcar): `--none-check`, no perfil `completo`. Reavaliação sem LLM: 6 dos 8
+  confirmados do boto3 viram `INVENTED_NONE`; a fila da AWS usa a marca a partir do repositório seguinte ao
+  botocore (o boto3 parte 2, já iniciado, roda sem ela).

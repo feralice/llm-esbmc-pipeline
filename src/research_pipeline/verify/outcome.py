@@ -44,6 +44,9 @@ LLM_ONLY = "LLM_ONLY"
 # ESBMC and the replay agree, but the failing subscript reads a dict that a stub of a library call returned with
 # free keys: the harness invented the response, so the project is not shown to be at fault.
 DEPENDS_ON_LIBRARY = "DEPENDS_ON_LIBRARY"
+# ESBMC and the replay agree, but the operand that was None is an input the harness set to None with no sign in
+# the code that it can be None (idea B28, marking form, verify/none_origin.py): a lead, not a bug of the project.
+INVENTED_NONE = "INVENTED_NONE"
 # The ladder (verify/ladder.py) simplified a program ESBMC refused, and ESBMC called the simplified one safe. That
 # says nothing about the original: never a safety verdict, never counted as checked.
 SIMPLIFIED_INCONCLUSIVE = "SIMPLIFIED_INCONCLUSIVE"
@@ -51,10 +54,11 @@ SIMPLIFIED_INCONCLUSIVE = "SIMPLIFIED_INCONCLUSIVE"
 VERDICTS = (CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED, GROUNDING_FAILED,
             MISSING_DEPENDENCY, UNSUPPORTED, SPEC_FAILED, ESBMC_TIMEOUT, ESBMC_ERROR, PIPELINE_ERROR, NO_SOURCE,
             VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, LLM_ONLY, BOUND_INCONCLUSIVE, DEPENDS_ON_LIBRARY,
-            HANDLED_BY_CALLER, SIMPLIFIED_INCONCLUSIVE)
+            HANDLED_BY_CALLER, SIMPLIFIED_INCONCLUSIVE, INVENTED_NONE)
 # Verdicts reached by a program ESBMC actually checked: the success@k numerator.
 CHECKED = frozenset({CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED,
-                     VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, DEPENDS_ON_LIBRARY, HANDLED_BY_CALLER})
+                     VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, DEPENDS_ON_LIBRARY, HANDLED_BY_CALLER,
+                     INVENTED_NONE})
 
 # "inconclusive" is VERIFICATION UNKNOWN or a crash without a verdict, never evidence of safety.
 _SAFE_STATUSES = frozenset({"no_violation_found", "no_vcc_generated"})
