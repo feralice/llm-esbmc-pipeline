@@ -3,7 +3,7 @@ name: verify
 description: Look for runtime bugs in a Python folder, file or function, confirm them with ESBMC and show the final report (confirmed bugs with a test, suspicions apart)
 arguments:
   - name: target
-    description: "A folder, a file (path/to/file.py) or one function (path/to/file.py::function or ::Class.method)"
+    description: "A folder, a file (path/to/file.py), one function (path/to/file.py::function or ::Class.method), or status (progress of the runs)"
     required: true
   - name: options
     description: "Optional words: backend=claude|codex, harness=agente|motor, economia=on, limite=N; anything else is the focus, in free text"
@@ -38,9 +38,16 @@ What the profile turns on, to tell the user when they ask:
   fallbacks above do not apply to it.
 
 1. **Find the pipeline.** Use the `LLM_ESBMC_HOME` environment variable (the llm_esbmc repository folder). If
-   it is not set, ask the user where the pipeline is and stop until you have the answer. From here on `$HOME_P`
+   it is not set and the current folder is inside a git repository whose top folder has `src/main.py` and
+   `extension/commands/verify.md`, use that top folder. Otherwise ask the user where the pipeline is and stop
+   until you have the answer. From here on `$HOME_P`
    is that folder. If `$HOME_P/.venv/bin/python` does not exist, or ESBMC is missing, tell the user to run
    `bash "$HOME_P/extension/instalar.sh"` once, and stop.
+
+   **`status` as the target:** do not run anything. For each folder under `$HOME_P/artifacts/extensao/*/*/` (and
+   any output folder the user names), say whether a run is still going (`pgrep -f` on the folder), the last
+   progress line of its `run.log` (`[N/M] file::function`) and the verdicts so far (count the `-> VERDICT` lines),
+   then stop.
 
 2. **Dry run, no spending.** Before any `cd`, keep the target as an absolute path and the focus in a variable in
    single quotes (replace each `'` in the focus with `'\''`), so no character of the focus becomes a command. For
@@ -76,8 +83,9 @@ What the profile turns on, to tell the user when they ask:
    - detection failures, if any (functions that were not analysed);
    - the 5-group summary table;
    - bugs **confirmed by ESBMC**, each with the expression, the input that breaks it and the test, when there is one;
-   - leads (confirmed only on simplified code, only in CPython, handled by the caller, depending on a stub) and
-     what the controls stopped, as leads, not as bugs;
+   - leads (confirmed only on simplified code, only in CPython, handled by the caller, depending on a stub, on a
+     `None` or on a missing dict key that the test program invented with no sign in the code) and what the
+     controls stopped, as leads, not as bugs;
    - the **LLM's suspicions**, always labelled as suspicions, with the reason they were not confirmed.
 
    Then give the path of `$OUT/relatorio.html`, the same report as a page that opens in any browser, to keep or

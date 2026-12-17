@@ -41,3 +41,10 @@ def test_every_option_of_the_command_is_a_real_flag_and_the_installer_exists():
         assert option in text
     assert "--profile completo" in text and "relatorio.html" in text
     assert (EXTENSION / "instalar.sh").is_file()
+
+
+def test_the_command_finds_the_pipeline_from_inside_the_repository_and_has_a_status_mode():
+    text = " ".join(COMMAND.read_text(encoding="utf-8").split())
+    assert "git repository" in text and "src/main.py" in text
+    assert "`status` as the target" in text and "do not run anything" in text
+    assert "`None`" in text and "missing dict key" in text

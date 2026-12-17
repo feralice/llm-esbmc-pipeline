@@ -51,3 +51,9 @@ The command always does a dry run first and only spends after you confirm. Detec
 function; confirmation, one harness (agent session or engine attempts) per hypothesis. `economia=on` caps that
 at 2 per function. The cost script `scripts/custo_rodada.py <output folder>` gives tokens and the cost the backend
 reported after the run.
+
+## Using it inside this repository
+
+In a Claude Code session opened in this repository, `/verify` works without installing the plugin: the command
+is linked at `.claude/commands/verify.md` (local, not committed) and finds the pipeline from the repository's
+top folder. `/verify status` shows how the runs in `artifacts/extensao/` are going.
