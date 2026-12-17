@@ -15,22 +15,27 @@ arguments:
 Arguments: $ARGUMENTS. The first word is the target. Options are words of the form `key=value` anywhere; the
 rest, if any, is the focus (what to prioritise).
 
+Every run uses `--profile completo`: all the improvements that help find and filter bugs are on together, so
+the user does not pick switches. Options only change what the profile cannot guess:
+
 | Option | Values | Flags it adds to the command |
 |---|---|---|
 | `backend` | `claude` (default), `codex` | `claude`: `--backend claude_cli --agent-backend claude`; `codex`: `--backend codex --agent-backend codex` |
-| `harness` | `agente` (default), `motor` | `agente`: `--scan-verify agent`; `motor`: `--scan-verify engine --ladder --real-callee-check --public-entry-check` |
-| `economia` | `on`, `off` (default) | `on`: `--max-hypotheses-per-function 2 --scan-dedupe` |
+| `harness` | `motor` (default), `agente` | `motor`: `--scan-verify engine`; `agente`: `--scan-verify agent` |
+| `economia` | `on` (default), `off` | `off`: `--max-hypotheses-per-function 1000` (every suspicion goes to ESBMC) |
 | `limite` | a number | `--scan-limit N` (only the first N functions of the ranking) |
 
-What the options mean, to tell the user when they ask:
-- `harness=agente`: the agent writes the test program (harness) for ESBMC and repairs it from the ESBMC message.
-- `harness=motor`: the rule engine builds the harness from the types the LLM gives; when ESBMC refuses it, it
-  tries stubbing the called functions and then cutting the function down to the suspicion (a "safe" there is
-  only inconclusive); a confirmation that depends on a stubbed value is marked `DEPENDS_ON_LIBRARY`, and each
-  confirmation records whether a public caller reproduces it.
-- `economia=on`: at most 2 suspicions per function go to ESBMC (most of the tokens go to building the harness,
-  one per suspicion) and identical functions are verified once. The others are listed in the report as "fora da
-  fila por economia": neither bugs nor safe.
+What the profile turns on, to tell the user when they ask:
+- when ESBMC refuses the test program, it stubs the called functions and then cuts the function down to the
+  suspicion (a "safe" there is only inconclusive);
+- a confirmation that depends on a value a stub invented is a lead, not a bug; each confirmation records whether a
+  public caller reproduces it, and one that no public call reproduces is also a lead;
+- suspicions of a wrong value or state (no exception) go to ESBMC with a property the LLM writes;
+- economy: at most 2 suspicions per function go to ESBMC, identical functions are verified once, a cheap filter
+  drops suspicions the code already rules out, and Codex runs without its agent context. Suspicions left out are
+  listed as "fora da fila por economia": neither bugs nor safe.
+- `harness=agente`: the agent writes the test program itself and repairs it from the ESBMC message; the motor
+  fallbacks above do not apply to it.
 
 1. **Find the pipeline.** Use the `LLM_ESBMC_HOME` environment variable (the llm_esbmc repository folder). If
    it is not set, ask the user where the pipeline is and stop until you have the answer. From here on `$HOME_P`
@@ -47,7 +52,7 @@ What the options mean, to tell the user when they ask:
    NAME=$(basename "${TARGET%%::*}" .py)
    OUT="$HOME_P/artifacts/extensao/<backend>/$NAME"
    cd "$HOME_P" && .venv/bin/python src/main.py --mode scan --input "$TARGET" --output-dir "$OUT" \
-     <backend flags> <economia and limite flags> --scan-rank pagerank --scan-focus "$FOCUS"
+     --profile completo <backend flags> <economia and limite flags> --scan-rank pagerank --scan-focus "$FOCUS"
    ```
 
    Read `$OUT/scan_selection.json` and say, in a few lines: how many functions were chosen, the first five, and

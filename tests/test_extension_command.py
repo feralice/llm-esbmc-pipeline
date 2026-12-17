@@ -39,5 +39,5 @@ def test_every_option_of_the_command_is_a_real_flag_and_the_installer_exists():
     text = COMMAND.read_text(encoding="utf-8")
     for option in ("backend=", "harness=", "economia=", "limite="):
         assert option in text
-    assert "--max-hypotheses-per-function 2" in text and "--ladder" in text and "relatorio.html" in text
+    assert "--profile completo" in text and "relatorio.html" in text
     assert (EXTENSION / "instalar.sh").is_file()

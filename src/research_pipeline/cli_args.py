@@ -38,6 +38,10 @@ PROFILES: dict[str, dict] = {
     "congelado": {"claude_isolated": True, "auto_lessons": False, "operational_retries": 2,
                   "workers": 1, "heal": "error+kb", "require_fresh_esbmc": True,
                   "kb_content_cache": True, "evaluate_by_function": True},
+    # Everything that helps a scan find and filter bugs, on at once (15-17/12/2026): for scans and the extension.
+    # Experiments of the qualification keep one switch at a time (B20) and do not use it.
+    "completo": {"ladder": True, "real_callee_check": True, "public_entry_check": True, "scan_value_held": True,
+                 "codex_lean": True, "max_hypotheses_per_function": 2, "scan_dedupe": True, "scan_prefilter": True},
 }
 
 
@@ -76,7 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
         choices=sorted(PROFILES),
         default=None,
         help="Conjunto de opções: rapido (reparo com teto de 1 rodada e triagem), padrao (nada muda) ou medicao "
-             "(lições automáticas desligadas e retentativa operacional), ou congelado (experimento isolado com ESBMC atualizado). Flags explícitas vencem o perfil.",
+             "(lições automáticas desligadas e retentativa operacional), ou congelado (experimento isolado com ESBMC atualizado), ou completo (scan: escada, marca de stub, entrada pública, "
+             "resultado errado, economia, Codex enxuto, pré-filtro e dedupe juntos). Flags explícitas vencem o perfil.",
     )
     parser.add_argument(
         "--mode",
@@ -402,6 +407,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--scan-only", action="append", default=[], metavar="FUNÇÃO",
                         help="Modo scan: analisa só esta função (nome qualificado, ex.: Classe.metodo, ou chave do "
                              "grafo); repita para várias. A seleção guarda a posição de cada uma no ranking completo.")
+    parser.add_argument("--scan-value-held", action="store_true",
+                        help="Modo scan (ideia A2 no scan): liga a variante A15; uma suspeita que a LLM marca como "
+                             "resultado errado (termina sem exceção, com valor ou estado errado) vai ao ESBMC pelo "
+                             "oráculo de valor (a LLM escreve a pós-condição), em vez de só para leitura humana. "
+                             "Padrão: desligado.")
     parser.add_argument("--scan-focus", default="",
                         help="Modo scan: o que priorizar, em texto livre (ex.: \"só o parsing\"); entra no prompt de "
                              "detecção como preferência, sem mudar as regras.")

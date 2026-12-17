@@ -1065,3 +1065,30 @@ def test_scan_without_cap_sends_every_hypothesis(tmp_path: Path) -> None:
     report = execute_scan(plan, analyzer=_ManyAnalyzer(), spec_llm=None, verify=_fake_verify(calls))
     assert len(calls[0]["hypotheses"]) == 3 and "capped" not in report["detection"]
     assert "max_per_function" not in plan.to_dict()
+
+
+class _WrongResultAnalyzer(_Analyzer):
+    def analyze(self, unit):
+        self.units.append(unit)
+        self.telemetry_events.append({"total_tokens": 10})
+        if unit.qualname != "ratio":
+            return []
+        wrong = _finding("a / b", verifiable=False)
+        wrong.metadata["failure_mode"] = "wrong_result"
+        other = _finding("b", verifiable=False)
+        other.metadata["failure_mode"] = "other"
+        return [wrong, other]
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_scan_value_held_sends_wrong_result_findings_to_the_value_oracle(tmp_path: Path, enabled) -> None:
+    plan = plan_scan(_repo(tmp_path), tmp_path / "out", value_held=enabled)
+    calls: list = []
+    report = execute_scan(plan, analyzer=_WrongResultAnalyzer(), spec_llm=None, verify=_fake_verify(calls))
+    sent = calls[0]["hypotheses"] if calls else []
+    if enabled:
+        assert [(h.suspect_expression, h.oracle) for h in sent] == [("a / b", "value")]
+        assert "A15" in plan.variants and plan.to_dict()["value_held"] is True
+        assert report["detection"]["held"] == 1
+    else:
+        assert sent == [] and "A15" not in plan.variants and "value_held" not in plan.to_dict()

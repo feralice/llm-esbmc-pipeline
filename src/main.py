@@ -609,7 +609,8 @@ def mode_scan(args: argparse.Namespace) -> int:
                          caller_depth=args.scan_caller_depth, repository_context=args.scan_repository_context,
                          prefilter=args.scan_prefilter, skip=args.scan_skip, context_retry=args.scan_context_retry,
                          dedupe=args.scan_dedupe, files=files,
-                         max_per_function=args.max_hypotheses_per_function)
+                         max_per_function=args.max_hypotheses_per_function,
+                         value_held=args.scan_value_held)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 1

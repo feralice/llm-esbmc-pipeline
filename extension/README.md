@@ -28,14 +28,16 @@ ESBMC elsewhere: `export LLM_ESBMC=/path/to/esbmc-wrapper`.
 
 ## Options
 
+Every run uses `--profile completo` (all improvements on together). Options:
+
 | Option | Values | What it does |
 |---|---|---|
 | `backend=` | `claude` (default), `codex` | which subscription pays for the LLM calls |
-| `harness=` | `agente` (default), `motor` | who builds the harness: the agent, or the rule engine with its fallbacks (stub the called functions, cut down to the suspicion) and the checks (stub-dependent confirmation, public caller) |
-| `economia=` | `on`, `off` (default) | at most 2 suspicions per function go to ESBMC, identical functions are verified once; the rest is listed as "fora da fila por economia" |
+| `harness=` | `motor` (default), `agente` | who builds the harness: the rule engine with its fallbacks and checks, or the agent |
+| `economia=` | `on` (default), `off` | `on`: at most 2 suspicions per function go to ESBMC; `off`: all of them |
 | `limite=` | number | only the first N functions of the ranking |
 
-Examples: `/verify src/` · `/verify src/parser.py economia=on` · `/verify src/parser.py::parse_header harness=motor`.
+Examples: `/verify src/` · `/verify src/parser.py economia=off` · `/verify src/parser.py::parse_header harness=motor`.
 
 ## Backend
 

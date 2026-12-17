@@ -43,6 +43,7 @@ from ..verify.outcome import CONFIRMED
 from ..verify.report import summarize
 from ..hypothesis_cap import cap_per_function
 from ..llm.codex_lean import enabled as codex_lean_enabled
+from ..verify.hypothesis import VALUE_ORACLE
 from ..verify.html_report import render_html
 from ..verify.md_report import render_markdown
 from ..verify.run_report import render_run_report
@@ -127,6 +128,7 @@ class ScanPlan:
     dedupe: bool = False
     files: tuple[str, ...] = ()
     max_per_function: int | None = None
+    value_held: bool = False
 
     def to_dict(self) -> dict:
         return {"root": str(self.root), "variants": list(self.variants), "rank": self.rank, "focus": self.focus,
@@ -138,6 +140,7 @@ class ScanPlan:
                 **({"prefilter": True} if self.prefilter else {}),
                 **({"files": list(self.files)} if self.files else {}),
                 **({"max_per_function": self.max_per_function} if self.max_per_function else {}),
+                **({"value_held": True} if self.value_held else {}),
                 **({"context_retry": True} if self.context_retry else {}),
                 **({"dedupe": True} if self.dedupe else {})}
 
@@ -250,13 +253,16 @@ def plan_scan(root: str | Path, output_dir: str | Path, *, limit: int | None = N
               focus: str = "", include_examples: bool = False, only: tuple[str, ...] = (),
               caller_depth: int = 1, repository_context: str = "off", prefilter: bool = False,
               skip: int = 0, context_retry: bool = False, dedupe: bool = False,
-              files: tuple[str, ...] = (), max_per_function: int | None = None) -> ScanPlan:
+              files: tuple[str, ...] = (), max_per_function: int | None = None,
+              value_held: bool = False) -> ScanPlan:
     if context_retry and not prefilter:
         raise ValueError("--scan-context-retry requires --scan-prefilter")
     if caller_depth < 1:
         raise ValueError("--scan-caller-depth must be at least 1")
     if repository_context not in {"off", "evidence"}:
         raise ValueError("repository_context must be off or evidence")
+    if value_held and "A15" not in variants:
+        variants = (*variants, "A15")  # A15 makes the LLM say how the bug shows (failure_mode)
     graph = build_callgraph(root, include_tests=include_tests)
     excluded: dict[str, int] = {}
     targets, total = select_targets(graph, limit=limit, rank=rank, include_examples=include_examples,
@@ -264,7 +270,8 @@ def plan_scan(root: str | Path, output_dir: str | Path, *, limit: int | None = N
                                     files=files)
     plan = ScanPlan(graph.root, Path(output_dir), graph, targets, variants, estimate_tokens(targets, variants), total,
                     rank, focus.strip(), excluded, only, caller_depth, prefilter=prefilter, context_retry=context_retry, dedupe=dedupe,
-                    files=files, max_per_function=max_per_function)
+                    files=files, max_per_function=max_per_function,
+                    value_held=value_held)
     if repository_context == "evidence":
         plan.repository_context = collect_repository_context(graph.root, graph)
         for target in targets:
@@ -390,7 +397,7 @@ def _read_module(path: str) -> str:
         return ""
 
 
-def _detect(analyzer, target: Target, prefilter: bool = False) -> DetectionState:
+def _detect(analyzer, target: Target, prefilter: bool = False, value_held: bool = False) -> DetectionState:
     try:
         findings = analyzer.analyze(target.unit)
     except UsageLimitReached:
@@ -400,6 +407,16 @@ def _detect(analyzer, target: Target, prefilter: bool = False) -> DetectionState
     candidates, held = [], []
     for finding in findings:
         expression = str(finding.metadata.get("expression", ""))
+        # --scan-value-held (A15): a finding the LLM says ends normally with a wrong value or state goes to ESBMC
+        # through the value oracle (the LLM writes the postcondition), as in the dataset mode, instead of only
+        # to human reading.
+        if (not finding.verifiable and value_held
+                and finding.metadata.get("failure_mode") in ("wrong_result", "resultado_errado")):
+            candidates.append(Candidate(file=target.file, function=target.qualname, expression=expression,
+                                        note=finding.explanation,
+                                        violated_property=str(finding.metadata.get("violated_property", "")),
+                                        oracle=VALUE_ORACLE).to_dict())
+            continue
         if not finding.verifiable:
             held.append({"expression": expression, "explanation": finding.explanation})
             continue
@@ -468,7 +485,7 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
         print(f"  [{index}/{len(plan.targets)}] {Path(target.file).name}::{target.qualname}")
         save_context("sent_to_detection", target.key)
         pending = done is not None and done.get("context_retry_pending")
-        state = done if pending and done is not None else _detect(analyzer, target, plan.prefilter)
+        state = done if pending and done is not None else _detect(analyzer, target, plan.prefilter, plan.value_held)
         if plan.context_retry and (pending or not state["error"]):
             definitions = retry_context(plan.graph, target, state["held"])
             if definitions:
@@ -477,7 +494,7 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
                 save()
                 enriched = replace(target, unit=replace(
                     target.unit, caller_context=target.unit.caller_context + "\n\n" + definitions))
-                retried = _detect(analyzer, enriched, plan.prefilter)
+                retried = _detect(analyzer, enriched, plan.prefilter, plan.value_held)
                 for entry in state["held"]:
                     if missing_context(entry):
                         entry["retried"] = True

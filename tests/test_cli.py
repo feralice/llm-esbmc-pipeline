@@ -65,3 +65,14 @@ def test_public_entry_check_flag_is_off_unless_asked():
     assert off.public_entry_check is False and off.public_entry_levels == 2
     on = build_parser().parse_args(["--mode", "scan", "-i", "x", "--public-entry-check", "--public-entry-levels", "3"])
     assert on.public_entry_check is True and on.public_entry_levels == 3
+
+
+def test_profile_completo_turns_on_every_scan_improvement_and_explicit_flags_win():
+    from main import build_parser
+
+    args = build_parser().parse_args(["--mode", "scan", "--input", ".", "--profile", "completo"])
+    assert args.ladder and args.real_callee_check and args.public_entry_check and args.scan_value_held
+    assert args.codex_lean and args.scan_dedupe and args.scan_prefilter and args.max_hypotheses_per_function == 2
+    capped = build_parser().parse_args(["--mode", "scan", "--input", ".", "--profile", "completo",
+                                        "--max-hypotheses-per-function", "3"])
+    assert capped.max_hypotheses_per_function == 3
