@@ -31,6 +31,15 @@ out=$root/artifacts/scan_amazon_codex_2026-12-15/$repo
 confirm=(); [[ ${YES:-0} == 1 ]] && confirm=(--yes)
 resume=(); [[ -f $out/scan_checkpoint.json ]] && resume=(--resume)
 lean=(); [[ ${LEAN:-0} == 1 ]] && lean=(--codex-lean)
+# Segundo lote (Fernanda, 17/12): foco em segurança, só nestes 4. Entra no prompt de detecção como preferência.
+focus=()
+case $repo in
+  aws-cli|sagemaker|chalice|aws-sam-cli)
+    focus=(--scan-focus "segurança: priorize funções que processam entrada externa (respostas HTTP ou de serviços, \
+arquivos, configuração, variáveis de ambiente, argumentos de linha de comando) e exceções não tratadas que quem \
+controla essa entrada consiga provocar (negação de serviço); aponte também injeção, caminho de arquivo e \
+desserialização insegura, mesmo que o ESBMC não verifique") ;;
+esac
 mkdir -p "$out"
 git -C "$input" rev-parse HEAD | tee "$out/commit_alvo.txt"
 git -C "$root" rev-parse HEAD > "$out/commit_pipeline.txt"
@@ -40,7 +49,7 @@ cd "$root"
   --input "$input" --output-dir "$out" \
   --scan-rank pagerank --scan-limit "$limit" \
   --scan-prefilter --scan-dedupe --max-hypotheses-per-function 2 \
-  --backend codex --synth-backend codex "${lean[@]}" \
+  --backend codex --synth-backend codex "${lean[@]}" "${focus[@]}" \
   --scan-verify engine --ladder --real-callee-check --public-entry-check \
   --esbmc-command "$ESBMC" --bound 5 --timeout 180 \
   "${resume[@]}" "${confirm[@]}" 2>&1 | tee -a "$out/run.log"
