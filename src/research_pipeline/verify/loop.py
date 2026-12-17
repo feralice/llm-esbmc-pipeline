@@ -27,7 +27,7 @@ from .external_origin import stubbed_response_origin
 from .hypothesis import VALUE_ORACLE, BugHypothesis
 from .ladder import run_ladder
 from .public_entry import DEFAULT_LEVELS, check_public_entry, not_checkable
-from .none_origin import invented_none
+from .none_origin import invented_missing_key, invented_none
 from .real_callee import RealCalleeCheck, stub_dependence
 from .llm_client import SynthResult, _bound_untrusted
 from .esbmc_run import check, esbmc_output
@@ -36,6 +36,7 @@ from .pytest_gen import pytest_reproducer
 from .outcome import (
     CONFIRMED,
     DEPENDS_ON_LIBRARY,
+    INVENTED_KEY,
     INVENTED_NONE,
     ESBMC_TIMEOUT,
     GROUNDING_FAILED,
@@ -403,6 +404,11 @@ def verify_hypothesis(
             if origin_none.invented:
                 return finish(INVENTED_NONE, f"{reading.message}; {', '.join(origin_none.invented)} was None, which the "
                                              "harness chose with no sign in the code that it can be None")
+            missing = invented_missing_key(source, grounded, replay.exception_type)
+            if missing.invented:
+                result.none_origin = {**result.none_origin, "missing_key": missing.to_dict()}
+                return finish(INVENTED_KEY, f"{reading.message}; the key missing from {', '.join(missing.invented)} "
+                                            "was chosen by the harness: the code never treats it as optional")
         if verdict == CONFIRMED and esbmc_command:
             result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command, bound, work_dir)
         if verdict == CONFIRMED and public_entry_check:

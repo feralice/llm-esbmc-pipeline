@@ -315,7 +315,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Motor verify (ideia B28, forma de marcar): um CONFIRMED cujo operando que era None é uma entrada que o "
              "harness pôs como None sem sinal no código de que ela pode ser None vira INVENTED_NONE, uma pista, e "
-             "ganha o campo none_origin no JSON. Checagem estática. Padrão: desligado.",
+             "ganha o campo none_origin no JSON. O mesmo para um KeyError numa dict de entrada que o código nunca "
+             "trata como sem a chave (INVENTED_KEY). Checagem estática. Padrão: desligado.",
     )
     parser.add_argument(
         "--public-entry-check",

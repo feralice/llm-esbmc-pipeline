@@ -147,3 +147,95 @@ def invented_none(source: str, grounded: Grounded, message: str) -> NoneOrigin:
     if not verdicts or any(v is not True for v in verdicts.values()):
         return NoneOrigin(checked=True)
     return NoneOrigin(checked=True, invented=tuple(sorted(verdicts)))
+
+
+def _key_text(node: ast.expr) -> str | None:
+    return repr(node.value) if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+
+def _absence_evidence(tree: ast.AST, function: ast.AST, receivers: set[str], key: str | None) -> bool:
+    """Signs that a key of the dict may be missing, anywhere in the module: ``k in r``, ``r.get(k)``,
+    ``r.setdefault(k)``, ``r.pop(k, ...)`` (for a literal key, only that key counts), or, in the function, a ``try``
+    that handles KeyError, LookupError or any exception."""
+    def same_key(node: ast.expr | None) -> bool:
+        return key is None or (node is not None and _key_text(node) == key)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], (ast.In, ast.NotIn)):
+            if ast.unparse(node.comparators[0]) in receivers and same_key(node.left):
+                return True
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in {"get", "setdefault", "pop"} and ast.unparse(node.func.value) in receivers
+                and same_key(node.args[0] if node.args else None)):
+            return True
+    for node in ast.walk(function):
+        if isinstance(node, ast.Try):
+            for handler in node.handlers:
+                names = ast.unparse(handler.type) if handler.type is not None else ""
+                if not names or re.search(r"\b(KeyError|LookupError|Exception|BaseException)\b", names):
+                    return True
+    return False
+
+
+def _aliases(function: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, str]:
+    """Locals assigned once, from a parameter or an attribute chain on one (``r = request_dict``)."""
+    params = _params(function)
+    assigned: dict[str, list[ast.expr]] = {}
+    for node in ast.walk(function):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    assigned.setdefault(target.id, []).append(node.value)
+    aliases = {}
+    for name, values in assigned.items():
+        if len(values) != 1 or name in params:
+            continue
+        root = values[0]
+        while isinstance(root, ast.Attribute):
+            root = root.value
+        if isinstance(root, ast.Name) and root.id in params:
+            aliases[name] = ast.unparse(values[0])
+    return aliases
+
+
+def invented_missing_key(source: str, grounded: Grounded, exception: str) -> NoneOrigin:
+    """A KeyError on a dict the function receives (parameter, ``self`` attribute, a chain on them or a local that
+    only names one) that the code never treats as possibly lacking that key: the harness chose the missing key.
+    Same marking as ``invented_none``."""
+    if exception != "KeyError":
+        return NoneOrigin(checked=True)
+    tree = ast.parse(source)
+    hypothesis = grounded.hypothesis
+    function = _function(tree, grounded.method_name, hypothesis.line)
+    if function is None:
+        return NoneOrigin(checked=True)
+    suspect = _squash(hypothesis.suspect_expression)
+    subscripts = [n for n in ast.walk(function) if isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load)
+                  and (getattr(n, "lineno", None) == hypothesis.line
+                       or (bool(suspect) and _squash(ast.unparse(n)) in suspect))]
+    params, aliases = _params(function), _aliases(function)
+
+    def origin(receiver: str) -> str | None:
+        try:
+            node = ast.parse(receiver, mode="eval").body
+        except SyntaxError:
+            return None
+        root = node
+        while isinstance(root, (ast.Attribute, ast.Subscript)):
+            root = root.value
+        if not isinstance(root, ast.Name):
+            return None
+        if root.id in params:
+            return receiver
+        if root.id in aliases:
+            return aliases[root.id] + receiver[len(root.id):]
+        return None
+
+    invented = set()
+    for node in subscripts:
+        receiver = ast.unparse(node.value)
+        source_name = origin(receiver)
+        if source_name is None or _absence_evidence(tree, function, {receiver, source_name}, _key_text(node.slice)):
+            return NoneOrigin(checked=True)
+        invented.add(source_name)
+    return NoneOrigin(checked=True, invented=tuple(sorted(invented)))

@@ -89,3 +89,60 @@ def test_profile_completo_turns_the_none_check_on():
 
     assert build_parser().parse_args(["--mode", "scan", "--input", ".", "--profile", "completo"]).none_check
     assert not build_parser().parse_args(["--mode", "scan", "--input", "."]).none_check
+
+
+KEYS = '''
+def prepare(request_dict, agent):
+    r = request_dict
+    headers = r['headers']
+    return headers
+
+
+def build(model):
+    shape = {'type': model['type']}
+    if 'documentation' in model:
+        shape['documentation'] = model['documentation']
+    return shape
+
+
+def optional_key(spec):
+    if 'type' not in spec:
+        return None
+    return spec['type']
+
+
+def handled(other):
+    try:
+        return other['type']
+    except KeyError:
+        return None
+
+
+def walk(data, path):
+    d = data
+    for step in path:
+        d = d[step]
+    return d
+'''
+
+
+def _key(function, expression):
+    from research_pipeline.verify.none_origin import invented_missing_key
+
+    h = BugHypothesis(file="k.py", function=function, suspect_expression=expression, line=0)
+    grounded = ground(h, KEYS)
+    assert not hasattr(grounded, "reason"), grounded
+    return invented_missing_key(KEYS, grounded, "KeyError").invented
+
+
+@pytest.mark.parametrize("function, expression, invented", [
+    ("prepare", "r['headers']", ("request_dict",)),   # botocore prepare_request_dict, through a local alias
+    # 'documentation' is optional, 'type' is not. The evidence is searched in the whole module by the receiver's
+    # text, so the other cases use other names.
+    ("build", "model['type']", ("model",)),
+    ("optional_key", "spec['type']", ()),
+    ("handled", "other['type']", ()),
+    ("walk", "d[step]", ()),                           # d changes in the loop: not an alias of an input
+])
+def test_a_missing_key_is_marked_only_when_the_code_never_treats_it_as_optional(function, expression, invented):
+    assert _key(function, expression) == invented

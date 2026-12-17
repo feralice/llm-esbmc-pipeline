@@ -1916,3 +1916,8 @@ executadas no código atual; Fernanda autorizou a abertura.
 - B28 (decisão de Fernanda em 17/12: marcar): `--none-check`, no perfil `completo`. Reavaliação sem LLM: 6 dos 8
   confirmados do boto3 viram `INVENTED_NONE`; a fila da AWS usa a marca a partir do repositório seguinte ao
   botocore (o boto3 parte 2, já iniciado, roda sem ela).
+- Também em 17/12, a partir dos 9 confirmados do botocore (nenhum real; Fernanda: "vamos usar pra melhorar"): o
+  `--none-check` passou a marcar `INVENTED_KEY`, um `KeyError` numa dict de entrada (parâmetro, atributo ou local
+  que só a nomeia) que o código nunca trata como sem aquela chave. Reavaliação sem LLM: 4 dos 5 `KeyError`
+  confirmados do botocore marcados (`request_dict`, `model`, `shape.members` duas vezes); `d[step]` não, porque `d`
+  muda no laço. Somando o `None`: dos 9 confirmados do botocore, 8 sairiam como pista.
