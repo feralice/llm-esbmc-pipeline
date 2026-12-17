@@ -24,10 +24,12 @@ def _call_name(node: ast.Call) -> str:
 
 
 def _is_stubbed(name: str, grounded: Grounded) -> bool:
-    root, _, member = name.partition(".")
     if name in grounded.stub_keys or name in grounded.externals.calls:
         return True
-    return bool(member) and grounded.object_members.get(root, {}).get(member) is not None
+    # The owner is everything before the method: an input (``client.get``) or an object the harness invents for
+    # a self attribute (``self._client.batch_write_item``, boto3 BatchWriter._flush, 17/12/2026).
+    owner, _, member = name.rpartition(".")
+    return bool(owner) and grounded.object_members.get(owner, {}).get(member) is not None
 
 
 def stubbed_response_origin(source: str, grounded: Grounded, exception: str) -> str:

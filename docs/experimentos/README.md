@@ -1883,3 +1883,23 @@ Escrito em 26/11/2026, depois das rodadas, para registrar versões que faltavam 
 - **O que isso NÃO permite dizer.** Sem gabarito, não mede bug perdido; uma execução não mede ruído; as suspeitas além do limite por função não foram verificadas.
 - **Mudança no meio (15/12, pedido de Fernanda: "tô achando muito token ainda, bora ir aumentando as funções").** Medi nas sessões do Codex que ~80% dos tokens de cada chamada eram contexto do próprio Codex (instruções de agente, skills, ferramentas, `AGENTS.md`). Criei `--codex-lean` (`llm/codex_lean.py`): contexto fixo de ~15 mil para ~6,3 mil tokens numa chamada vazia; num teste real de 1 função, detecção 8,6 mil e montagem 7,2 mil tokens, bug de teste confirmado. **O boto3 rodou sem a flag (20 funções); botocore, aws-lambda-builders, aws-sdk-pandas e powertools rodam com a flag e 40 funções cada.** São configurações diferentes: não comparar o boto3 com os outros.
 - **17/12:** (1) a fila de 4 e a de 8 rodaram o botocore ao mesmo tempo por erro do assistente (a de 4 não tinha morrido); a detecção de ~34 funções foi gasta em dobro (~300 mil tokens perdidos); a duplicada foi encerrada, o checkpoint ficou íntegro. (2) A pedido de Fernanda ("quero que a LLM ache issues de segurança"), o **segundo lote** (aws-cli, sagemaker, chalice, aws-sam-cli) roda com `--scan-focus` de segurança (entrada externa, exceção provocável, injeção, caminho de arquivo, desserialização). Outra mudança de configuração: não comparar com o primeiro lote. Achado de segurança na AWS vai pelo canal privado de vulnerabilidades, não por issue pública.
+
+### Issues abertas a partir do scan do boto3 (17/12/2026)
+
+Origem: suspeitas do scan do boto3 (15/12) e a rodada só em `BatchWriter._flush` com `--scan-value-held`
+(`artifacts/scan_amazon_codex_2026-12-15/boto3_flush_valor/`). Reproduções escritas e minimizadas pela IA,
+executadas no código atual; Fernanda autorizou a abertura.
+
+- boto/boto3#4891: `BatchWriter` perde itens quando `batch_write_item` levanta exceção. **Não é novo**: já
+  relatado em #2088 (2019), fechado pelo robô sem correção. A LLM apontou a suspeita (marcada "fora do alcance
+  do ESBMC"); a confirmação foi por reprodução manual, não pelo pipeline.
+- esbmc/esbmc#12348: fatiar lista com limite `Optional[int]` aborta ("int/ptr typecast"). Causou os 3
+  `ESBMC_ERROR` da rodada no `_flush`.
+- esbmc/esbmc#12349: índice ou limite de fatia `float` passa como seguro; o CPython levanta `TypeError`.
+  Explica o `ESBMC_MISSED` da rodada.
+- Falso positivo da rodada: `response['UnprocessedItems']` CONFIRMED com `KeyError` vindo do cliente inventado
+  pelo harness (`_Obj_self__client`). A marca de stub (B4) não cobre objetos de atributo; melhoria a fazer.
+- Melhoria feita no mesmo dia: a marca de stub (`_is_stubbed`) passou a reconhecer métodos de objetos que o
+  harness inventa para atributos de `self` (`self._client.batch_write_item`). Reavaliação sem LLM dos
+  confirmados já existentes: o `UnprocessedItems` aparece no scan do boto3 e na rodada do `_flush`, e nos dois
+  passaria a `DEPENDS_ON_LIBRARY`; os outros 4 confirmados do boto3 não mudam.

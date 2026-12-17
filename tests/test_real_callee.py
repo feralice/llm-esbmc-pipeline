@@ -46,3 +46,38 @@ def test_the_record_says_what_was_checked_and_what_was_not():
     assert record["stub_dependent"] == ["client.count"]
     assert record["method"] == "static"
     assert record["real_rerun"] is False
+
+
+WRITER = '''
+class Writer:
+    def __init__(self, client, name):
+        self._client = client
+        self._name = name
+        self._buffer = []
+
+    def flush(self):
+        response = self._client.batch_write_item(RequestItems={self._name: self._buffer})
+        unprocessed = response['UnprocessedItems']
+        return unprocessed
+
+    def size(self):
+        return 10 // len(self._buffer)
+'''
+
+
+def _writer(function, expression, line):
+    h = BugHypothesis(file="m.py", function=function, suspect_expression=expression, line=line)
+    grounded = ground(h, WRITER)
+    assert not hasattr(grounded, "reason"), grounded
+    return grounded
+
+
+def test_a_method_of_an_object_the_harness_invents_for_a_self_attribute_counts_as_a_stub():
+    # boto3 BatchWriter._flush (17/12/2026): the KeyError came from the client the harness invented for self._client.
+    grounded = _writer("Writer.flush", "response['UnprocessedItems']", 10)
+    assert stub_dependence(WRITER, grounded) == ("self._client.batch_write_item",)
+
+
+def test_a_plain_self_attribute_depends_on_no_stub():
+    grounded = _writer("Writer.size", "10 // len(self._buffer)", 14)
+    assert stub_dependence(WRITER, grounded) == ()
