@@ -633,6 +633,8 @@ def mode_scan(args: argparse.Namespace) -> int:
                                   ollama_base_url=args.ollama_base_url, timeout_seconds=args.llm_timeout,
                                   include_smells=False, v2_detection=True, v2_variants=plan.variants,
                                   claude_isolated=args.claude_isolated)
+        if args.operational_retries:
+            analyzer = RetryingAnalyzer(analyzer, _failure_policy(args))
         spec_llm = _build_synthesizer(args, synth_backend, synth_model, openai_key, google_key)
     except ValueError as exc:
         print(f"Erro: {exc}", file=sys.stderr)

@@ -41,7 +41,8 @@ PROFILES: dict[str, dict] = {
     # Everything that helps a scan find and filter bugs, on at once (15-17/12/2026): for scans and the extension.
     # Experiments of the qualification keep one switch at a time (B20) and do not use it.
     "completo": {"ladder": True, "real_callee_check": True, "public_entry_check": True, "scan_value_held": True,
-                 "codex_lean": True, "max_hypotheses_per_function": 2, "scan_dedupe": True, "scan_prefilter": True},
+                 "codex_lean": True, "max_hypotheses_per_function": 2, "scan_dedupe": True, "scan_prefilter": True,
+                 "operational_retries": 2},
 }
 
 

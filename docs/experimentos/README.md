@@ -1903,3 +1903,8 @@ executadas no código atual; Fernanda autorizou a abertura.
   harness inventa para atributos de `self` (`self._client.batch_write_item`). Reavaliação sem LLM dos
   confirmados já existentes: o `UnprocessedItems` aparece no scan do boto3 e na rodada do `_flush`, e nos dois
   passaria a `DEPENDS_ON_LIBRARY`; os outros 4 confirmados do boto3 não mudam.
+- Também em 17/12: o scan passou a tentar de novo quando o Codex estoura o tempo na detecção (antes só a síntese
+  tinha nova tentativa; no botocore uma suspeita virou `PIPELINE_ERROR` por timeout). O perfil `completo` liga 2
+  novas tentativas. A fila da AWS usa `--profile completo` a partir do repositório seguinte ao botocore; o
+  boto3 (15/12) e o botocore rodaram sem o caminho de resultado errado e sem a marca nova. O boto3, funções 21 a
+  80 do ranking, roda com o perfil completo em `artifacts/scan_amazon_codex_2026-12-15/boto3_parte2/`.

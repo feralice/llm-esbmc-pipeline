@@ -320,3 +320,24 @@ def test_cli_scan_exits_apart_on_the_limit(tmp_path, monkeypatch, capsys):
                                      "--esbmc-command", "esbmc"])
     assert main.main() == USAGE_LIMIT_EXIT
     assert "scan_checkpoint.json" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("retries", [0, 2])
+def test_cli_scan_retries_a_detection_timeout_under_operational_retries(tmp_path, monkeypatch, retries):
+    # 17/12/2026: a Codex timeout in the botocore scan lost a suspicion; detection in scan mode had no retry.
+    from research_pipeline.llm.failure_policy import RetryingAnalyzer
+    seen = {}
+
+    def capture(plan, **kwargs):
+        seen["analyzer"] = kwargs["analyzer"]
+        return {"results": [], "detection": {"failed": 0}}
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(main, "build_analyzer", lambda **kw: _LimitedAnalyzer())
+    monkeypatch.setattr(main, "LLMClient", _Synthesizer)
+    monkeypatch.setattr(main, "execute_scan", capture)
+    monkeypatch.setattr("sys.argv", ["main.py", "--mode", "scan", "--input", str(_repo(tmp_path)), "--output-dir",
+                                     str(tmp_path / "out"), "--backend", "openai", "--model", "gpt-5.5", "--yes",
+                                     "--esbmc-command", "esbmc", "--operational-retries", str(retries)])
+    main.main()
+    assert isinstance(seen["analyzer"], RetryingAnalyzer) == bool(retries)

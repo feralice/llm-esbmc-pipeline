@@ -6,6 +6,9 @@
 # LEAN=1 liga --codex-lean (contexto fixo do Codex de ~15 mil para ~6,3 mil tokens por chamada). O boto3 rodou sem.
 # Configuração: motor de regras com a escada (B3), marca de stub (B4) e entrada pública (B5); no máximo 2 suspeitas
 # por função vão ao ESBMC (B21), pré-filtro e funções idênticas verificadas uma vez.
+# A partir de 17/12 (repositórios que começam depois do botocore): --profile completo, que soma o caminho de
+# resultado errado (--scan-value-held), 2 novas tentativas em timeout do Codex e a marca de stub para objetos
+# inventados em atributos de self.
 set -euo pipefail
 repo=${1:?informe boto3, botocore, aws-lambda-builders, aws-sdk-pandas, powertools ou todos}
 ESBMC=${ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}
@@ -45,7 +48,7 @@ git -C "$input" rev-parse HEAD | tee "$out/commit_alvo.txt"
 git -C "$root" rev-parse HEAD > "$out/commit_pipeline.txt"
 "$ESBMC" --version | tee "$out/esbmc_versao.txt"
 cd "$root"
-.venv/bin/python -u src/main.py --mode scan \
+.venv/bin/python -u src/main.py --mode scan --profile completo \
   --input "$input" --output-dir "$out" \
   --scan-rank pagerank --scan-limit "$limit" \
   --scan-prefilter --scan-dedupe --max-hypotheses-per-function 2 \
