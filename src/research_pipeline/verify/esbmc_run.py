@@ -8,7 +8,9 @@ writes its log to its own directory, so the counterexample read later is that of
 
 from __future__ import annotations
 
+import os
 import re
+import time
 from dataclasses import replace
 from pathlib import Path
 from typing import Callable
@@ -28,6 +30,10 @@ Runner = Callable[..., ESBMCDirectResult]
 # ESBMC's string model loops once per character: a nondet string needs more unwinding than the program's
 # own loops, and raising every loop to that bound is what timed out (fast_float, 2026-10-28).
 LIBRARY_UNWIND = 64
+# --esbmc-budget: total seconds of ESBMC per program in check(), all retries together (escalated limit, other
+# solvers, other bounds). Off (0) by default; main sets it through this variable so every caller of check() and
+# every worker thread sees it.
+BUDGET_ENV = "LLM_ESBMC_ESBMC_BUDGET"
 # A run killed after printing the target exception gets one rerun this long: at 300 s the three GPS
 # programs that timed out at 180 s reached a full verdict (RESULTADOS_MELHORIAS_PIPELINE_PGENE601_2026-11-03).
 ESCALATED_TIMEOUT = 300
@@ -92,6 +98,8 @@ def check(path: Path, *, esbmc_command: list[str] | None, bound: int, timeout_se
           runner: Runner | None = None) -> tuple[ESBMCDirectResult, EsbmcReading, dict]:
     """Returns the kept run, its reading, and how it was obtained ({"unwind": n, "solver": flag})."""
     runner = runner or run_esbmc_direct
+    budget = int(os.environ.get(BUDGET_ENV, "0") or 0)
+    deadline = time.monotonic() + budget if budget > 0 else None
     library: list[str] = []
     partial_timeout: tuple[ESBMCDirectResult, EsbmcReading, str] | None = None
 
@@ -104,6 +112,13 @@ def check(path: Path, *, esbmc_command: list[str] | None, bound: int, timeout_se
         # Incremental BMC and k-induction raise every loop themselves; a fixed library bound would cap them.
         if library and not unbounded:
             extra += ["--unwindsetname", ",".join(f"{loop}:{LIBRARY_UNWIND}" for loop in library)]
+        if deadline is not None:
+            remaining = int(deadline - time.monotonic())
+            if remaining <= 0:
+                spent = ESBMCDirectResult(source_file=str(path), status="timeout", command=[], returncode=None,
+                                          summary=f"ESBMC time budget of {budget}s for this program spent")
+                return spent, classify_esbmc(spent)
+            seconds = min(seconds, remaining)
         result = runner(path, esbmc_command=esbmc_command, bound=unwind, timeout_seconds=seconds,
                         output_dir=Path(work_dir) / tag, bound_flags=bound_flags, extra_flags=extra or None)
         return result, classify_esbmc(result)

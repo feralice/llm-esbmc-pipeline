@@ -43,7 +43,7 @@ PROFILES: dict[str, dict] = {
     "completo": {"ladder": True, "real_callee_check": True, "public_entry_check": True, "scan_value_held": True,
                  "codex_lean": True, "max_hypotheses_per_function": 2, "scan_dedupe": True, "scan_prefilter": True,
                  "operational_retries": 2, "none_check": True,
-                 "stop_repeated_repair": True},
+                 "stop_repeated_repair": True, "esbmc_budget": 420},
 }
 
 
@@ -310,6 +310,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Motor verify (ideia B4): um CONFIRMED cuja expressão suspeita usa o resultado de uma chamada que o "
              "harness trocou por stub vira DEPENDS_ON_LIBRARY e ganha o campo real_callee no JSON. Checagem "
              "estática: não roda a função real. Padrão: desligado.",
+    )
+    parser.add_argument(
+        "--esbmc-budget",
+        type=int,
+        default=0,
+        metavar="SEGUNDOS",
+        help="Teto de tempo de ESBMC por programa, somando todas as novas tentativas (laços maiores, outros "
+             "solvers, tempo estendido, laços menores). Ao estourar, o caso fica como ESBMC_TIMEOUT. 0 desliga.",
     )
     parser.add_argument(
         "--stop-repeated-repair",

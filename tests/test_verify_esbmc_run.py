@@ -232,3 +232,33 @@ def test_full_verdict_from_a_fallback_solver_beats_a_partial_one(tmp_path):
     _, reading, how = check(tmp_path / "p.py", esbmc_command=["esbmc"], bound=5, timeout_seconds=1,
                             work_dir=tmp_path, runner=run)
     assert reading.kind == "violation" and how == {"unwind": 5, "solver": "--boolector"}
+
+
+def test_a_spent_budget_stops_the_retries_and_caps_each_run(tmp_path, monkeypatch):
+    # 17/12/2026: one chalice hypothesis spent over 20 minutes in timeout retries.
+    from research_pipeline.verify import esbmc_run
+
+    clock = iter([0.0, 0.0, 250.0, 500.0] + [500.0] * 20)
+    monkeypatch.setattr(esbmc_run.time, "monotonic", lambda: next(clock))
+    monkeypatch.setenv(esbmc_run.BUDGET_ENV, "300")
+    seen = []
+    runner = _runner(TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT)
+    original = runner
+
+    def capped(path, **kwargs):
+        seen.append(kwargs["timeout_seconds"])
+        return original(path, **kwargs)
+
+    result, reading, _ = check(tmp_path / "p.py", esbmc_command=["esbmc"], bound=5, timeout_seconds=180,
+                               work_dir=tmp_path, runner=capped)
+    # Only the two runs that fit ran; the rest were skipped as a spent budget.
+    assert reading.kind == "timeout" and seen == [180, 50]
+
+
+def test_no_budget_keeps_every_retry(tmp_path, monkeypatch):
+    from research_pipeline.verify import esbmc_run
+
+    monkeypatch.delenv(esbmc_run.BUDGET_ENV, raising=False)
+    runner = _runner(TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT)
+    check(tmp_path / "p.py", esbmc_command=["esbmc"], bound=5, timeout_seconds=180, work_dir=tmp_path, runner=runner)
+    assert len(runner.calls) > 2

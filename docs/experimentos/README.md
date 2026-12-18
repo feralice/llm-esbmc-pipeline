@@ -1925,3 +1925,9 @@ executadas no código atual; Fernanda autorizou a abertura.
   foram para casos `LLM_ONLY` (o ESBMC recusa o programa). Em 21 hipóteses o reparo devolveu a mesma
   especificação e o ESBMC repetiu a mesma recusa; parar ali evitaria 41 de 281 chamadas (≈420 mil tokens, 14%),
   e em só 1 desses 21 o resultado mudou depois. Feito como `--stop-repeated-repair`, no perfil `completo`.
+- Mais duas issues no ESBMC (17/12, a partir dos 12 `ESBMC_ERROR` do boto3 parte 2; 9 eram a #10960, já corrigida):
+  #12382 (atribuição de atributo vindo de atributo no corpo de classe: erro de JSON) e #12383 (`Optional[Cls]`
+  passado a função definida antes de `Cls`: SIGSEGV, continuação da #8510).
+- Velocidade (17/12): no chalice (Claude), uma só hipótese passou de 20 minutos em novas tentativas do ESBMC por
+  timeout. `--esbmc-budget N` limita o tempo de ESBMC por programa, somando todas as tentativas; o perfil
+  `completo` usa 420 s. Ao estourar, o caso fica `ESBMC_TIMEOUT`.
