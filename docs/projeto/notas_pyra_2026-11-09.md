@@ -1,6 +1,6 @@
 # Nota sobre o Pyra (enviado pelo Lucas em 09/11/2026)
 
-Leitura minha (IA) do PDF `kbs2026.pdf` (na raiz do repo). Os dados abaixo vêm do texto do artigo. As ideias na
+Leitura minha (IA) do PDF `kbs2026.pdf` (em `artigos_estudo/`, fora do git desde 18/12). Os dados abaixo vêm do texto do artigo. As ideias na
 seção "Para a Fernanda avaliar" são sugestões, não decisões dela.
 
 ## Referência
