@@ -197,3 +197,35 @@ def test_a_coroutine_awaiting_another_module_is_left_to_the_harness_bucket(tmp_p
     keys = {t.key for t in select_targets(graph, excluded=counts)[0]}
     assert "lib:fetch" in keys and "use:ratio" not in keys
     assert (counts["async_esbmc"], counts["async_harness"]) == (0, 1)
+
+
+def test_a_self_attribute_built_by_a_constructor_resolves_to_the_class_method(tmp_path: Path) -> None:
+    # botocore's PageIterator: self._token_decoder = TokenDecoder() in __init__, decode() called in another method.
+    root = _repo(tmp_path, {
+        "pkg/__init__.py": "",
+        "pkg/tok.py": "class Decoder:\n    def decode(self, t):\n        return t\n",
+        "pkg/pages.py": "from pkg.tok import Decoder\n\nclass Pages:\n    def __init__(self):\n"
+                        "        self._dec = None\n        self._dec = Decoder()\n\n"
+                        "    def parse(self, t):\n        return self._dec.decode(t)\n",
+    })
+    assert ("pkg.pages:Pages.parse", "pkg.tok:Decoder.decode") in _edges(build_callgraph(root))
+
+
+def test_a_self_attribute_with_another_binding_stays_external(tmp_path: Path) -> None:
+    root = _repo(tmp_path, {
+        "m.py": "class Decoder:\n    def decode(self, t):\n        return t\n\n"
+                "class Pages:\n    def __init__(self, dec):\n        self._dec = Decoder()\n\n"
+                "    def swap(self, dec):\n        self._dec = dec\n\n"
+                "    def parse(self, t):\n        return self._dec.decode(t)\n",
+    })
+    assert not any(callee == "m:Decoder.decode" for _, callee in _edges(build_callgraph(root)))
+
+
+def test_a_self_attribute_bound_by_unpacking_stays_external(tmp_path: Path) -> None:
+    root = _repo(tmp_path, {
+        "m.py": "class Decoder:\n    def decode(self, t):\n        return t\n\n"
+                "class Pages:\n    def __init__(self, pair):\n        self._dec = Decoder()\n"
+                "        self._dec, self.n = pair\n\n"
+                "    def parse(self, t):\n        return self._dec.decode(t)\n",
+    })
+    assert not any(callee == "m:Decoder.decode" for _, callee in _edges(build_callgraph(root)))

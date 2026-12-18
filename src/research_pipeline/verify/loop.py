@@ -26,6 +26,7 @@ from .grounding import Grounded, GroundingFailure, ground
 from .external_origin import stubbed_response_origin
 from .hypothesis import VALUE_ORACLE, BugHypothesis
 from .ladder import run_ladder
+from .caller_handlers import caller_handlers
 from .public_entry import DEFAULT_LEVELS, check_public_entry, not_checkable
 from .none_origin import invented_missing_key, invented_none
 from .real_callee import RealCalleeCheck, stub_dependence
@@ -91,6 +92,7 @@ class VerifyResult:
     real_callee: dict = field(default_factory=dict)
     none_origin: dict = field(default_factory=dict)
     public_entry: dict = field(default_factory=dict)
+    caller_handlers: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -108,6 +110,7 @@ class VerifyResult:
             **({"real_callee": self.real_callee} if self.real_callee else {}),
             **({"none_origin": self.none_origin} if self.none_origin else {}),
             **({"public_entry": self.public_entry} if self.public_entry else {}),
+            **({"caller_handlers": self.caller_handlers} if self.caller_handlers else {}),
         }
 
 
@@ -424,6 +427,7 @@ def verify_hypothesis(
         if verdict == CONFIRMED and public_entry_check:
             result.public_entry = _public_entry_evidence(h, source, graph, program, grounded, replay,
                                                          public_entry_levels)
+            result.caller_handlers = _caller_handler_evidence(h, source, graph, replay.exception_type)
         return finish(verdict, reading.message)
     if held is not None:
         result.replay = held[0]
@@ -481,6 +485,17 @@ def _public_entry_evidence(h: BugHypothesis, source: str, graph: CallGraph | Non
             arguments = again.arguments
     key = function_key(graph, h.file, h.function)
     return check_public_entry(graph, key, source, arguments, replay.exception_type, max_levels=levels)
+
+
+def _caller_handler_evidence(h: BugHypothesis, source: str, graph: CallGraph | None, exception: str) -> dict:
+    """Do the callers, up to a few levels, catch the confirmed exception, or does it escape a ``try`` they wrote?
+    Evidence only (verify/caller_handlers.py); HANDLED_BY_CALLER, above, is the verdict for direct callers."""
+    try:
+        if graph is None:
+            graph = build_source_callgraph(source, Path(h.file).name)
+    except (SyntaxError, ValueError, RecursionError):
+        return {}
+    return caller_handlers(graph, function_key(graph, h.file, h.function), exception or "")
 
 
 def _pytest_for(program: Program, grounded: Grounded, spec: InputSpec, replay: ReplayVerdict,

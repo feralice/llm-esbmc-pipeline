@@ -208,6 +208,7 @@ class _Builder:
         self.ast_of: dict[str, ast.FunctionDef | ast.AsyncFunctionDef] = {}
         self.classes: dict[str, _ClassInfo] = {}
         self._bound: dict[str, dict[str, tuple[str, str]]] = {}
+        self._self_types: dict[str, dict[str, str]] = {}
 
     def build(self) -> CallGraph:
         for module in self.modules.values():
@@ -365,6 +366,45 @@ class _Builder:
                 found[child.name] = None
         return {name: cls for name, cls in found.items() if cls}
 
+    def _self_attribute_types(self, class_key: str) -> dict[str, str]:
+        """Attributes ``self.x`` of a class whose every assignment, in the class's own methods, is ``Class(...)``
+        (or an annotation ``Class``) naming the same repository class; ``None`` assignments are allowed (lazy
+        initialization). Any other binding (a parameter, another class, a call to a function) leaves it unknown."""
+        if class_key in self._self_types:
+            return self._self_types[class_key]
+        found: dict[str, str | None] = {}
+        info = self.classes.get(class_key)
+        for key, node in self.ast_of.items():
+            function = self.functions[key]
+            if info is None or function.module != info.module or function.class_qualname != info.qualname:
+                continue
+            module, local, receiver = self.modules[function.module], _local_names(node), self._receiver_names(function)
+            for child in _own_nodes(node.body):
+                if isinstance(child, (ast.Tuple, ast.List)) and isinstance(child.ctx, ast.Store):
+                    pairs = [(t, None) for t in child.elts]  # unpacking: the value of each attribute is unknown
+                elif isinstance(child, ast.Assign):
+                    pairs = [(t, child.value) for t in child.targets]
+                elif isinstance(child, ast.AnnAssign):
+                    pairs = [(child.target, child.annotation)]
+                elif isinstance(child, ast.AugAssign):
+                    pairs = [(child.target, None)]
+                else:
+                    continue
+                for target, value in pairs:
+                    if not (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
+                            and target.value.id in receiver):
+                        continue
+                    if isinstance(value, ast.Constant) and value.value is None:
+                        found.setdefault(target.attr, "")
+                        continue
+                    expr = value.func if isinstance(value, ast.Call) and not isinstance(child, ast.AnnAssign) else (
+                        value if isinstance(child, ast.AnnAssign) else None)
+                    cls = self._class_named(module, expr, local) if expr is not None else None
+                    previous = found.get(target.attr, "")
+                    found[target.attr] = cls if cls and previous in ("", cls) else None
+        self._self_types[class_key] = {name: cls for name, cls in found.items() if cls}
+        return self._self_types[class_key]
+
     def _class_named(self, module: _Module, expr: ast.expr, local: set[str]) -> str | None:
         if isinstance(expr, ast.Constant) and isinstance(expr.value, str):
             try:
@@ -405,6 +445,10 @@ class _Builder:
             return next((m for base in self._bases(owner) if (m := self._method(base, func.attr))), "")
         if isinstance(receiver, ast.Name) and receiver.id in types:
             return self._method(types[receiver.id], func.attr)
+        if (owner and isinstance(receiver, ast.Attribute) and isinstance(receiver.value, ast.Name)
+                and receiver.value.id in self._receiver_names(function)
+                and (cls := self._self_attribute_types(owner).get(receiver.attr))):
+            return self._method(cls, func.attr)
         dotted = _dotted(receiver)
         if dotted is None or dotted.split(".", 1)[0] in local:
             return ""

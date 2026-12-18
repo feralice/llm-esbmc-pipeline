@@ -12,7 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .report_buckets import buckets, why_unconfirmed
-from .run_report import evidence
+from .run_report import evidence, handler_text
 
 
 def _cell(value: object, limit: int = 160) -> str:
@@ -66,6 +66,7 @@ def _card(index: int, result: dict, root: str | None) -> list[str]:
               "não checada (rode com `--public-entry-check`)" if not entry.get("checked") else _cell(entry.get("status")))
     rows = [("Expressão suspeita", _expression(result)), ("Erro", _error(result)),
             ("Entrada que quebra", _inputs(result)), ("Chamada pública", public),
+            ("Tratamento nos chamadores", _cell(handler_text(result) or "não checado")),
             ("Evidência", _cell(", ".join(evidence(result)) or "ESBMC e reexecução no Python")),
             ("Teste", f"{_code(test['path'], 200)} ({_cell(test.get('status'))})" if test.get("path")
              else _cell(test.get("reason") or "nenhum gerado")),

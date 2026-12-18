@@ -1931,3 +1931,25 @@ executadas no código atual; Fernanda autorizou a abertura.
 - Velocidade (17/12): no chalice (Claude), uma só hipótese passou de 20 minutos em novas tentativas do ESBMC por
   timeout. `--esbmc-budget N` limita o tempo de ESBMC por programa, somando todas as tentativas; o perfil
   `completo` usa 420 s. Ao estourar, o caso fica `ESBMC_TIMEOUT`.
+- boto/botocore#3915 (17/12): `_PrefixTrie` nunca apaga a folha depois de remover o último handler (`NodeList`
+  vazio é verdadeiro); 100 mil registros e remoções deixam 100 mil nós (~60 MB). Veio de uma suspeita do scan do
+  botocore que ficou fora do alcance do ESBMC (`held`); confirmei rodando no código real. Na mesma lista, a suspeita de
+  `merge_dicts` (append_lists não passa à recursão) também se reproduz, mas já tem PR aberto (#3883): não reportei.
+- aws/chalice#2220 (17/12): `_statement_gives_arn_access` quebra com `AttributeError` quando a política da Lambda
+  tem `"Principal": "*"` (texto, não dicionário); alcança `chalice deploy`/`delete` pela chamada pública
+  `add_permission_for_apigateway`. Suspeita do scan do chalice (Claude, foco em segurança); confirmei com
+  `Stubber` do botocore no código real, sem conta AWS. Descartada: `is_in([])` do boto3 gera `IN ()` (o servidor
+  rejeita; é melhoria, não bug).
+- boto/botocore#3917 (18/12): `StartingToken` malformado escapa do tratamento de token ruim (`KeyError`,
+  `AttributeError`, `IndexError` em `TokenDecoder`, fora do `except (ValueError, TypeError)` de
+  `_parse_starting_token`). Era um CONFIRMED "isolado" do scan do botocore (a entrada pública não reproduziu, porque
+  a entrada é um objeto); confirmei pela `paginate()` no código real, com `Stubber`. Descartado na mesma lista:
+  `CSMSerializer._truncate` com `Message` nulo (o `Monitor.capture` captura qualquer exceção).
+- Melhoria (18/12), vinda desses dois casos: (1) o grafo de chamadas resolve `self.x.metodo()` quando a classe só
+  atribui `self.x = Classe()` (no botocore, +39 funções com chamador conhecido); (2) `verify/caller_handlers.py`
+  olha os `try/except` de até 4 níveis de chamadores e marca `escapes_handler` quando a exceção escapa de um `try`
+  escrito pelo autor. É evidência, não veredito; aparece no relatório e sobe o caso na lista. Nos 8 confirmados do
+  botocore marcou 2: o #3917 e `_get_metadata_property` (entrada `None` inventada pelo harness).
+- Fila de 18/12: aws-cli retomou com o código anterior; sagemaker, aws-sam-cli, powertools, aws-sdk-pandas,
+  aws-lambda-builders e chalice não tinham checkpoint (o limite do Codex parou antes da 1ª função) e começam do zero
+  já com o grafo novo. O botocore não retoma com `--profile completo` (começou antes do perfil); retoma sem ele.

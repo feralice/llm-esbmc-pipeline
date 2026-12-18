@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from .report_buckets import CONFIRMED, LEADS, REJECTED
-from .run_report import evidence, public_api_missed
+from .run_report import evidence, handler_text, public_api_missed
 from .verdict_groups import GROUPS, split_groups
 
 _CONFIRMED, _LEADS, _REJECTED = CONFIRMED, LEADS, REJECTED
@@ -122,7 +122,8 @@ def render_html(report: dict) -> str:
                    "alcançável pelo código real: leia o código e reproduza fora do harness antes de reportar.</p>")
     out.append(_table(["Onde", "Expressão", "Contraexemplo", "Evidência", "Chamada pública", "Teste"],
                       [[_place(r, root), _expression(r), _counterexample(r),
-                        _e(", ".join(evidence(r)) or "só ESBMC e replay"),
+                        _e(", ".join(evidence(r)) or "só ESBMC e replay")
+                        + (f'<br><span class="note">{_e(handler_text(r))}</span>' if handler_text(r) else ""),
                         f"<code>{_e((r.get('public_entry') or {}).get('call'))}</code>"
                         if (r.get("public_entry") or {}).get("call") else '<span class="note">não checada</span>',
                         _test(r)] for r in confirmed]))
@@ -133,7 +134,9 @@ def render_html(report: dict) -> str:
         out.append(_table(["Onde", "Expressão", "Contraexemplo", "Por que não chegou pela API"],
                           [[_place(r, root), _expression(r), _counterexample(r),
                             _e(f"{(r.get('public_entry') or {}).get('status')}: "
-                               f"{(r.get('public_entry') or {}).get('reason', '')}")] for r in isolated]))
+                               f"{(r.get('public_entry') or {}).get('reason', '')}")
+                            + (f'<br><b>Chamadores:</b> {_e(handler_text(r))}' if handler_text(r) else "")]
+                           for r in sorted(isolated, key=lambda r: -len(evidence(r)))]))
 
     leads = [r for r in results if r.get("verdict") in _LEADS]
     out.append(f"<h2>Pistas, não bugs ({len(leads)})</h2>")

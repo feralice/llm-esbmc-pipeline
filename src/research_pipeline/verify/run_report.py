@@ -64,7 +64,31 @@ def evidence(result: dict) -> list[str]:
     return [label for label, passed in (
         ("teste", (result.get("pytest") or {}).get("status") == "reproduces"),
         ("versão corrigida passa", (control or {}).get("status") == "not_reproduced"),
-        ("diferencial real", diff.get("preservation") == "preservada")) if passed]
+        ("diferencial real", diff.get("preservation") == "preservada"),
+        ("escapa do try do chamador", (result.get("caller_handlers") or {}).get("status") == "escapes_handler"))
+        if passed]
+
+
+_HANDLER_TEXT = {
+    "escapes_handler": "um chamador tem try em volta da chamada, mas não captura esta exceção (o autor esperava "
+                       "erro ali; vale ler primeiro, mas a entrada ainda pode ter sido inventada pelo harness)",
+    "caught_by_caller": "todo caminho de chamadores captura a exceção (não chega a quem usa a API por eles)",
+    "partly_caught": "alguns caminhos de chamadores capturam a exceção, outros não",
+    "unclear_handler": "um chamador captura uma exceção do projeto; não se sabe se cobre esta",
+    "no_handler": "nenhum try nos chamadores que o grafo resolve",
+    "no_caller": "o grafo não mostra chamador",
+}
+
+
+def handler_text(result: dict) -> str:
+    """One line on the callers' ``try``/``except`` around the confirmed failure (verify/caller_handlers.py)."""
+    record = result.get("caller_handlers") or {}
+    if not record.get("checked"):
+        return ""
+    text = _HANDLER_TEXT.get(record.get("status"), str(record.get("status")))
+    sites = [f"{s['caller']} (linha {s['line']}: except {', '.join(s['handlers'])})" for s in record.get("sites", [])
+             if s.get("outcome") in ("escapes", "caught", "unclear")]
+    return text + (f"; {'; '.join(dict.fromkeys(sites))}" if sites else "")
 
 
 def _confirmed(result: dict, root: str | Path | None = None) -> str:
@@ -80,6 +104,8 @@ def _confirmed(result: dict, root: str | Path | None = None) -> str:
             line += " (argumentos da função não registrados)"
         if replay.get("inputs") is not None:
             line += f"; escolhas nondet do replay: `{replay['inputs']}`"
+    if handler_text(result):
+        line += f". Tratamento nos chamadores: {handler_text(result)}"
     state = result.get("harness_state")
     if isinstance(state, dict) and "generated_attributes" in state:
         line += f". Atributos gerados: `{state['generated_attributes']}`"
@@ -133,7 +159,8 @@ def render_run_report(results: list[dict], held: list[dict] | None = None,
                 "pública que levante o mesmo erro (por exemplo, um `None` que o harness inventou). Pista, não bug.", "",
                 *(f"- {_where(r, root)}: `{r['hypothesis'].get('suspect_expression', '')}`; "
                   f"{(r.get('public_entry') or {}).get('status')}: {(r.get('public_entry') or {}).get('reason', '')}"
-                  for r in isolated), ""] if isolated else []),
+                  + (f". Chamadores: {handler_text(r)}" if handler_text(r) else "")
+                  for r in sorted(isolated, key=lambda r: -len(evidence(r)))), ""] if isolated else []),
              f"## Tratados pelo chamador ({len(handled)})", "",
              "O ESBMC confirmou a exceção na função isolada, mas todo chamador conhecido a captura. Não chega ao usuário "
              "por esse caminho.", "",
