@@ -140,9 +140,12 @@ def run_public_call(source: str, function: str, arguments: list) -> dict:
             (directory / "program.py").write_text(source, encoding="utf-8")
             (directory / "config.json").write_text(json.dumps({"function": function, "args": arguments}),
                                                    encoding="utf-8")
-            subprocess.run([*_no_network_prefix(), sys.executable, "-I", "-S", str(worker), "result.json"],
-                           cwd=directory, env={}, capture_output=True, text=True, timeout=RUN_SECONDS, check=False,
-                           preexec_fn=process_limits(RUN_SECONDS))
+            run = subprocess.run([*_no_network_prefix(), sys.executable, "-I", "-S", str(worker), "result.json"],
+                                 cwd=directory, env={}, capture_output=True, text=True, timeout=RUN_SECONDS,
+                                 check=False, preexec_fn=process_limits(RUN_SECONDS))
+            if run.returncode == 125:
+                return {"status": "unavailable", "reason": "not executed: the host cannot confine the worker "
+                                                          f"({run.stderr.strip()[:200]})"}
             output = directory / "result.json"
             if not output.exists():
                 return {"status": "unavailable", "reason": "the call produced no result"}

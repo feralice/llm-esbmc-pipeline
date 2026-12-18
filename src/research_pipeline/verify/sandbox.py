@@ -30,6 +30,9 @@ _UNSAFE_DUNDERS = frozenset({
 _UNSAFE_MEMBERS = frozenset({
     "sys", "_sys", "os", "_os", "inspect", "builtins", "importlib", "subprocess", "modules",
     "attrgetter", "methodcaller", "bltns", "eval", "exec", "globals", "locals", "vars",
+    # typing evaluates string annotations as code (get_type_hints, ForwardRef._evaluate): a source that the checks
+    # above never saw as code (audit of 18/12/2026).
+    "get_type_hints", "ForwardRef", "_evaluate", "evaluate_forward_ref", "get_annotations", "_eval_type",
 })
 _UNSAFE_PREFIXES = ("f_", "gi_", "cr_", "ag_", "tb_", "co_")
 # Attribute access by name is safe only with a literal, non-dunder name.
@@ -39,6 +42,7 @@ _NAMED_ACCESS = frozenset({"getattr", "setattr", "delattr", "hasattr"})
 _UNSAFE_NAMES = frozenset({
     "open", "eval", "exec", "compile", "__import__", "globals", "locals", "vars",
     "input", "breakpoint", "exit", "quit", "__builtins__",
+    "get_type_hints", "ForwardRef", "get_annotations", "evaluate_forward_ref",
 })
 
 

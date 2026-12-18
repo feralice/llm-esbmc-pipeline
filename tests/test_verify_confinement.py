@@ -34,6 +34,10 @@ def _environment():
     "import random\ng = getattr\nx = g(random, '_os')\n",
     "import os\nos.environ['A'], b = '1', 2\n",
     "import os\ne = os.environ\ne['A'] = '1'\n",
+    "import typing\ndef f(x: \"__import__('os').getcwd()\"): pass\ntyping.get_type_hints(f)\n",
+    "from typing import get_type_hints\ndef f(x: 'int'): pass\nget_type_hints(f)\n",
+    "from typing import ForwardRef\nForwardRef('1+1')._evaluate(None, None, frozenset())\n",
+    "import inspect\n",
 ])
 def test_indirect_access_to_host_objects_is_rejected(source):
     assert host_replay_problem(source)
@@ -166,3 +170,23 @@ print(all(blocked))
         _unavailable("OS isolation unavailable")
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "True"
+
+
+def test_public_entry_worker_cannot_write_outside_its_directory(tmp_path):
+    # A source that got past host_replay_problem (e.g. a string annotation evaluated by typing.get_type_hints)
+    # must still not touch files outside the worker's directory.
+    sentinel = tmp_path / "sentinel.txt"
+    sentinel.write_text("preserve this")
+    work = tmp_path / "work"
+    work.mkdir()
+    (work / "program.py").write_text(
+        f"def go():\n    open({str(sentinel)!r}, 'w').write('changed')\n", encoding="utf-8")
+    (work / "config.json").write_text(json.dumps({"function": "go", "args": []}), encoding="utf-8")
+    worker = Path(__file__).resolve().parents[1] / "src/research_pipeline/verify/public_entry_worker.py"
+    run = subprocess.run([sys.executable, "-I", "-S", str(worker), "result.json"], cwd=work, env={},
+                         capture_output=True, text=True, timeout=30)
+    if run.returncode == 125:
+        _unavailable(run.stderr.strip())
+    assert sentinel.read_text() == "preserve this"
+    outcome = json.loads((work / "result.json").read_text())
+    assert outcome["status"] == "raised" and outcome["exception_type"] == "PermissionError"
