@@ -24,11 +24,11 @@ Limits: only calls the graph resolves are followed (a call through a parameter o
 from __future__ import annotations
 
 import ast
-import builtins
 from pathlib import Path
 
 from ..scan.callgraph import CallGraph, CallSite
 from .astutil import find_function
+from .except_match import catches  # noqa: F401  (re-exported: one rule for the pipeline)
 
 ESCAPES_HANDLER = "escapes_handler"
 CAUGHT = "caught_by_caller"
@@ -38,28 +38,6 @@ NO_HANDLER = "no_handler"
 NO_CALLER = "no_caller"
 DEFAULT_LEVELS = 4
 MAX_CHAINS = 12
-
-
-def catches(exception: str, handlers: list[str]) -> bool | None:
-    """Does an ``except`` clause naming ``handlers`` ([] is a bare ``except``) catch ``exception``? None: unknown."""
-    if not handlers:
-        return True
-    raised = getattr(builtins, exception, None)
-    unknown = False
-    for name in handlers:
-        short = name.rsplit(".", 1)[-1]
-        if short == exception:
-            return True
-        caught = getattr(builtins, name, None) if "." not in name else None
-        if (isinstance(raised, type) and issubclass(raised, BaseException) and isinstance(caught, type)
-                and issubclass(caught, BaseException)):
-            if issubclass(raised, caught):
-                return True
-            continue
-        # A built-in exception raised as such is caught only by itself or a built-in base class: a project class
-        # (even a subclass of it) does not catch it. A project exception's bases are not known here.
-        unknown = unknown or not (isinstance(raised, type) and issubclass(raised, BaseException))
-    return None if unknown else False
 
 
 def _handler_names(handler: ast.ExceptHandler) -> list[str]:

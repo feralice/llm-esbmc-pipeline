@@ -162,8 +162,10 @@ def _caught_at(tree: ast.Module, call: ast.Call) -> frozenset[str]:
 def _handler_names(handler: ast.ExceptHandler) -> set[str]:
     if handler.type is None:
         return {"BaseException"}
+    # The name as written (``requests.ConnectionError``, not cut to ``ConnectionError``): except_match tells a
+    # library class from the built-in one of the same short name.
     types = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
-    return {t.id if isinstance(t, ast.Name) else t.attr for t in types if isinstance(t, (ast.Name, ast.Attribute))}
+    return {ast.unparse(t) for t in types if isinstance(t, (ast.Name, ast.Attribute))}
 
 
 def _call_at(tree: ast.Module, site: CallSite) -> ast.Call | None:

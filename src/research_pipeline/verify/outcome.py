@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import builtins
 import re
 from dataclasses import dataclass, field
 
@@ -10,6 +9,7 @@ from research_pipeline.models import ESBMCDirectResult
 from .diagnose import diagnose_esbmc
 from research_pipeline.verification.esbmc_runner import only_verifier_artifacts
 
+from .except_match import handled
 from .replay import ReplayVerdict
 
 CONFIRMED = "CONFIRMED"
@@ -124,12 +124,9 @@ _TERMINAL = {"timeout": ESBMC_TIMEOUT, "missing_dependency": MISSING_DEPENDENCY,
 
 
 def handles(exception: str, handlers: frozenset[str]) -> bool:
-    """Whether one of the caught names (``ValueError``, ``Exception``...) catches ``exception``."""
-    cls = getattr(builtins, exception, None)
-    if not (isinstance(cls, type) and issubclass(cls, BaseException)):
-        return False
-    return any(isinstance(getattr(builtins, name, None), type) and issubclass(cls, getattr(builtins, name))
-               for name in handlers)
+    """Whether the caught names (``ValueError``, ``Exception``, ``json.JSONDecodeError``...) catch ``exception``;
+    one rule for the whole pipeline (``except_match``)."""
+    return handled(exception, handlers)
 
 
 def final_verdict(reading: EsbmcReading, replay: ReplayVerdict,

@@ -88,3 +88,21 @@ def test_the_report_names_the_handler_the_exception_escapes() -> None:
     assert "Pages.parse (linha 17: except ValueError, TypeError)" in handler_text(result)
     assert "escapa do try do chamador" in evidence(result)
     assert handler_text({"verdict": "CONFIRMED"}) == ""
+
+
+def test_a_library_class_named_like_a_builtin_does_not_catch_the_builtin() -> None:
+    """requests.ConnectionError derives from IOError: it does not catch a built-in ConnectionError. Before 18/12 the
+    name was cut to ConnectionError and taken for the built-in class."""
+    assert catches("ConnectionError", ["requests.ConnectionError"]) is False
+    assert catches("ConnectionError", ["ConnectionError"]) is True
+    assert catches("TimeoutError", ["socket.timeout"]) is True  # a standard-library alias of the built-in class
+    assert catches("OSError", ["os.error"]) is True
+
+
+def test_a_project_exception_is_caught_by_its_own_name_or_a_bare_except() -> None:
+    """Idea B1: before 18/12 a non-built-in exception never counted as handled, whatever the except said."""
+    from research_pipeline.verify.outcome import handles
+    assert handles("JSONDecodeError", frozenset({"json.JSONDecodeError"}))
+    assert handles("ParamError", frozenset({"BaseException"}))  # how caller_facts writes a bare except
+    assert not handles("ParamError", frozenset({"Exception"}))  # base class unknown: not marked handled
+    assert not handles("KeyError", frozenset())  # no try around the call
