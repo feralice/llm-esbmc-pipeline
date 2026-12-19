@@ -69,7 +69,10 @@ def describe(folder: Path) -> dict:
     progress = next((m.groups() for line in reversed(log) if (m := PROGRESS.match(line))), None)
     tail = " ".join(log[-3:])
     if report and not (progress and (folder / "run.log").stat().st_mtime > (folder / "scan_report.json").stat().st_mtime + 120):
-        state = "concluído"
+        det = report.get("detection", {})
+        failed, total = det.get("failed", 0), det.get("functions", 0)
+        state = ("falhou: todas as funções com erro na detecção" if total and failed == total
+                 else f"concluído ({failed} de {total} funções com erro)" if failed else "concluído")
     elif "usage limit" in tail or "Limite de uso" in tail:
         state = "parado (limite do Codex)" + (f" em {progress[0]}/{progress[1]}" if progress else " antes da 1ª função")
     elif "cannot resume" in tail:
@@ -93,7 +96,7 @@ def describe(folder: Path) -> dict:
         "estado": state,
         "funcoes": report.get("detection", {}).get("functions", ""),
         "hipoteses": report.get("detection", {}).get("hypotheses", ""),
-        "vereditos": ", ".join(f"{k} {v}" for k, v in marks.items()) or ("nenhum confirmado" if report else ""),
+        "vereditos": ", ".join(f"{k} {v}" for k, v in marks.items()) or ("nenhum confirmado" if report and state.startswith("concluído") else ""),
         "data": (report.get("created_at") or "")[:10],
     }
 

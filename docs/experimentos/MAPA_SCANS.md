@@ -1,6 +1,6 @@
 # Mapa dos scans e das melhorias
 
-Gerado por `scripts/mapa_scans.py` em 18/12/2026 21:53, a partir das pastas em `artifacts/` alteradas desde 2026-12-13. Não editar à mão: as melhorias ficam em `docs/experimentos/melhorias_scan.csv` e o resto vem das pastas e do git.
+Gerado por `scripts/mapa_scans.py` em 18/12/2026 22:00, a partir das pastas em `artifacts/` alteradas desde 2026-12-13. Não editar à mão: as melhorias ficam em `docs/experimentos/melhorias_scan.csv` e o resto vem das pastas e do git.
 
 ## Scans
 
@@ -9,7 +9,7 @@ Gerado por `scripts/mapa_scans.py` em 18/12/2026 21:53, a partir das pastas em `
 | `extensao/claude/caller_handlers` | src | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 7 | 5 | nenhum confirmado | 2026-12-18 |
 | `scan_amazon_2026-11-22/pyathena` | PyAthena-upstream | b47c49b | 46a2f59 + sem commit | sonnet | não registrado | - | concluído | 40 | 16 | nenhum confirmado | 2026-12-14 |
 | `scan_amazon_claude_2026-12-17/chalice` | chalice | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 20 | 19 | CONFIRMED 1 | 2026-12-18 |
-| `scan_amazon_codex_2026-12-15/aws-cli` | ? | 162edbd | 3a77d82 | ? | não registrado | - | parcial: 43/73 |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/aws-cli` | ? | 162edbd | 3a77d82 | ? | não registrado | - | parcial: 45/73 |  |  |  |  |
 | `scan_amazon_codex_2026-12-15/aws-lambda-builders` | ? | 22b10dc | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
 | `scan_amazon_codex_2026-12-15/aws-sam-cli` | ? | 6972d33 | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
 | `scan_amazon_codex_2026-12-15/aws-sdk-pandas` | ? | df5c3aa | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
@@ -20,8 +20,8 @@ Gerado por `scripts/mapa_scans.py` em 18/12/2026 21:53, a partir das pastas em `
 | `scan_amazon_codex_2026-12-15/chalice` | ? | ed8eca1 | aa0ce96 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
 | `scan_amazon_codex_2026-12-15/powertools` | ? | ae55a9e | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
 | `scan_amazon_codex_2026-12-15/sagemaker` | ? | 3d94795 | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
-| `scan_chalice_claude_2026-12-17` | chalice | ed8eca1 | 3a77d82 + sem commit | ? | não registrado | - | concluído | 20 | 0 | nenhum confirmado | 2026-12-18 |
-| `scan_powertools_claude_2026-12-17` | powertools | ae55a9e | 3a77d82 + sem commit | ? | não registrado | - | concluído | 20 | 0 | nenhum confirmado | 2026-12-18 |
+| `scan_chalice_claude_2026-12-17` | chalice | ed8eca1 | 3a77d82 + sem commit | ? | não registrado | - | falhou: todas as funções com erro na detecção | 20 | 0 |  | 2026-12-18 |
+| `scan_powertools_claude_2026-12-17` | powertools | ae55a9e | 3a77d82 + sem commit | ? | não registrado | - | falhou: todas as funções com erro na detecção | 20 | 0 |  | 2026-12-18 |
 | `scan_pyathena_lote2_2026-12-13/a24` | ? | b47c49b | ? | ? | não registrado | - | sem progresso registrado |  |  |  |  |
 | `scan_pyathena_lote2_2026-12-13/base` | PyAthena-upstream | b47c49b | 46a2f59 + sem commit | sonnet | não registrado | - | concluído | 40 | 12 | CONFIRMED 1 | 2026-12-14 |
 
