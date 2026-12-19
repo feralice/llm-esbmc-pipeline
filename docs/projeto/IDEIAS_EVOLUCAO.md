@@ -731,6 +731,20 @@ B20 o assistente achou no artigo da PGENE601 e nas revisões de 03/12.
   um auxiliar (`_split_attribute_name`) e a checagem, que só olha a própria função, não o vê.
 - `[ ] quali   [ ] dissertação   [ ] fora`
 
+### B29. Marcar quando o ESBMC morre por falta de memória (caso do aws-cli, 18/12)
+
+- **Caso:** scan do aws-cli com o Codex (18/12), `utils.py::find_bucket_key`. O ESBMC passou de 11 GB num único
+  programa; na primeira vez derrubou a fila inteira, na segunda o kernel matou só o ESBMC (a fila agora roda com
+  teto de 11 GB e `OOMPolicy=continue`). Antes do teto, a fila tinha caído do mesmo jeito em 18/12 de manhã.
+- **O que acontece hoje (conferido no código):** o executor direto do ESBMC
+  (`verification/esbmc_runner.py`) classifica um processo morto pelo kernel (código de saída -9) como
+  `inconclusive`, igual a um caso em que o ESBMC terminou sem decidir. O relatório não diz que foi memória.
+- **Proposta do assistente:** um veredito ou marca própria (por exemplo `ESBMC_OUT_OF_MEMORY`), separado de
+  inconclusivo e de timeout, e um teto de memória passado ao próprio ESBMC (`--memlimit`), não só à fila. Para a
+  quali, isso separa "o ESBMC não conseguiu decidir" de "a máquina não aguentou". Não implementado: a fila estava
+  rodando (uma mudança por vez, B20).
+- `[ ] quali   [ ] dissertação   [ ] fora`
+
 ## Parte C. Regras de medição
 
 Não são estudos: são o que faz qualquer número da quali ser confiável. **Fernanda disse (01/12):** "número
