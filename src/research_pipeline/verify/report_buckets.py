@@ -28,6 +28,7 @@ UNCONFIRMED_WHY = {
     "LLM_ONLY": "o ESBMC não conseguiu verificar o programa montado",
     "UNSUPPORTED": "o ESBMC não aceitou o programa montado",
     "ESBMC_TIMEOUT": "o ESBMC esgotou o tempo",
+    "ESBMC_OUT_OF_MEMORY": "o ESBMC foi morto por falta de memória da máquina",
     "BOUND_INCONCLUSIVE": "o limite de laços não bastou",
     "UNVALIDATED": "o ESBMC achou violação, mas o Python não reproduziu",
     "OTHER_FAILURE": "o ESBMC achou outra falha, não a suspeita",

@@ -30,7 +30,7 @@ from .esbmc_knowledge import KNOWLEDGE_CACHE, KnowledgeIndex, esbmc_root_of, loa
 
 from .hypothesis import VALUE_ORACLE, BugHypothesis
 from .esbmc_run import VERDICT_KINDS, check, esbmc_output, library_flags
-from .outcome import (BOUND_INCONCLUSIVE, CONFIRMED, ESBMC_ERROR, ESBMC_TIMEOUT, NOT_CONFIRMED, NOT_CONFIRMED_VACUOUS,
+from .outcome import (BOUND_INCONCLUSIVE, CONFIRMED, ESBMC_ERROR, ESBMC_OUT_OF_MEMORY, ESBMC_TIMEOUT, NOT_CONFIRMED, NOT_CONFIRMED_VACUOUS,
                       PIPELINE_ERROR, UNSUPPORTED, final_verdict)
 from .preservation import preserved
 from .pytest_gen import esbmc_pytest, pytest_seeds, replay_pytest, run_replay_test
@@ -87,7 +87,7 @@ HARNESS_BROKEN = "HARNESS_BROKEN"
 # exception at the suspect expression: evidence from execution, reported below the ESBMC
 # confirmations and through the same stub, fixed-version and differential controls.
 REPRODUCED_CPYTHON = "REPRODUCED_CPYTHON"
-_NO_DECISION = frozenset({UNSUPPORTED, ESBMC_TIMEOUT, ESBMC_ERROR, BOUND_INCONCLUSIVE})
+_NO_DECISION = frozenset({UNSUPPORTED, ESBMC_TIMEOUT, ESBMC_OUT_OF_MEMORY, ESBMC_ERROR, BOUND_INCONCLUSIVE})
 DIFFERENTIAL_RUNS = 100
 # 1.2.0: Fernanda's PR #7 branch (feralice/agent-marketplace, feat/update-for-esbmc-8.5, commit 09a0812),
 # installed on 08/12/2026 from ~/esbmc-agent-marketplace-pr7.

@@ -29,6 +29,9 @@ UNSUPPORTED = "UNSUPPORTED"
 SPEC_FAILED = "SPEC_FAILED"
 ESBMC_TIMEOUT = "ESBMC_TIMEOUT"
 ESBMC_ERROR = "ESBMC_ERROR"
+# ESBMC was killed by the system (SIGKILL, in practice the out-of-memory killer) before printing a verdict: a limit of
+# the machine, not an internal ESBMC error (idea B29; before 18/12 it was counted as ESBMC_ERROR).
+ESBMC_OUT_OF_MEMORY = "ESBMC_OUT_OF_MEMORY"
 PIPELINE_ERROR = "PIPELINE_ERROR"
 NO_SOURCE = "NO_SOURCE"
 # Wrong-result hypotheses (verify/value_oracle.py): ESBMC and the replay agree the original breaks the
@@ -56,7 +59,7 @@ SIMPLIFIED_INCONCLUSIVE = "SIMPLIFIED_INCONCLUSIVE"
 VERDICTS = (CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED, GROUNDING_FAILED,
             MISSING_DEPENDENCY, UNSUPPORTED, SPEC_FAILED, ESBMC_TIMEOUT, ESBMC_ERROR, PIPELINE_ERROR, NO_SOURCE,
             VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, LLM_ONLY, BOUND_INCONCLUSIVE, DEPENDS_ON_LIBRARY,
-            HANDLED_BY_CALLER, SIMPLIFIED_INCONCLUSIVE, INVENTED_NONE, INVENTED_KEY)
+            HANDLED_BY_CALLER, SIMPLIFIED_INCONCLUSIVE, INVENTED_NONE, INVENTED_KEY, ESBMC_OUT_OF_MEMORY)
 # Verdicts reached by a program ESBMC actually checked: the success@k numerator.
 CHECKED = frozenset({CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED,
                      VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, DEPENDS_ON_LIBRARY, HANDLED_BY_CALLER,
@@ -108,6 +111,8 @@ def classify_esbmc(result: ESBMCDirectResult) -> EsbmcReading:
         return EsbmcReading("safe", status)
     if status == "timeout":
         return EsbmcReading("timeout", result.summary)
+    if status == "killed":
+        return EsbmcReading("out_of_memory", result.summary)
     if status in {"tool_error", "unsupported_case"}:
         diagnostic = diagnose_esbmc(status, result.stdout, result.stderr, result.raw_log_path,
                                     summary=result.summary)
@@ -119,7 +124,7 @@ def classify_esbmc(result: ESBMCDirectResult) -> EsbmcReading:
     return EsbmcReading("error", result.summary or status)
 
 
-_TERMINAL = {"timeout": ESBMC_TIMEOUT, "missing_dependency": MISSING_DEPENDENCY,
+_TERMINAL = {"timeout": ESBMC_TIMEOUT, "out_of_memory": ESBMC_OUT_OF_MEMORY, "missing_dependency": MISSING_DEPENDENCY,
              "repairable": UNSUPPORTED, "error": ESBMC_ERROR}
 
 

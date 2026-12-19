@@ -41,7 +41,7 @@ def limit_class(result: dict) -> str:
     verdict, reason = result["verdict"], result.get("reason", "")
     if verdict in _DONE:
         return "done"
-    if verdict == "ESBMC_TIMEOUT" or "Out of memory" in reason:
+    if verdict in ("ESBMC_TIMEOUT", "ESBMC_OUT_OF_MEMORY") or "Out of memory" in reason:
         return "solver"
     if verdict in {"SPEC_FAILED", "UNVALIDATED"} or _HARNESS.search(reason):
         return "harness"

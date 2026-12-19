@@ -15,6 +15,7 @@ from .outcome import (
     BOUND_INCONCLUSIVE,
     CHECKED,
     ESBMC_ERROR,
+    ESBMC_OUT_OF_MEMORY,
     ESBMC_TIMEOUT,
     GROUNDING_FAILED,
     NO_SOURCE,
@@ -35,6 +36,7 @@ CONTEXT = "harness_context"      # what surrounds the function: names, library s
 LANGUAGE = "esbmc_language"      # a Python feature the function itself uses and ESBMC-Python lacks
 CRASH = "esbmc_crash"            # ESBMC or its solver failed internally
 TIMEOUT = "esbmc_timeout"
+MEMORY = "esbmc_out_of_memory"   # the system killed ESBMC (memory cap): a limit of the machine, not of ESBMC
 BOUND = "esbmc_bound"              # only unwinding assertions, even at the raised bound
 SPEC = "llm_spec"                # the LLM gave no valid input types
 LOCATE = "locate_function"       # the function or its source file was not found
@@ -70,6 +72,8 @@ def limit_group(verdict: str, reason: str) -> str:
         return NETWORK if _NETWORK.search(reason) else PIPELINE
     if verdict == ESBMC_TIMEOUT:
         return TIMEOUT
+    if verdict == ESBMC_OUT_OF_MEMORY:
+        return MEMORY
     if verdict == BOUND_INCONCLUSIVE:
         return BOUND
     if verdict == NOT_CONFIRMED_VACUOUS:

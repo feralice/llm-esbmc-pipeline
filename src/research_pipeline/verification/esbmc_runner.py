@@ -149,6 +149,10 @@ def run_esbmc_direct(
 
 def _classify_esbmc_direct_result(output: str, returncode: int | None) -> str:
     """Classify ESBMC output into one of the five canonical statuses for Flow A."""
+    # SIGKILL with no verdict printed: the kernel's out-of-memory killer (a memory cap on the run), not a bug of
+    # ESBMC; our own timeout raises TimeoutExpired instead (idea B29).
+    if returncode in {-9, 137} and "VERIFICATION" not in output:
+        return "killed"
     if "ESBMC caught SIGSEGV" in output or returncode in {-11, 139}:
         return "tool_error"
     if re.search(
@@ -194,6 +198,8 @@ def _summarize_direct(status: str, details: dict, timeout_seconds: int = 30) -> 
         return "ESBMC direto: 0 VCCs geradas — arquivo sem chamadas verificáveis no nível de módulo."
     if status == "timeout":
         return f"ESBMC direto excedeu o tempo limite de {timeout_seconds}s."
+    if status == "killed":
+        return "ESBMC morto pelo sistema (SIGKILL) sem veredito; provável falta de memória."
     if status == "tool_error":
         return "ESBMC direto encontrou erro interno (tipo não suportado, annotation ausente, etc.)."
     if status == "unsupported_case":
