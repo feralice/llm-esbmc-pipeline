@@ -1,0 +1,70 @@
+# Mapa dos scans e das melhorias
+
+Gerado por `scripts/mapa_scans.py` em 18/12/2026 21:53, a partir das pastas em `artifacts/` alteradas desde 2026-12-13. Não editar à mão: as melhorias ficam em `docs/experimentos/melhorias_scan.csv` e o resto vem das pastas e do git.
+
+## Scans
+
+| Pasta | Alvo | Commit do alvo | Pipeline | Backend | Perfil | Sessões registradas | Estado | Funções | Hipóteses | Vereditos | Data do relatório |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `extensao/claude/caller_handlers` | src | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 7 | 5 | nenhum confirmado | 2026-12-18 |
+| `scan_amazon_2026-11-22/pyathena` | PyAthena-upstream | b47c49b | 46a2f59 + sem commit | sonnet | não registrado | - | concluído | 40 | 16 | nenhum confirmado | 2026-12-14 |
+| `scan_amazon_claude_2026-12-17/chalice` | chalice | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 20 | 19 | CONFIRMED 1 | 2026-12-18 |
+| `scan_amazon_codex_2026-12-15/aws-cli` | ? | 162edbd | 3a77d82 | ? | não registrado | - | parcial: 43/73 |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/aws-lambda-builders` | ? | 22b10dc | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/aws-sam-cli` | ? | 6972d33 | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/aws-sdk-pandas` | ? | df5c3aa | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/boto3` | boto3-upstream | 08134dd | 04c91ee | ? | não registrado | - | concluído | 20 | 25 | CONFIRMED 5, ESBMC_MISSED 1 | 2026-12-16 |
+| `scan_amazon_codex_2026-12-15/boto3_flush_valor` | boto3-upstream | 08134dd | b70dc35 | ? | não registrado | - | concluído | 1 | 6 | CONFIRMED 1, ESBMC_MISSED 1 | 2026-12-17 |
+| `scan_amazon_codex_2026-12-15/boto3_parte2` | boto3 | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 60 | 91 | CONFIRMED 1 | 2026-12-18 |
+| `scan_amazon_codex_2026-12-15/botocore` | ? | c9e2376 | 3a77d82 | ? | não registrado | - | parado (checkpoint recusado) em 33/64 |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/chalice` | ? | ed8eca1 | aa0ce96 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/powertools` | ? | ae55a9e | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/sagemaker` | ? | 3d94795 | 3a77d82 | ? | não registrado | - | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_chalice_claude_2026-12-17` | chalice | ed8eca1 | 3a77d82 + sem commit | ? | não registrado | - | concluído | 20 | 0 | nenhum confirmado | 2026-12-18 |
+| `scan_powertools_claude_2026-12-17` | powertools | ae55a9e | 3a77d82 + sem commit | ? | não registrado | - | concluído | 20 | 0 | nenhum confirmado | 2026-12-18 |
+| `scan_pyathena_lote2_2026-12-13/a24` | ? | b47c49b | ? | ? | não registrado | - | sem progresso registrado |  |  |  |  |
+| `scan_pyathena_lote2_2026-12-13/base` | PyAthena-upstream | b47c49b | 46a2f59 + sem commit | sonnet | não registrado | - | concluído | 40 | 12 | CONFIRMED 1 | 2026-12-14 |
+
+"+ sem commit": o pipeline tinha alterações não commitadas quando o scan rodou; o commit sozinho não reproduz a execução. "Sessões registradas" só existe a partir de 18/12 (`execucoes.jsonl`).
+
+## Melhorias
+
+| Id | Commit | Data | Melhoria | Veio de | Efeito registrado |
+|---|---|---|---|---|---|
+| M01 | b3e4faf | 15/12/2026 | Extensão /verify, relatório HTML e melhorias da quali sem LLM | plano da quali |  |
+| M02 | 76d2338 | 15/12/2026 | Modo enxuto do Codex (--codex-lean) | custo dos scans com o Codex | contexto fixo do Codex de ~15 mil para ~6.3 mil tokens por chamada |
+| M03 | dfd1ade | 15/12/2026 | Relatório separa confirmados que a API pública não reproduziu | scan boto3 |  |
+| M04 | b70dc35 | 17/12/2026 | Resultado errado pelo oráculo de valor (--scan-value-held) e perfil completo | ideia de bugs além de exceção |  |
+| M05 | 82d5c18 | 17/12/2026 | Marca de stub cobre objetos inventados para atributos de self | boto3_flush_valor (falso positivo UnprocessedItems) | reavaliação sem LLM: o UnprocessedItems passaria a DEPENDS_ON_LIBRARY no boto3 e no _flush |
+| M06 | 483baed | 17/12/2026 | Nova tentativa na detecção quando o Codex estoura o tempo | botocore (suspeita virou PIPELINE_ERROR por timeout) |  |
+| M07 | aa0ce96 | 17/12/2026 | B28: marca None inventado pelo harness (INVENTED_NONE) | boto3 (6 de 7 pistas por None inventado) | reavaliação sem LLM: 6 dos 8 confirmados do boto3 viram INVENTED_NONE |
+| M08 | 1bc84bf | 17/12/2026 | Marca chave ausente inventada pelo harness (INVENTED_KEY) | botocore (9 confirmados e nenhum real) | reavaliação sem LLM: 4 dos 5 KeyError do botocore marcados; com o None 8 de 9 viram pista |
+| M09 | bc6a78b | 17/12/2026 | Para o reparo quando especificação e recusa do ESBMC se repetem (--stop-repeated-repair) | tokens de síntese de boto3 + boto3_parte2 + botocore | estimativa: evitaria 41 de 281 chamadas (~14% dos tokens de síntese) |
+| M10 | 3a77d82 | 17/12/2026 | Teto de tempo de ESBMC por programa (--esbmc-budget) | chalice com Claude (uma hipótese passou de 20 min) |  |
+| M11 | 0e68ffc | 18/12/2026 | Grafo resolve self.x.metodo() e marca exceção que escapa de um try do autor (caller_handlers) | botocore#3917 e chalice#2220 | botocore: +39 funções com chamador conhecido; 2 dos 8 confirmados marcados |
+| M12 | 542d907 | 18/12/2026 | A chamada pública roda confinada como os outros workers | revisão de segurança |  |
+
+## Quais melhorias estavam no código de cada scan
+
+✓ = o commit da melhoria já estava no pipeline do scan; · = não estava; ? = commit desconhecido.
+
+| Pasta | M01 | M02 | M03 | M04 | M05 | M06 | M07 | M08 | M09 | M10 | M11 | M12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `extensao/claude/caller_handlers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_2026-11-22/pyathena` | · | · | · | · | · | · | · | · | · | · | · | · |
+| `scan_amazon_claude_2026-12-17/chalice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/aws-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/aws-lambda-builders` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/aws-sam-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/aws-sdk-pandas` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/boto3` | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/boto3_flush_valor` | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/boto3_parte2` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/botocore` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/chalice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/powertools` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_amazon_codex_2026-12-15/sagemaker` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_chalice_claude_2026-12-17` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_powertools_claude_2026-12-17` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · |
+| `scan_pyathena_lote2_2026-12-13/a24` | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? |
+| `scan_pyathena_lote2_2026-12-13/base` | · | · | · | · | · | · | · | · | · | · | · | · |

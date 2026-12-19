@@ -1092,3 +1092,18 @@ def test_scan_value_held_sends_wrong_result_findings_to_the_value_oracle(tmp_pat
         assert report["detection"]["held"] == 1
     else:
         assert sent == [] and "A15" not in plan.variants and "value_held" not in plan.to_dict()
+
+
+def test_each_session_appends_how_it_ran_before_any_llm_call(tmp_path: Path, monkeypatch) -> None:
+    """execucoes.jsonl: one line per session (first run and resume), with the command, so a scan that stops
+    halfway still records its configuration; the report carries the command too."""
+    monkeypatch.setattr(sys, "argv", ["main.py", "--mode", "scan", "--profile", "completo"])
+    plan = plan_scan(_repo(tmp_path), tmp_path / "out")
+    report = execute_scan(plan, analyzer=_Analyzer(fail_on="mean"), spec_llm=None, verify=_fake_verify([]))
+    execute_scan(plan, analyzer=_Analyzer(), spec_llm=None, resume=True, verify=_fake_verify([]))
+    rows = [json.loads(line) for line in (tmp_path / "out" / "execucoes.jsonl").read_text().splitlines()]
+    assert [row["resumed"] for row in rows] == [False, True]
+    assert rows[0]["argv"][-2:] == ["--profile", "completo"]
+    assert rows[0]["targets"] == len(plan.targets) and rows[0]["detection_fingerprint"]
+    assert "commit" in rows[0]["pipeline"]
+    assert report["config"]["argv"] == sys.argv

@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -472,8 +473,10 @@ def execute_scan(plan: ScanPlan, *, analyzer, spec_llm, resume: bool = False,
     verify_fp = _verify_fingerprint(getattr(verify, "label", "engine"), verify_kwargs, spec_model)
     checkpoint: ScanCheckpoint = {"detection_fingerprint": detection, "verify_fingerprint": verify_fp, "detection": {},
                   "verify_results": {}}
-    if resume and checkpoint_path.exists():
+    resumed = resume and checkpoint_path.exists()
+    if resumed:
         checkpoint = _resume(checkpoint_path, detection, verify_fp)
+    _record_run(plan, resumed=resumed, detection=detection, verify=verify_fp)
 
     def save() -> None:
         _write_json(checkpoint_path, checkpoint)
@@ -671,6 +674,31 @@ def _git_state(path: Path, *, at_root: bool = False) -> dict:
     return {} if commit is None else {"commit": commit, "dirty": bool(status)}
 
 
+def _pipeline_state() -> dict:
+    """The pipeline's commit; when the tree is dirty, also a hash of the uncommitted diff, so two runs on the same
+    dirty commit can still be told apart."""
+    here = Path(__file__).resolve().parent
+    state = _git_state(here)
+    if state.get("dirty"):
+        try:
+            diff = subprocess.run(["git", "-C", str(here), "diff", "HEAD"], capture_output=True, timeout=30).stdout
+            state["diff_sha256"] = hashlib.sha256(diff).hexdigest()
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return state
+
+
+def _record_run(plan: ScanPlan, *, resumed: bool, detection: str, verify: str) -> None:
+    """One line per session in execucoes.jsonl, written before any LLM call, so a scan that stops halfway (usage
+    limit, memory, reboot) still says how it ran, and each resume adds its own line."""
+    row = {"started_at": datetime.now(timezone.utc).isoformat(), "argv": sys.argv, "cwd": os.getcwd(),
+           "resumed": resumed, "pipeline": _pipeline_state(), "repository": _git_state(plan.root, at_root=True),
+           "root": str(plan.root), "targets": len(plan.targets),
+           "detection_fingerprint": detection, "verify_fingerprint": verify}
+    with (plan.output_dir / "execucoes.jsonl").open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
 def _report(plan: ScanPlan, detection: dict, hypotheses: list[BugHypothesis], results: list[dict],
             analyzer, spec_llm=None, agent: bool = False, capabilities: dict | None = None) -> dict:
     levels = agent_levels(results) if agent else consolidate(results)
@@ -682,7 +710,7 @@ def _report(plan: ScanPlan, detection: dict, hypotheses: list[BugHypothesis], re
                    "model": getattr(analyzer, "model", ""), "caller_depth": plan.caller_depth,
                    "codex_lean": codex_lean_enabled(),
                    "capabilities": capabilities, "repository": _git_state(plan.root, at_root=True),
-                   "pipeline": _git_state(Path(__file__).resolve().parent)},
+                   "pipeline": _pipeline_state(), "argv": sys.argv},
         "graph": plan.graph.stats(),
         "detection": {"functions": len(rows), "failed": sum(1 for r in rows if r["error"]),
                       "hypotheses": len(hypotheses), "held": sum(len(r["held"]) for r in rows),
