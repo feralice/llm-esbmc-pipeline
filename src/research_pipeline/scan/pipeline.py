@@ -688,12 +688,19 @@ def _pipeline_state() -> dict:
     return state
 
 
+def _network_state() -> dict:
+    """Whether replays and public calls of this run are cut from the network (S2)."""
+    from ..verify.replay import network_isolation
+    prefix, reason = network_isolation()
+    return {"isolated": bool(prefix), **({"reason": reason} if reason else {})}
+
+
 def _record_run(plan: ScanPlan, *, resumed: bool, detection: str, verify: str) -> None:
     """One line per session in execucoes.jsonl, written before any LLM call, so a scan that stops halfway (usage
     limit, memory, reboot) still says how it ran, and each resume adds its own line."""
     row = {"started_at": datetime.now(timezone.utc).isoformat(), "argv": sys.argv, "cwd": os.getcwd(),
            "resumed": resumed, "pipeline": _pipeline_state(), "repository": _git_state(plan.root, at_root=True),
-           "root": str(plan.root), "targets": len(plan.targets),
+           "root": str(plan.root), "targets": len(plan.targets), "network": _network_state(),
            "detection_fingerprint": detection, "verify_fingerprint": verify}
     with (plan.output_dir / "execucoes.jsonl").open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -710,7 +717,8 @@ def _report(plan: ScanPlan, detection: dict, hypotheses: list[BugHypothesis], re
                    "model": getattr(analyzer, "model", ""), "caller_depth": plan.caller_depth,
                    "codex_lean": codex_lean_enabled(),
                    "capabilities": capabilities, "repository": _git_state(plan.root, at_root=True),
-                   "pipeline": _pipeline_state(), "argv": sys.argv},
+                   "pipeline": _pipeline_state(), "argv": sys.argv,
+                   "network": _network_state()},
         "graph": plan.graph.stats(),
         "detection": {"functions": len(rows), "failed": sum(1 for r in rows if r["error"]),
                       "hypotheses": len(hypotheses), "held": sum(len(r["held"]) for r in rows),

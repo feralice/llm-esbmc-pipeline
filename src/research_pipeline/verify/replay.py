@@ -95,17 +95,32 @@ def string_constants(source: str, target_range: tuple[int, int]) -> list[str]:
     return [*constants, *variants]
 
 
-@functools.cache
+_UNSHARE = ("unshare", "--user", "--map-root-user", "--net")
+
+
+@functools.lru_cache(maxsize=1)
+def network_isolation() -> tuple[tuple[str, ...], str]:
+    """The prefix that runs a child in a new network namespace, and why it is empty when the host refuses one
+    (no ``unshare``, unprivileged user namespaces off). Probed once per process; the answer goes into the scan's
+    record (S2), because a replay without it can reach the network."""
+    if shutil.which("unshare") is None:
+        reason = "unshare não encontrado"
+    else:
+        try:
+            probe = subprocess.run([*_UNSHARE, "true"], capture_output=True, text=True, timeout=10, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            reason = f"unshare falhou: {exc}"
+        else:
+            if probe.returncode == 0:
+                return _UNSHARE, ""
+            reason = f"unshare saiu com {probe.returncode}: {(probe.stderr or '').strip()[:200]}"
+    print(f"Aviso: replays e chamadas públicas rodam SEM isolamento de rede ({reason}).", file=sys.stderr)
+    return (), reason
+
+
 def _no_network_prefix() -> tuple[str, ...]:
     """Run the replay in a new network namespace when the host allows it (unprivileged unshare)."""
-    command = ("unshare", "--user", "--map-root-user", "--net")
-    if shutil.which("unshare") is None:
-        return ()
-    try:
-        probe = subprocess.run([*command, "true"], capture_output=True, timeout=10, check=False)
-    except (OSError, subprocess.TimeoutExpired):
-        return ()
-    return command if probe.returncode == 0 else ()
+    return network_isolation()[0]
 
 
 def concrete_replay(program: Program, function: str, *, max_runs: int = 400,

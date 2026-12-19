@@ -1107,3 +1107,5 @@ def test_each_session_appends_how_it_ran_before_any_llm_call(tmp_path: Path, mon
     assert rows[0]["targets"] == len(plan.targets) and rows[0]["detection_fingerprint"]
     assert "commit" in rows[0]["pipeline"]
     assert report["config"]["argv"] == sys.argv
+    # S2: whether replays ran cut from the network is part of how the scan ran
+    assert isinstance(rows[0]["network"]["isolated"], bool) and report["config"]["network"] == rows[0]["network"]
