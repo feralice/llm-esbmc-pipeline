@@ -750,6 +750,29 @@ B20 o assistente achou no artigo da PGENE601 e nas revisões de 03/12.
   o `--memlimit` mudaria o comando do ESBMC de todos os scans.
 - `[ ] quali   [ ] dissertação   [ ] fora`
 
+### B30. Reexecutar no CPython as suspeitas que o ESBMC recusa (caso do chalice, 19/12)
+
+- **Caso:** chalice, `deploy/deployer.py::ChaliceDeploymentError._get_error_message_for_connection_error`. A LLM
+  apontou `connection_error.args[0].args[0]`; o ESBMC recusou o programa ("Cannot resolve attribute 'args' on
+  Subscript result") e a suspeita ficou `LLM_ONLY`. Conferida à mão em 19/12, é bug real (um `SSLError`,
+  `ConnectTimeoutError` ou `ProxyConnectionError` do botocore faz o `chalice deploy` quebrar com `AttributeError`):
+  aws/chalice#2222, aberta com o ok de Fernanda.
+- **O que acontece hoje (conferido no relatório do scan):** a reexecução no CPython só valida contraexemplo do
+  ESBMC; sem veredito, fica `replay.status = unavailable` ("ESBMC produced no verdict to validate"). A escada de
+  simplificação (nível A/B) não mudou nada nesse caso (`no_change`). Nos 4 scans terminados em 19/12 há 124
+  suspeitas `LLM_ONLY` que ninguém executou. Dos bugs reais da AWS achados em 18 e 19/12, nenhum veio de um
+  `CONFIRMED` que se sustentou; dois vieram de suspeitas que o ESBMC não decidiu (`held` e `LLM_ONLY`).
+- **Proposta do assistente:** quando o ESBMC recusa, executar no CPython a função com a entrada que a LLM escreveu
+  no gatilho e registrar se a exceção apontada aparece. Isso confirma comportamento **sem** o ESBMC, então teria de
+  ficar separado dos confirmados pelo ESBMC (nome próprio no relatório). Limite: a entrada pode ser inventada como
+  nos falsos positivos de sempre; a checagem pela entrada pública (B5) continua necessária.
+- **Fernanda (19/12): ok para registrar.** Não implementado.
+- **Do lado do ESBMC:** o mesmo caso mostrou que o ESBMC 8.8 dá **alarme falso** em `Exception("x").args[0]`
+  (`AttributeError` que o CPython não lança). Reprodutores em
+  `artifacts/scan_amazon_codex_2026-12-15/repro_esbmc_exc_args/`; falha igual no master de 19/12; aberta como
+  esbmc/esbmc#12543, com o ok de Fernanda.
+- `[ ] quali   [ ] dissertação   [ ] fora`
+
 ## Parte C. Regras de medição
 
 Não são estudos: são o que faz qualquer número da quali ser confiável. **Fernanda disse (01/12):** "número

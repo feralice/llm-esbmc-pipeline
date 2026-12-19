@@ -1,0 +1,8 @@
+issue,tipo,scan,origem,esbmc_ajudou,nota
+boto/boto3#4891,bug no alvo,scan_amazon_codex_2026-12-15/boto3,leitura do código na triagem,não,"O ESBMC confirmou outra coisa na mesma função (KeyError em UnprocessedItems, falso positivo: resposta da API inventada); o bug reportado (itens perdidos quando o envio falha) foi visto ao ler o código. Reabre #2088 (2019), não é novo."
+boto/botocore#3915,bug no alvo,scan_amazon_codex_2026-12-15/botocore,held,não,"Suspeita que o ESBMC não chegou a verificar (_PrefixTrie não apaga a folha); reproduzida no código real."
+boto/botocore#3917,bug no alvo,scan_amazon_codex_2026-12-15/botocore,CONFIRMED,em parte,"O ESBMC confirmou o KeyError em TokenDecoder._path_get no programa extraído; a entrada pública não reproduziu sozinha e a reprodução pela paginate() foi feita à mão com Stubber. Texto da issue reescrito no modelo do botocore em 19/12, citando o ESBMC."
+aws/chalice#2220,bug no alvo,scan_amazon_claude_2026-12-17/chalice,LLM_ONLY,não,"O ESBMC recusou o programa; confirmado com Stubber no código real (Principal: ""*"")."
+aws/chalice#2222,bug no alvo,scan_amazon_codex_2026-12-15/chalice,LLM_ONLY,não,"O ESBMC recusou (Cannot resolve attribute 'args' on Subscript result); reproduzido de ponta a ponta com SSLError real do botocore. O mesmo caso deu a esbmc#12543."
+esbmc/esbmc#12543,bug no ESBMC,scan_amazon_codex_2026-12-15/chalice,programa do pipeline,—,"Alarme falso ao ler Exception(...).args; testado no 8.8 e no master do dia (9333e84)."
+esbmc/esbmc#12382,bug no ESBMC,scan_amazon_codex_2026-12-15/boto3,programa do pipeline,—,"Resolvido pelo PR #12459 (19/12); conferido no master 9333e84 e fechado com o ok de Fernanda."
