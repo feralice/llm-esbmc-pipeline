@@ -1,4 +1,70 @@
-# Handoff (05/11/2026)
+# Handoff (atualizado em 19/12/2026, 18h)
+
+## PARADO AQUI: 19/12/2026 (para qualquer agente continuar: Claude, Codex, OpenCode)
+
+Fernanda pediu: "deixe um .md pra quando seus tokens terminarem outro continuar". Leia antes o `AGENTS.md`/`CLAUDE.md`.
+Objetivo dela agora: **achar o máximo de bugs reais nos projetos da Amazon com o pipeline** e **registrar tudo para a
+quali** (todo scan e toda melhoria mapeados). Registro do dia: `docs/experimentos/registro_2026-12-19.md`.
+
+### Regras que valem (dela)
+- Português, palavras simples, uma pergunta por vez; decisões científicas são dela.
+- Commit só com pedido dela. Push só com ok explícito (o `master` do GitHub é público).
+- **Issue só com ok dela.** Antes de abrir: ler o modelo do repositório (`.github/ISSUE_TEMPLATE/`) e escrever nas
+  seções dele; testar no ESBMC **master do dia** (`~/esbmc-hoje`, ver abaixo) se for issue do ESBMC; procurar
+  duplicata (issues e PRs abertos e fechados). Citar o ESBMC na issue só quando ele de fato confirmou o bug.
+  Achado de segurança da AWS vai pelo canal privado, não por issue pública.
+- Toda issue nova: acrescentar uma linha em `docs/experimentos/issues_origem.csv` e rodar
+  `.venv/bin/python scripts/mapa_issues.py` (gera `docs/experimentos/ISSUES.md`).
+- Todo scan/melhoria: `docs/experimentos/melhorias_scan.csv` + `.venv/bin/python scripts/mapa_scans.py`
+  (gera `docs/experimentos/MAPA_SCANS.md`).
+- **Não deixar arquivo versionado alterado na pasta principal enquanto um scan roda dela**: o scan registra
+  `dirty: True` no `execucoes.jsonl`. Editar numa worktree (`git worktree add ../llm_esbmc_dev ...`, com
+  `ln -s ../llm_esbmc/.venv .venv`) ou esperar a fila parar entre repositórios.
+
+### O que está rodando (unidades systemd do usuário; `systemctl --user status <nome>`)
+- `fila-claude-1912b`: scans da Amazon com `claude_cli`, script `artifacts/scan_amazon_claude_2026-12-19/fila.sh`
+  (aws-sdk-pandas, depois powertools; retoma do checkpoint; espera 1 h quando bate no limite). Log:
+  `artifacts/scan_amazon_claude_2026-12-19/fila.log`. A cota do Claude é a mesma da conversa e de subagentes.
+- `esbmc-88-vs-master`: compara ESBMC 8.8 × master 9333e84 nos programas de 7 scans, sem LLM
+  (`artifacts/esbmc_88_vs_master_2026-12-19/comparar.py`, resultados em `resultados.jsonl`, retomável). Fernanda
+  escolheu "repetir com o master". Quando acabar: contar o que mudou (recusa→veredito, alarme sumiu) e separar
+  mudança por correção de mudança por tempo/acaso (o 8.8 foi rodado de novo como controle).
+- Subagente preparando o PR da **esbmc#12543** no branch `python-exception-args-12543` de `~/esbmc-hoje`
+  (mudança em `src/python-frontend/converter/converter_expr.cpp` + testes `regression/python/github_12543*`).
+  Regra: PR só se a suíte `regression/python` não piorar em relação ao master; push só para o remoto `fork`
+  (feralice/esbmc), nunca para `origin`. #10207 (`bytearray`): só avaliar viabilidade.
+
+### Parado
+- Codex: **limite semanal até 24/12 15:21**. Faltam no Codex: aws-sdk-pandas (checkpoint), powertools, botocore
+  (22/64). Retomar com `bash artifacts/scan_amazon_codex_2026-12-15/fila5_retomada.sh` (pula quem tem
+  `scan_report.json`; botocore usa a cópia `../llm_esbmc_3a77d82` e o script `scan_botocore_sem_perfil.sh`).
+  Apagar `../llm_esbmc_3a77d82` só depois que o botocore terminar.
+
+### Como achar bugs (o que funcionou)
+- Os CONFIRMED dos scans da Amazon foram quase todos falsos positivos (valor inventado pelo harness).
+- Dos 5 bugs reais abertos (boto3#4891, botocore#3915, #3917, chalice#2220, #2222), 4 vieram de suspeitas que o
+  ESBMC não decidiu (`LLM_ONLY`, `held`) ou da leitura do código. Então, a cada scan terminado:
+  1. triar os CONFIRMED/ESBMC_MISSED/VALUE_VIOLATION no código real (anotar em
+     `artifacts/scan_amazon_codex_2026-12-15/triagem_noite_2026-12-19.md` ou num arquivo novo do dia);
+  2. **pente fino nas `LLM_ONLY` e `held`** que mexem com entrada externa: ler o código, achar o chamador real,
+     reproduzir no código real (botocore com `Stubber`, sem conta AWS); descartar o que depende de valor inventado.
+  3. Bug real e sem duplicata: escrever a issue no modelo do repositório e pedir o ok dela.
+- Pente fino já feito: aws-cli, chalice, sagemaker, aws-sam-cli (parcial). Falta: LLM_ONLY do aws-lambda-builders
+  (lista em `scan_report.json`), e todos os scans novos.
+
+### Pendências e decisões abertas
+- B30 (reexecutar no CPython as suspeitas que o ESBMC recusa): registrada em `docs/projeto/IDEIAS_EVOLUCAO.md`;
+  Fernanda pediu que seja **automática** no pipeline. Não implementada. Fazer numa worktree, com testes.
+- Pergunta em aberto para ela: orquestrador Codex/Claude/Gemini, trocar **por scan** (recomendado: cada scan num
+  modelo só, comparável) ou por chamada; objetivo é achar o máximo de bugs ou comparar modelos?
+- `../llm_esbmc_3a77d82`: apagar quando o botocore do Codex terminar. `~/esbmc-hoje`: worktree do ESBMC master
+  (wrapper `~/esbmc-hoje/esbmc.sh`, mesmas opções do 8.8; recompilar: `git -C ~/esbmc-hoje pull`; `ninja -C
+  ~/esbmc-hoje/build -j3 esbmc` dentro de `systemd-run --user -p MemoryMax=6G`).
+- botocore#3915 usa títulos próprios, fora do modelo do botocore; reescrever só se ela quiser.
+
+---
+
+## Handoff anterior (05/11/2026)
 
 ## PARADO AQUI: atualização mais recente (05/11, noite)
 

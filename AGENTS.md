@@ -1,5 +1,7 @@
 # Instruções do projeto
 
+Para continuar o trabalho em andamento, leia primeiro `docs/projeto/HANDOFF.md` (seção "PARADO AQUI").
+
 ## Escrita acadêmica e apoio à pesquisa
 
 Antes de revisar dissertação, relatório ou apresentação, leia
