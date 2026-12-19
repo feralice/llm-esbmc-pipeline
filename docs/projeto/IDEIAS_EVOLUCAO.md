@@ -736,13 +736,18 @@ B20 o assistente achou no artigo da PGENE601 e nas revisões de 03/12.
 - **Caso:** scan do aws-cli com o Codex (18/12), `utils.py::find_bucket_key`. O ESBMC passou de 11 GB num único
   programa; na primeira vez derrubou a fila inteira, na segunda o kernel matou só o ESBMC (a fila agora roda com
   teto de 11 GB e `OOMPolicy=continue`). Antes do teto, a fila tinha caído do mesmo jeito em 18/12 de manhã.
-- **O que acontece hoje (conferido no código):** o executor direto do ESBMC
-  (`verification/esbmc_runner.py`) classifica um processo morto pelo kernel (código de saída -9) como
-  `inconclusive`, igual a um caso em que o ESBMC terminou sem decidir. O relatório não diz que foi memória.
+- **O que acontecia até 18/12 (conferido no código):** o executor direto do ESBMC
+  (`verification/esbmc_runner.py`) classificava um processo morto pelo kernel (código de saída -9) como
+  `inconclusive`; a leitura do veredito (`verify/outcome.py`) não conhece esse estado e o mandava para
+  `ESBMC_ERROR`, que o relatório descreve como "erro interno do ESBMC (bug da ferramenta)". Ou seja, falta de
+  memória da máquina contava como bug do ESBMC.
 - **Proposta do assistente:** um veredito ou marca própria (por exemplo `ESBMC_OUT_OF_MEMORY`), separado de
   inconclusivo e de timeout, e um teto de memória passado ao próprio ESBMC (`--memlimit`), não só à fila. Para a
-  quali, isso separa "o ESBMC não conseguiu decidir" de "a máquina não aguentou". Não implementado: a fila estava
-  rodando (uma mudança por vez, B20).
+  quali, isso separa "o ESBMC não conseguiu decidir" de "a máquina não aguentou".
+- **Feito em 18/12 (Fernanda: "faça tudo"), numa cópia separada enquanto a fila rodava:** veredito
+  `ESBMC_OUT_OF_MEMORY` (grupo "não verificado", limite `esbmc_out_of_memory`) quando o ESBMC recebe SIGKILL sem
+  imprimir veredito. O `--memlimit` no próprio ESBMC não foi feito: o teto da fila (systemd) já cobre a máquina, e
+  o `--memlimit` mudaria o comando do ESBMC de todos os scans.
 - `[ ] quali   [ ] dissertação   [ ] fora`
 
 ## Parte C. Regras de medição
