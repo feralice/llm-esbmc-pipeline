@@ -308,10 +308,14 @@ def replay_pytest(harness: str, function: str, replay: dict, *, spans: tuple, ta
 def run_replay_test(test: Path) -> dict:
     """Run a ``replay_pytest`` test where it was written; it passes exactly when the exception reproduces."""
     try:
+        # S3: the test sits inside the scan's output folder, often inside a repository: an empty config file, the
+        # folder as rootdir, no conftest and no auto-loaded plugins, so nothing from the folders above changes the run.
         done = subprocess.run([*_no_network_prefix(), sys.executable, "-m", "pytest", "-q", "--tb=short",
+                               "-c", os.devnull, "--rootdir", str(test.parent), "--noconftest",
                                "-p", "no:cacheprovider", test.name], cwd=test.parent, capture_output=True, text=True,
                               timeout=60, check=False,
-                              env={key: os.environ[key] for key in ("PATH", "HOME") if key in os.environ})
+                              env={**{key: os.environ[key] for key in ("PATH", "HOME") if key in os.environ},
+                                   "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"})
         # No process_limits: the test starts the replay worker, which applies its own.
     except subprocess.TimeoutExpired:
         return {"status": "invalid", "path": str(test), "reason": "pytest timed out", "route": "replay"}

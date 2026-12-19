@@ -178,3 +178,17 @@ def test_only_safe_verdicts_are_checked_for_narrowing(tmp_path):
     program.write_text(NARROWED, encoding="utf-8")
     report = render_run_report([_result("CONFIRMED", function="ratio", program_path=str(program))])
     assert "Seguros com entrada estreitada (0)" in report
+
+
+def test_replay_test_ignores_the_config_and_plugins_of_the_folders_above(tmp_path):
+    """S3: the replay test is written inside the scan's output folder, which sits inside a repository; it must not
+    take that repository's pytest.ini (addopts, pythonpath), conftest.py or installed plugins."""
+    from research_pipeline.verify.pytest_gen import run_replay_test
+    (tmp_path / "pytest.ini").write_text("[pytest]\naddopts = --opcao-que-nao-existe\n", encoding="utf-8")
+    (tmp_path / "conftest.py").write_text("raise RuntimeError('conftest de fora')\n", encoding="utf-8")
+    folder = tmp_path / "saida"
+    folder.mkdir()
+    replay = {"status": "reproduced", "exception_type": "ZeroDivisionError", "inputs": [1, 0]}
+    test = folder / "test_replay.py"
+    test.write_text(replay_pytest(DIV, "ratio", replay, spans=((2, 2),), target=(1, 2)), encoding="utf-8")
+    assert run_replay_test(test)["status"] == "reproduces"
