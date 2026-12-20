@@ -244,7 +244,9 @@ def _only_unsupported_function_failed(output: str) -> bool:
     ("Unsupported function 'X' is reached"); that is a frontend limit, not a bug."""
     kinds = [
         match.group(1).strip()
-        for match in re.finditer(r"Violated property:\n(?:[ \t]+file .*\n)?[ \t]+(.*)\n", output)
+        for match in re.finditer(
+            r"Violated property:\n(?:[ \t]+file .*\n)?(?:[ \t]+called from .*\n)*[ \t]+(.*)\n", output
+        )
     ]
     return bool(kinds) and all(k.startswith("Unsupported function") for k in kinds)
 
@@ -342,6 +344,9 @@ def _extract_esbmc_details(
                     block_location = f"linha {lm.group(1)}"
                     if block_function:
                         block_location = f"{block_function}, {block_location}"
+                continue
+            # ESBMC 8.9+ prints caller-chain lines ("called from file ...") before the property kind.
+            if ln.startswith("called from "):
                 continue
             if not block_kind:
                 block_kind = ln

@@ -90,3 +90,42 @@ def test_only_verifier_artifacts(output: str, artifact: bool) -> None:
 def test_details_without_parsed_properties_are_not_called_artifacts() -> None:
     assert only_verifier_artifacts({}) is False
 
+
+ESBMC_89_UNWINDING = """Violated property:
+  file /esbmc-vfs/libc/library/string.c line 139 column 3 function strlen
+  called from file /tmp/harness.py function SwaggerGenerator
+  unwinding assertion loop 6
+
+VERIFICATION FAILED
+"""
+
+ESBMC_89_EXCEPTION = """Violated property:
+  file /home/esbmc/src/c2goto/library/python/list.c line 1815 column 3 function __ESBMC_list_find_index
+  called from file /tmp/harness.py function _uri
+  KeyError: key not found in dictionary
+
+VERIFICATION FAILED
+"""
+
+
+def test_esbmc_89_called_from_lines_do_not_hide_property_kind() -> None:
+    unwinding = _extract_esbmc_details(ESBMC_89_UNWINDING)
+    assert unwinding["violated_properties"] == ["unwinding assertion loop 6"]
+    assert only_verifier_artifacts(unwinding) is True
+
+    exc = _extract_esbmc_details(ESBMC_89_EXCEPTION)
+    assert exc["violated_properties"] == ["KeyError: key not found in dictionary"]
+    assert only_verifier_artifacts(exc) is False
+
+
+def test_only_unsupported_function_handles_called_from_lines() -> None:
+    from research_pipeline.verification.esbmc_runner import _only_unsupported_function_failed
+
+    out = (
+        "Violated property:\n"
+        "  file /tmp/h.py line 10 column 1 function foo\n"
+        "  called from file /tmp/h.py function _esbmc_main\n"
+        "  Unsupported function 're.sub' is reached\n"
+    )
+    assert _only_unsupported_function_failed(out) is True
+
