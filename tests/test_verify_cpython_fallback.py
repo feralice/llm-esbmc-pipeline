@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from research_pipeline.models import ESBMCDirectResult
 from research_pipeline.verify import esbmc_run, healing, loop

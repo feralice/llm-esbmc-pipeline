@@ -766,11 +766,22 @@ B20 o assistente achou no artigo da PGENE601 e nas revisões de 03/12.
   no gatilho e registrar se a exceção apontada aparece. Isso confirma comportamento **sem** o ESBMC, então teria de
   ficar separado dos confirmados pelo ESBMC (nome próprio no relatório). Limite: a entrada pode ser inventada como
   nos falsos positivos de sempre; a checagem pela entrada pública (B5) continua necessária.
-- **Fernanda (19/12): ok para registrar.** Não implementado.
+- **Fernanda (19/12): ok para registrar.**
+- **Feito em 20/12 (commit `d1aaa71`, M20, atrás da flag `--cpython-fallback`, desligada por padrão e ligada no perfil `completo`):**
+  quando o ESBMC recusa ou não decide o programa montado (mesmo após o self-healing), o pipeline reexecuta o programa
+  no CPython confinado (sem rede, Landlock + seccomp). Se a expressão suspeita levantar exceção e passar pelos mesmos
+  filtros de valores inventados (`DEPENDS_ON_LIBRARY`, `INVENTED_NONE`, `INVENTED_KEY`) e de exceção capturada pelos
+  chamadores, o caso recebe o veredito `REPRODUCED_CPYTHON` (no grupo `VIOLATION_UNCONFIRMED`, separado de `CONFIRMED`
+  e fora de `CHECKED`), mantendo também a checagem de entrada pública (`public_entry_check`).
+- **Medição offline sem LLM nos harnesses `LLM_ONLY` salvos (20/12):**
+  - `chalice` (31 `LLM_ONLY`): 21 continuam `UNSUPPORTED`, 7 falsos positivos filtrados (`INVENTED_KEY: 3`,
+    `INVENTED_NONE: 2`, `DEPENDS_ON_LIBRARY: 2`), e **3 `REPRODUCED_CPYTHON`** (2 deles na função real da issue
+    `aws/chalice#2222`).
+  - `aws-lambda-builders` (38 `LLM_ONLY`): 32 `UNSUPPORTED`, 3 `DEPENDS_ON_LIBRARY` e 3 `REPRODUCED_CPYTHON`.
 - **Do lado do ESBMC:** o mesmo caso mostrou que o ESBMC 8.8 dá **alarme falso** em `Exception("x").args[0]`
   (`AttributeError` que o CPython não lança). Reprodutores em
   `artifacts/scan_amazon_codex_2026-12-15/repro_esbmc_exc_args/`; falha igual no master de 19/12; aberta como
-  esbmc/esbmc#12543, com o ok de Fernanda.
+  esbmc/esbmc#12543 (já corrigida no ESBMC pelo PR `esbmc/esbmc#12571`, mesclado em 19/12).
 - `[ ] quali   [ ] dissertação   [ ] fora`
 
 ## Parte C. Regras de medição
