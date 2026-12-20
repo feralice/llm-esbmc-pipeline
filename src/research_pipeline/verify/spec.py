@@ -6,6 +6,7 @@ import ast
 import json
 from dataclasses import dataclass, field, replace
 
+from ..llm.findings import strip_markdown_json
 from .grounding import Grounded
 from .hypothesis import VALUE_ORACLE
 
@@ -110,7 +111,7 @@ def parse_type(text: str) -> TypeShape | None:
 
 def parse_spec(text: str) -> InputSpec:
     try:
-        data = json.loads(text)
+        data = json.loads(strip_markdown_json(text))
     except json.JSONDecodeError as exc:
         raise ValueError(f"not JSON: {exc.msg}") from exc
     if not isinstance(data, dict):

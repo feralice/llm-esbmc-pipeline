@@ -120,17 +120,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--backend",
-        choices=["openai", "anthropic", "ollama", "google", "codex", "claude_cli"],
+        choices=["openai", "anthropic", "ollama", "google", "codex", "claude_cli", "openai_compat"],
         default=None,
-        help="Backend LLM. Inferido automaticamente do --model se omitido.",
+        help="Backend LLM. Inferido automaticamente do --model se omitido. Use 'openai_compat' com --base-url "
+             "para vLLM, LM Studio, llama.cpp, OpenRouter, Groq ou qualquer API compatível com OpenAI.",
     )
     parser.add_argument(
         "--synth-backend",
-        choices=["openai", "ollama", "google", "codex", "claude_cli", "anthropic"],
+        choices=["openai", "ollama", "google", "codex", "claude_cli", "anthropic", "openai_compat"],
         default=None,
         help=(
             "Backend só para a síntese de harness no modo V2 (padrão: mesmo de --backend). "
-            "'google' usa a API compatível do Gemini; 'codex' chama o `codex exec` local via assinatura já paga, em vez da API "
+            "'google' usa a API compatível do Gemini; 'openai_compat' usa --base-url / LLM_BASE_URL; "
+            "'codex' chama o `codex exec` local via assinatura já paga, em vez da API "
             "OpenAI cobrada por token; 'claude_cli' chama `claude -p` local via assinatura Claude já paga, sem precisar de "
             "OPENAI_API_KEY/GEMINI_API_KEY."
         ),
@@ -182,6 +184,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--ollama-base-url",
         default=None,
+        help="URL base do Ollama (padrão: OLLAMA_BASE_URL ou http://localhost:11434/v1).",
+    )
+    parser.add_argument(
+        "--base-url",
+        default=None,
+        help="URL base OpenAI-compatível para --backend openai_compat (ex.: http://localhost:1234/v1, "
+             "http://localhost:8000/v1, https://openrouter.ai/api/v1). Padrão: variável LLM_BASE_URL.",
+    )
+    parser.add_argument(
+        "--api-key",
+        default=None,
+        help="Chave de API para --backend openai_compat (padrão: variável LLM_API_KEY; opcional em servidores locais).",
     )
     parser.add_argument(
         "--report",
@@ -216,9 +230,9 @@ def build_parser() -> argparse.ArgumentParser:
              "agente (Claude Code + plugin ESBMC, assinatura do Claude Code); o resultado é refeito pelo pipeline.",
     )
     parser.add_argument(
-        "--agent-backend", default="claude", choices=["claude", "openai", "google", "ollama", "claude_cli", "codex", "anthropic"],
+        "--agent-backend", default="claude", choices=["claude", "openai", "google", "ollama", "openai_compat", "claude_cli", "codex", "anthropic"],
         help="Agente do nível 2: 'claude' é o Claude Code com o plugin ESBMC; os outros fazem o mesmo ciclo por API "
-             "(qualquer pessoa reproduz sem assinatura do Claude; 'ollama' usa modelo local).",
+             "(qualquer pessoa reproduz sem assinatura do Claude; 'ollama' e 'openai_compat' rodam modelos locais ou SLMs).",
     )
     parser.add_argument("--agent-model", default=None, help="Modelo do agente (padrão: o do Claude Code, ou gpt-4o-mini).")
     parser.add_argument("--agent-timeout", type=int, default=900, help="Segundos por sessão do agente (padrão: 900).")

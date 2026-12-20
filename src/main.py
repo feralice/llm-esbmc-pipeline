@@ -362,9 +362,16 @@ def _agent_fallback(args: argparse.Namespace, results: list[dict], output_path: 
                     checkpoint_path: Path) -> list[dict]:
     """Second level: the agent tries each hypothesis the engine left without an ESBMC verdict."""
     esbmc = args.esbmc_command or [DEFAULT_ESBMC]
+    agent_base_url = (
+        args.base_url or os.environ.get("LLM_BASE_URL")
+        if args.agent_backend == "openai_compat"
+        else (args.ollama_base_url or args.base_url or os.environ.get("OLLAMA_BASE_URL"))
+        if args.agent_backend == "ollama"
+        else None
+    )
     agent, skill = make_agent(args.agent_backend, model=args.agent_model, esbmc=esbmc[0] if args.agent_backend in {"claude", "codex"} else esbmc, bound=args.bound,
                               esbmc_timeout=args.timeout, llm_timeout=args.llm_timeout,
-                              base_url=args.ollama_base_url if args.agent_backend == "ollama" else None)
+                              base_url=agent_base_url)
     return run_agent_fallback(
         results, run_agent=agent, skill=skill, work_dir=output_path / "agent_cases",
         esbmc_command=esbmc, bound=args.bound, timeout_seconds=args.timeout, agent_timeout=args.agent_timeout,
@@ -556,19 +563,34 @@ def _failure_policy(args: argparse.Namespace) -> FailurePolicy:
 
 
 def _build_synthesizer(args: argparse.Namespace, synth_backend: str, synth_model: str,
-                       openai_key: str | None, google_key: str | None) -> LLMClient:
+                       openai_key: str | None, google_key: str | None,
+                       anthropic_key: str | None = None) -> LLMClient:
+    ollama_url = args.ollama_base_url or args.base_url or os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434/v1"
+    compat_url = args.base_url or os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1/responses"
+    compat_key = args.api_key or os.environ.get("LLM_API_KEY") or "not-needed"
+    if synth_backend == "openai":
+        api_key = openai_key
+    elif synth_backend == "google":
+        api_key = google_key
+    elif synth_backend == "anthropic":
+        api_key = anthropic_key
+    elif synth_backend == "openai_compat":
+        api_key = compat_key
+    else:
+        api_key = "ollama"
+    if synth_backend == "ollama":
+        base_url = ollama_url
+    elif synth_backend == "openai_compat":
+        base_url = compat_url
+    elif synth_backend == "google":
+        base_url = _GEMINI_OPENAI_BASE_URL
+    else:
+        base_url = "https://api.openai.com/v1/responses"
     return LLMClient(
         backend=synth_backend,
         model=synth_model,
-        api_key=(openai_key if synth_backend == "openai" else google_key)
-        if synth_backend in {"openai", "google"}
-        else None if synth_backend == "anthropic"
-        else "ollama",
-        base_url=(args.ollama_base_url or "http://localhost:11434/v1")
-        if synth_backend == "ollama"
-        else _GEMINI_OPENAI_BASE_URL
-        if synth_backend == "google"
-        else "https://api.openai.com/v1/responses",
+        api_key=api_key,
+        base_url=base_url,
         timeout_seconds=args.llm_timeout,
         request_delay=4.0 if synth_backend == "google" else 0.0,
         isolated=args.claude_isolated,
@@ -634,12 +656,13 @@ def mode_scan(args: argparse.Namespace) -> int:
     try:
         analyzer = build_analyzer(backend=backend, llm_model=model, openai_api_key=openai_key,
                                   anthropic_api_key=anthropic_key, google_api_key=google_key,
-                                  ollama_base_url=args.ollama_base_url, timeout_seconds=args.llm_timeout,
+                                  ollama_base_url=args.ollama_base_url, base_url=args.base_url,
+                                  api_key=args.api_key, timeout_seconds=args.llm_timeout,
                                   include_smells=False, v2_detection=True, v2_variants=plan.variants,
                                   claude_isolated=args.claude_isolated)
         if args.operational_retries:
             analyzer = RetryingAnalyzer(analyzer, _failure_policy(args))
-        spec_llm = _build_synthesizer(args, synth_backend, synth_model, openai_key, google_key)
+        spec_llm = _build_synthesizer(args, synth_backend, synth_model, openai_key, google_key, anthropic_key)
     except ValueError as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 1
@@ -652,10 +675,17 @@ def mode_scan(args: argparse.Namespace) -> int:
             print(f"Erro: o ESBMC do agente não existe ou não é executável: {esbmc[0]}", file=sys.stderr)
             return 1
         has_tools = args.agent_backend in {"claude", "codex"}
+        agent_base_url = (
+            args.base_url or os.environ.get("LLM_BASE_URL")
+            if args.agent_backend == "openai_compat"
+            else (args.ollama_base_url or args.base_url or os.environ.get("OLLAMA_BASE_URL"))
+            if args.agent_backend == "ollama"
+            else None
+        )
         agent, skill = make_agent(args.agent_backend, model=args.agent_model, esbmc=esbmc[0] if args.agent_backend in {"claude", "codex"} else esbmc, bound=args.bound,
                               esbmc_timeout=args.timeout, llm_timeout=args.llm_timeout,
                                   log_rounds=has_tools, graph_tool=has_tools,
-                                  base_url=args.ollama_base_url if args.agent_backend == "ollama" else None)
+                                  base_url=agent_base_url)
         verifier["verify"] = agent_verifier(agent, esbmc_command=esbmc, bound=args.bound,
                                             timeout_seconds=args.timeout, agent_timeout=args.agent_timeout,
                                             graph_tool=has_tools, model=args.agent_model,
@@ -751,9 +781,9 @@ def mode_v2(args: argparse.Namespace) -> int:
     model = _resolve_model(args.model, backend)
     if backend in {"codex", "claude_cli"} and not args.model:
         model = ""
-    if backend not in {"openai", "anthropic", "ollama", "google", "codex", "claude_cli"}:
+    if backend not in {"openai", "anthropic", "ollama", "google", "codex", "claude_cli", "openai_compat"}:
         print(
-            "O modo V2 detecta via OpenAI, Anthropic, Gemini, Ollama, Codex CLI ou Claude CLI.",
+            "O modo V2 detecta via OpenAI, Anthropic, Gemini, Ollama, openai_compat, Codex CLI ou Claude CLI.",
             file=sys.stderr,
         )
         return 1
@@ -769,6 +799,8 @@ def mode_v2(args: argparse.Namespace) -> int:
             anthropic_api_key=anthropic_key,
             google_api_key=google_key,
             ollama_base_url=args.ollama_base_url,
+            base_url=args.base_url,
+            api_key=args.api_key,
             timeout_seconds=args.llm_timeout,
             include_smells=False,
             v2_detection=True,
@@ -783,7 +815,7 @@ def mode_v2(args: argparse.Namespace) -> int:
             set_example_pool(load_example_pool(Path(args.example_pool)), k=args.example_k)
         else:
             set_example_pool(None)
-        synthesizer = _build_synthesizer(args, synth_backend, synth_model, openai_key, google_key)
+        synthesizer = _build_synthesizer(args, synth_backend, synth_model, openai_key, google_key, anthropic_key)
     except (ValueError, OSError, KeyError) as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 1

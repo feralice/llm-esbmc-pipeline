@@ -713,7 +713,7 @@ def run_agent_fallback(results: list[dict], *, run_agent: RunAgent, work_dir: Pa
 
 
 DEFAULT_MODELS = {"openai": "gpt-4o-mini", "google": "gemini-2.5-flash", "ollama": "qwen2.5-coder:7b",
-                   "claude_cli": "sonnet", "anthropic": "claude-sonnet-5-5", "codex": ""}
+                   "openai_compat": "", "claude_cli": "sonnet", "anthropic": "claude-sonnet-5-5", "codex": ""}
 _DEFAULT_URLS = {"google": "https://generativelanguage.googleapis.com/v1beta/openai/",
                  "ollama": "http://localhost:11434/v1"}
 
@@ -737,8 +737,18 @@ def make_agent(backend: str, *, model: str | None, esbmc: str | list[str], bound
         raise ValueError("the graph tool needs an agent that runs commands; use claude or codex")
     from .llm_client import LLMClient  # only the API agent needs a client (and its key)
 
-    url = base_url or _DEFAULT_URLS.get(backend)
-    llm = LLMClient(backend=backend, model=model or DEFAULT_MODELS[backend], **({"base_url": url} if url else {}),
+    default_url = (
+        os.environ.get("OLLAMA_BASE_URL") or _DEFAULT_URLS["ollama"]
+        if backend == "ollama"
+        else os.environ.get("LLM_BASE_URL")
+        if backend == "openai_compat"
+        else _DEFAULT_URLS.get(backend)
+    )
+    url = base_url or default_url
+    selected_model = model or DEFAULT_MODELS[backend]
+    if backend == "openai_compat" and not selected_model:
+        raise ValueError("Informe --agent-model (ou --model) para usar --agent-backend openai_compat.")
+    llm = LLMClient(backend=backend, model=selected_model, **({"base_url": url} if url else {}),
                     timeout_seconds=llm_timeout, request_delay=4.0 if backend == "google" else 0.0)  # Gemini's free tier limits requests/minute
     return api_agent(llm, rounds=rounds, esbmc=esbmc, bound=bound,
                      esbmc_timeout=esbmc_timeout, llm_timeout=llm_timeout), False

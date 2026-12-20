@@ -14,7 +14,8 @@ from research_pipeline.cli_args import REPO_ROOT
 BACKENDS = {
     "claude": ["--backend", "claude_cli", "--agent-backend", "claude"],
     "codex": ["--backend", "codex", "--agent-backend", "codex"],
-    **{name: ["--backend", name, "--agent-backend", name] for name in ("anthropic", "openai", "google", "ollama")},
+    **{name: ["--backend", name, "--agent-backend", name]
+       for name in ("anthropic", "openai", "google", "ollama", "openai_compat")},
 }
 
 
@@ -32,6 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("folder", help="pasta com o código Python")
     scan.add_argument("--backend", choices=sorted(BACKENDS), default="claude",
                       help="claude e codex usam a assinatura; os demais, chave de API ou modelo local (padrão: claude)")
+    scan.add_argument("--model", default=None, help="modelo LLM ou SLM (obrigatório em openai_compat)")
+    scan.add_argument("--base-url", default=None, help="URL base OpenAI-compatível (LM Studio, vLLM, OpenRouter, Ollama)")
     scan.add_argument("--limit", type=int, metavar="N", help="máximo de funções (ex.: 5 para um teste)")
     scan.add_argument("--focus", default="", help="foco em texto livre")
     scan.add_argument("--out", type=Path, metavar="PASTA",
@@ -48,6 +51,10 @@ def scan_argv(args: argparse.Namespace) -> list[str]:
     out = args.out or REPO_ROOT / "artifacts" / "cli" / args.backend / folder.name
     argv = ["--mode", "scan", "--input", str(folder), "--output-dir", str(out),
             *BACKENDS[args.backend], "--scan-rank", "pagerank"]
+    if args.model:
+        argv += ["--model", args.model, "--agent-model", args.model]
+    if args.base_url:
+        argv += ["--base-url", args.base_url]
     if args.focus:
         argv += ["--scan-focus", args.focus]
     if args.limit is not None:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Literal
 
 from ...llm.protocols import LLMAnalyzer
@@ -9,15 +10,16 @@ from .claude_cli import ClaudeCliAnalyzer
 from .codex import CodexAnalyzer
 from .openai import OpenAIResponsesAnalyzer
 
-Backend = Literal["openai", "anthropic", "ollama", "google", "codex", "claude_cli"]
+Backend = Literal["openai", "anthropic", "ollama", "google", "codex", "claude_cli", "openai_compat"]
 
 _DEFAULT_MODEL: dict[str, str] = {
-    "openai":     "gpt-5.5",
-    "anthropic":  "claude-opus-4-8",
-    "ollama":     "deepseek-r1:7b",
-    "google":     "gemini-2.5-flash",
-    "codex":      "",
-    "claude_cli": "",
+    "openai":        "gpt-5.5",
+    "anthropic":     "claude-opus-4-8",
+    "ollama":        "deepseek-r1:7b",
+    "google":        "gemini-2.5-flash",
+    "codex":         "",
+    "claude_cli":    "",
+    "openai_compat": "",
 }
 
 _DEFAULT_OLLAMA_URL = "http://localhost:11434/v1"
@@ -31,6 +33,8 @@ def build_analyzer(
     anthropic_api_key: str | None = None,
     ollama_base_url: str | None = None,
     google_api_key: str | None = None,
+    base_url: str | None = None,
+    api_key: str | None = None,
     timeout_seconds: int = 300,
     include_smells: bool = True,
     v2_detection: bool = False,
@@ -39,7 +43,8 @@ def build_analyzer(
 ) -> LLMAnalyzer:
     if backend not in _DEFAULT_MODEL:
         raise ValueError(
-            f"Backend desconhecido: {backend!r}. Use 'openai', 'anthropic', 'ollama', 'google', 'codex' ou 'claude_cli'."
+            f"Backend desconhecido: {backend!r}. "
+            "Use 'openai', 'anthropic', 'ollama', 'google', 'codex', 'claude_cli' ou 'openai_compat'."
         )
     model = llm_model or _DEFAULT_MODEL[backend]
     if backend == "openai":
@@ -59,9 +64,28 @@ def build_analyzer(
             v2_detection=v2_detection, v2_variants=v2_variants,
         )
     if backend == "ollama":
+        resolved_ollama = ollama_base_url or base_url or os.environ.get("OLLAMA_BASE_URL") or _DEFAULT_OLLAMA_URL
         return ChatCompletionsAnalyzer(
-            base_url=ollama_base_url or _DEFAULT_OLLAMA_URL,
+            base_url=resolved_ollama,
             model=model,
+            timeout_seconds=timeout_seconds,
+            include_smells=include_smells,
+            v2_detection=v2_detection, v2_variants=v2_variants,
+        )
+    if backend == "openai_compat":
+        resolved_url = base_url or os.environ.get("LLM_BASE_URL")
+        if not resolved_url:
+            raise ValueError(
+                "URL não configurada para 'openai_compat'. Passe --base-url ou defina LLM_BASE_URL "
+                "(ex.: http://localhost:1234/v1, http://localhost:8000/v1 ou https://openrouter.ai/api/v1)."
+            )
+        if not model:
+            raise ValueError("Informe --model ao usar --backend openai_compat.")
+        resolved_key = api_key or os.environ.get("LLM_API_KEY") or "not-needed"
+        return ChatCompletionsAnalyzer(
+            base_url=resolved_url,
+            model=model,
+            api_key=resolved_key,
             timeout_seconds=timeout_seconds,
             include_smells=include_smells,
             v2_detection=v2_detection, v2_variants=v2_variants,

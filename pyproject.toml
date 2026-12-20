@@ -32,6 +32,8 @@ files = [
 [project]
 name = "llm-esbmc"
 version = "0.1.0"
+description = "Pipeline hibrido de LLM/SLM com verificacao formal (ESBMC-Python) e replay confinado em CPython"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["python-dotenv>=1.0.0", "networkx==3.6.1"]
 

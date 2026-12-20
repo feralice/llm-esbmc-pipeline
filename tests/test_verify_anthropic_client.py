@@ -33,7 +33,9 @@ def test_anthropic_backend_sends_a_messages_request_and_reads_text_and_usage(mon
     result = client.complete("system text", "user text", json_mode=True)
     assert seen["url"] == "https://api.anthropic.com/v1/messages"
     assert seen["headers"]["X-api-key"] == "k"
-    assert seen["body"]["system"] == "system text"
+    assert seen["body"]["system"] == [
+        {"type": "text", "text": "system text", "cache_control": {"type": "ephemeral"}},
+    ]
     assert seen["body"]["messages"] == [{"role": "user", "content": "user text"}]
     assert result.harness.strip() == '{"params": {}}'
     assert result.telemetry["total_tokens"] == 15

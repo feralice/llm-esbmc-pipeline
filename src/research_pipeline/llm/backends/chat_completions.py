@@ -33,7 +33,8 @@ class ChatCompletionsAnalyzer:
         v2_detection: bool = False,
         v2_variants: tuple[str, ...] = (),
     ) -> None:
-        self.base_url = base_url.rstrip("/") + "/chat/completions"
+        cleaned = base_url.rstrip("/")
+        self.base_url = cleaned if cleaned.endswith("/chat/completions") else cleaned + "/chat/completions"
         self.model = model
         self.api_key = api_key
         self.timeout_seconds = timeout_seconds
@@ -61,11 +62,22 @@ class ChatCompletionsAnalyzer:
         try:
             raw_response = self._post_json(payload)
         except Exception as exc:
-            self.telemetry_events.append(response_event(
-                provider="chat_completions", requested_model=self.model,
-                duration_seconds=time.monotonic() - started, error=exc, attempts=self.last_attempts,
-            ))
-            raise
+            if "response_format" in payload and _unsupported_response_format(exc):
+                fallback_payload = {k: v for k, v in payload.items() if k != "response_format"}
+                try:
+                    raw_response = self._post_json(fallback_payload)
+                except Exception as fallback_exc:
+                    self.telemetry_events.append(response_event(
+                        provider="chat_completions", requested_model=self.model,
+                        duration_seconds=time.monotonic() - started, error=fallback_exc, attempts=self.last_attempts,
+                    ))
+                    raise
+            else:
+                self.telemetry_events.append(response_event(
+                    provider="chat_completions", requested_model=self.model,
+                    duration_seconds=time.monotonic() - started, error=exc, attempts=self.last_attempts,
+                ))
+                raise
         self.telemetry_events.append(response_event(
             provider="chat_completions", requested_model=self.model,
             duration_seconds=time.monotonic() - started, response=raw_response, attempts=self.last_attempts,
@@ -144,3 +156,11 @@ class ChatCompletionsAnalyzer:
         if not isinstance(payload, dict):
             raise RuntimeError("A resposta JSON deve ser um objeto")
         return payload
+
+
+def _unsupported_response_format(exc: Exception) -> bool:
+    """True when an OpenAI-compatible server rejects ``response_format`` with HTTP 400."""
+    message = str(exc).lower()
+    return ("400" in message or "422" in message) and (
+        "response_format" in message or "json_object" in message
+    )

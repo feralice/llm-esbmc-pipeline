@@ -5,7 +5,7 @@ import pytest
 from research_pipeline import cli
 
 
-@pytest.mark.parametrize("backend", ["anthropic", "openai", "google", "ollama"])
+@pytest.mark.parametrize("backend", ["anthropic", "openai", "google", "ollama", "openai_compat"])
 def test_scan_accepts_every_backend_the_pipeline_supports(backend: str) -> None:
     args = cli.build_parser().parse_args(["scan", "pasta", "--backend", backend])
     argv = cli.scan_argv(args)

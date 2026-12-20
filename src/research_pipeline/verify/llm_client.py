@@ -25,6 +25,7 @@ from ..llm.codex_lean import lean_args
 from ..llm.telemetry import response_event
 
 _FENCE = re.compile(r"```(?:python|json)?\s*\n(.*?)```", re.DOTALL)
+_THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 _OVERFLOW = re.compile(r"prompt is too long|context[_ ]length|maximum context|too many tokens", re.IGNORECASE)
 _NO_TEXT = "não contém texto analisável"
 _CALL_DEADLINE: ContextVar[float | None] = ContextVar("llm_call_deadline", default=None)
@@ -80,11 +81,12 @@ _MAX_UNTRUSTED_CHARS = 32_000
 
 
 def _strip_fence(text: str) -> str:
-    """Return the text inside the first ```python or ```json fence, or the text as-is."""
-    match = _FENCE.search(text)
+    """Strip reasoning blocks and return the text inside the first ```python or ```json fence, or as-is."""
+    cleaned = _THINK_BLOCK.sub("", text).strip()
+    match = _FENCE.search(cleaned)
     if match:
         return match.group(1).strip() + "\n"
-    return text.strip() + "\n"
+    return cleaned + "\n"
 
 
 def _bound_untrusted(value: str, max_chars: int = _MAX_UNTRUSTED_CHARS) -> str:
@@ -132,24 +134,36 @@ class LLMClient:
     ) -> None:
         self.isolated = isolated
         self.policy = policy or FailurePolicy()
-        if backend not in {"openai", "ollama", "google", "codex", "claude_cli", "anthropic"}:
+        if backend not in {"openai", "ollama", "google", "codex", "claude_cli", "anthropic", "openai_compat"}:
             raise ValueError(
                 f"synth backend {backend!r} not supported yet; "
-                "use 'openai', 'google', 'ollama', 'codex', 'claude_cli' or 'anthropic'."
+                "use 'openai', 'google', 'ollama', 'openai_compat', 'codex', 'claude_cli' or 'anthropic'."
             )
         self.backend = backend
         self.model = model
         self.request_delay = request_delay
+        resolved_base_url = base_url
+        if backend == "openai_compat" and base_url == "https://api.openai.com/v1/responses":
+            resolved_base_url = os.environ.get("LLM_BASE_URL") or ""
+            if not resolved_base_url:
+                raise ValueError(
+                    "URL não configurada para 'openai_compat'. Passe --base-url ou defina LLM_BASE_URL."
+                )
         self.base_url = (
-            base_url.rstrip("/") + "/chat/completions"
-            if backend in {"ollama", "google"} and not base_url.rstrip("/").endswith("/chat/completions")
-            else base_url
+            resolved_base_url.rstrip("/") + "/chat/completions"
+            if backend in {"ollama", "google", "openai_compat"}
+            and not resolved_base_url.rstrip("/").endswith("/chat/completions")
+            else resolved_base_url
         )
         self.timeout_seconds = timeout_seconds
         self.codex_command = codex_command
         self.claude_command = claude_command
         self.api_key = api_key or os.environ.get(
-            {"google": "GEMINI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}.get(backend, "OPENAI_API_KEY")
+            {
+                "google": "GEMINI_API_KEY",
+                "anthropic": "ANTHROPIC_API_KEY",
+                "openai_compat": "LLM_API_KEY",
+            }.get(backend, "OPENAI_API_KEY")
         )
         if backend == "anthropic" and not self.api_key:
             raise ValueError("ANTHROPIC_API_KEY não configurada para a síntese de harness.")
@@ -159,6 +173,8 @@ class LLMClient:
             raise ValueError("GEMINI_API_KEY não configurada para a síntese de harness.")
         if backend == "ollama" and not self.api_key:
             self.api_key = "ollama"
+        if backend == "openai_compat" and not self.api_key:
+            self.api_key = "not-needed"
         self.telemetry_events: list[dict] = []
         self.last_attempts = 1
 
@@ -214,7 +230,7 @@ class LLMClient:
             }
             if json_mode:
                 payload["text"] = {"format": {"type": "json_object"}}
-        elif self.backend in {"ollama", "google"}:
+        elif self.backend in {"ollama", "google", "openai_compat"}:
             payload = {
                 "model": self.model,
                 "messages": [
@@ -236,7 +252,19 @@ class LLMClient:
             elif self.backend == "anthropic":
                 raw_response = self._run_anthropic(system_prompt, user_prompt)
             else:
-                raw_response = self._post_json(payload)
+                try:
+                    raw_response = self._post_json(payload)
+                except Exception as exc:
+                    msg = str(exc).lower()
+                    if (
+                        "response_format" in payload
+                        and ("400" in msg or "422" in msg)
+                        and ("response_format" in msg or "json_object" in msg)
+                    ):
+                        fallback_payload = {k: v for k, v in payload.items() if k != "response_format"}
+                        raw_response = self._post_json(fallback_payload)
+                    else:
+                        raise
         except Exception as exc:
             event = response_event(
                 provider=self.backend, requested_model=self.model,
@@ -387,9 +415,11 @@ class LLMClient:
     _ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 
     def _run_anthropic(self, system_prompt: str, user_prompt: str, _retries: int = 3) -> dict:
-        """Messages API, no extended thinking; returns the {"output_text", "usage", "model"} shape."""
+        """Messages API with ephemeral system prompt caching, no extended thinking."""
         body = json.dumps({
-            "model": self.model, "max_tokens": 16000, "system": system_prompt,
+            "model": self.model,
+            "max_tokens": 16000,
+            "system": [{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
             "messages": [{"role": "user", "content": user_prompt}],
         }).encode("utf-8")
         headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01",
