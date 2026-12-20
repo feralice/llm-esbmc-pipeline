@@ -1,6 +1,6 @@
 # Mapa dos scans e das melhorias
 
-Gerado por `scripts/mapa_scans.py` em 19/12/2026 11:22, a partir das pastas em `artifacts/` alteradas desde 2026-12-13. Não editar à mão: as melhorias ficam em `docs/experimentos/melhorias_scan.csv` e o resto vem das pastas e do git.
+Gerado por `scripts/mapa_scans.py` em 20/12/2026 18:51, a partir das pastas em `artifacts/` alteradas desde 2026-12-13. Não editar à mão: as melhorias ficam em `docs/experimentos/melhorias_scan.csv` e o resto vem das pastas e do git.
 
 ## Scans
 
@@ -9,10 +9,11 @@ Gerado por `scripts/mapa_scans.py` em 19/12/2026 11:22, a partir das pastas em `
 | `extensao/claude/caller_handlers` | src | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 7 | 5 | nenhum confirmado | 2026-12-18 |
 | `scan_amazon_2026-11-22/pyathena` | PyAthena-upstream | b47c49b | 46a2f59 + sem commit | sonnet | não registrado | - | concluído | 40 | 16 | nenhum confirmado | 2026-12-14 |
 | `scan_amazon_claude_2026-12-17/chalice` | chalice | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 20 | 19 | CONFIRMED 1 | 2026-12-18 |
+| `scan_amazon_claude_2026-12-19/aws-sdk-pandas` | aws-sdk-pandas | df5c3aa | 412a8b4 + sem commit | claude_cli | completo | 9 | parado (limite do Codex) em 22/41 |  |  |  |  |
 | `scan_amazon_codex_2026-12-15/aws-cli` | aws-cli | 162edbd | 3a77d82 | ? | não registrado | - | concluído | 40 | 73 | CONFIRMED 2 | 2026-12-19 |
-| `scan_amazon_codex_2026-12-15/aws-lambda-builders` | aws-lambda-builders | 22b10dc | 38e5cb7 | codex | completo | 2 | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/aws-lambda-builders` | aws-lambda-builders | 22b10dc | 2052f96 | codex | completo | 3 | concluído | 40 | 72 | CONFIRMED 2 | 2026-12-19 |
 | `scan_amazon_codex_2026-12-15/aws-sam-cli` | aws-sam-cli | 6972d33 | 38e5cb7 | codex | completo | 2 | concluído | 40 | 67 | CONFIRMED 1 | 2026-12-19 |
-| `scan_amazon_codex_2026-12-15/aws-sdk-pandas` | aws-sdk-pandas | df5c3aa | 38e5cb7 | codex | completo | 1 | parado (limite do Codex) antes da 1ª função |  |  |  |  |
+| `scan_amazon_codex_2026-12-15/aws-sdk-pandas` | aws-sdk-pandas | df5c3aa | 2052f96 | codex | completo | 2 | parado (limite do Codex) antes da 1ª função |  |  |  |  |
 | `scan_amazon_codex_2026-12-15/boto3` | boto3-upstream | 08134dd | 04c91ee | ? | não registrado | - | concluído | 20 | 25 | CONFIRMED 5, ESBMC_MISSED 1 | 2026-12-16 |
 | `scan_amazon_codex_2026-12-15/boto3_flush_valor` | boto3-upstream | 08134dd | b70dc35 | ? | não registrado | - | concluído | 1 | 6 | CONFIRMED 1, ESBMC_MISSED 1 | 2026-12-17 |
 | `scan_amazon_codex_2026-12-15/boto3_parte2` | boto3 | ? | 3a77d82 + sem commit | ? | não registrado | - | concluído | 60 | 91 | CONFIRMED 1 | 2026-12-18 |
@@ -58,6 +59,7 @@ Gerado por `scripts/mapa_scans.py` em 19/12/2026 11:22, a partir das pastas em `
 | `extensao/claude/caller_handlers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
 | `scan_amazon_2026-11-22/pyathena` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
 | `scan_amazon_claude_2026-12-17/chalice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
+| `scan_amazon_claude_2026-12-19/aws-sdk-pandas` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `scan_amazon_codex_2026-12-15/aws-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
 | `scan_amazon_codex_2026-12-15/aws-lambda-builders` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `scan_amazon_codex_2026-12-15/aws-sam-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |

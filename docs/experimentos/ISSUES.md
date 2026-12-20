@@ -1,12 +1,12 @@
 # Issues abertas a partir do pipeline
 
-Gerado por `scripts/mapa_issues.py` em 19/12/2026 16:08. As colunas de origem vêm de `docs/experimentos/issues_origem.csv` (preenchidas à mão); situação, rótulos, datas e PRs vêm do GitHub.
+Gerado por `scripts/mapa_issues.py` em 20/12/2026 18:58. As colunas de origem vêm de `docs/experimentos/issues_origem.csv` (preenchidas à mão); situação, rótulos, datas e PRs vêm do GitHub.
 
 Origem: `CONFIRMED` = o ESBMC confirmou a exceção no programa extraído; `LLM_ONLY` = o ESBMC recusou o programa; `held` = suspeita que o ESBMC não chegou a verificar; `leitura do código` = visto na triagem, fora da suspeita verificada. Todo bug no alvo foi reproduzido no código real antes de abrir a issue.
 
 ## Bugs nos projetos analisados
 
-5 issues; origem: leitura do código na triagem 1, held 1, CONFIRMED 1, LLM_ONLY 2; o ESBMC ajudou: não 4, em parte 1.
+6 issues; origem: leitura do código na triagem 1, held 2, CONFIRMED 1, LLM_ONLY 2; o ESBMC ajudou: não 5, em parte 1.
 
 | Issue | Situação | Rótulos | Aberta | Scan | Origem | ESBMC ajudou | Nota |
 |---|---|---|---|---|---|---|---|
@@ -15,6 +15,7 @@ Origem: `CONFIRMED` = o ESBMC confirmou a exceção no programa extraído; `LLM_
 | [boto/botocore#3917](https://github.com/boto/botocore/issues/3917) | aberta | bug, p3 | 2026-12-18 | `scan_amazon_codex_2026-12-15/botocore` | CONFIRMED | em parte | O ESBMC confirmou o KeyError em TokenDecoder._path_get no programa extraído; a entrada pública não reproduziu sozinha e a reprodução pela paginate() foi feita à mão com Stubber. Texto da issue reescrito no modelo do botocore em 19/12, citando o ESBMC. |
 | [aws/chalice#2220](https://github.com/aws/chalice/issues/2220) | aberta | - | 2026-12-18 | `scan_amazon_claude_2026-12-17/chalice` | LLM_ONLY | não | O ESBMC recusou o programa; confirmado com Stubber no código real (Principal: "*"). |
 | [aws/chalice#2222](https://github.com/aws/chalice/issues/2222) | aberta | - | 2026-12-19 | `scan_amazon_codex_2026-12-15/chalice` | LLM_ONLY | não | O ESBMC recusou (Cannot resolve attribute 'args' on Subscript result); reproduzido de ponta a ponta com SSLError real do botocore. O mesmo caso deu a esbmc#12543. |
+| [aws/aws-lambda-builders#1004](https://github.com/aws/aws-lambda-builders/issues/1004) | aberta | - | 2026-12-20 | `scan_amazon_codex_2026-12-15/aws-lambda-builders` | held | não | Suspeita que o ESBMC não verificou (open sem encoding="utf-8" em lockfile_closure.py e nodejs_npm/utils.py); reproduzido de ponta a ponta simulando cp1252 do Windows (quebra _link_name, vaza devDependencies e corrompe caminhos acentuados). |
 
 ## Bugs no ESBMC (achados ao verificar os programas do pipeline)
 
@@ -22,7 +23,7 @@ Origem: `CONFIRMED` = o ESBMC confirmou a exceção no programa extraído; `LLM_
 
 | Issue | Título | Situação | Aberta | Fechada | PRs que corrigiram | Nota |
 |---|---|---|---|---|---|---|
-| [#12543](https://github.com/esbmc/esbmc/issues/12543) | [python] Wrong verdict: reading Exception(...).args reports an uncaught AttributeError | aberta | 2026-12-19 | - | - | Alarme falso ao ler Exception(...).args; testado no 8.8 e no master do dia (9333e84). |
+| [#12543](https://github.com/esbmc/esbmc/issues/12543) | [python] Wrong verdict: reading Exception(...).args reports an uncaught AttributeError | aberta | 2026-12-19 | - | - | Alarme falso ao ler Exception(...).args; testado no 8.8 e no master do dia (9333e84). PR #12571 (adilanwar2399) mergeado em 19/12. |
 | [#12383](https://github.com/esbmc/esbmc/issues/12383) | [python] SIGSEGV passing an Optional[Cls] argument to a function defined before Cls (follow-up to #8510) | corrigida | 2026-12-17 | 2026-12-19 | #12465 (2026-12-18) |  |
 | [#12382](https://github.com/esbmc/esbmc/issues/12382) | [python] An attribute assignment from an attribute in a class body (f.__doc__ = A.f.__doc__) aborts with json type_error.302 | corrigida | 2026-12-17 | 2026-12-19 | #12459 (2026-12-18) | Resolvido pelo PR #12459 (19/12); conferido no master 9333e84 e fechado com o ok de Fernanda. |
 | [#12359](https://github.com/esbmc/esbmc/issues/12359) | [python] Assigning {} to an Optional[dict] variable aborts with bad optional access | corrigida | 2026-12-17 | 2026-12-18 | #12422 (2026-12-18) |  |
