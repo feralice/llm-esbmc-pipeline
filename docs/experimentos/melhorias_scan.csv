@@ -16,3 +16,4 @@ M14,062c599,18/12/2026,"Uma regra só para ""este except pega esta exceção?"" 
 M15,75294d1,18/12/2026,Registra se replays e chamadas públicas rodaram isolados da rede (S2),revisão de segurança,
 M16,8926a4f,18/12/2026,"pytest do replay sem config, conftest e plugins das pastas acima (S3)",revisão de segurança,
 M17,fb726e8,18/12/2026,"ESBMC morto por falta de memória vira ESBMC_OUT_OF_MEMORY, não ESBMC_ERROR (B29)",aws-cli (ESBMC passou de 11 GB em find_bucket_key),
+M18,cface2e,20/12/2026,"Filtros de falsos positivos no CONFIRMED: partial_timeout passa pelos filtros, INVENTED_NONE rastreia laços sobre coleções e falhas em _Opaque viram DEPENDS_ON_LIBRARY","triagem dos 5 scans AWS de 19/12 (chalice, sagemaker, aws-sam-cli, aws-lambda-builders)","reavaliação sem LLM: 5 de 8 CONFIRMED falsos positivos filtrados (62,5%); bug real botocore#3917 preservado"

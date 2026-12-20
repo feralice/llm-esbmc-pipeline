@@ -1,6 +1,6 @@
 # Mapa dos scans e das melhorias
 
-Gerado por `scripts/mapa_scans.py` em 20/12/2026 18:51, a partir das pastas em `artifacts/` alteradas desde 2026-12-13. Não editar à mão: as melhorias ficam em `docs/experimentos/melhorias_scan.csv` e o resto vem das pastas e do git.
+Gerado por `scripts/mapa_scans.py` em 20/12/2026 19:09, a partir das pastas em `artifacts/` alteradas desde 2026-12-13. Não editar à mão: as melhorias ficam em `docs/experimentos/melhorias_scan.csv` e o resto vem das pastas e do git.
 
 ## Scans
 
@@ -49,29 +49,30 @@ Gerado por `scripts/mapa_scans.py` em 20/12/2026 18:51, a partir das pastas em `
 | M15 | 75294d1 | 18/12/2026 | Registra se replays e chamadas públicas rodaram isolados da rede (S2) | revisão de segurança |  |
 | M16 | 8926a4f | 18/12/2026 | pytest do replay sem config, conftest e plugins das pastas acima (S3) | revisão de segurança |  |
 | M17 | fb726e8 | 18/12/2026 | ESBMC morto por falta de memória vira ESBMC_OUT_OF_MEMORY, não ESBMC_ERROR (B29) | aws-cli (ESBMC passou de 11 GB em find_bucket_key) |  |
+| M18 | cface2e | 20/12/2026 | Filtros de falsos positivos no CONFIRMED: partial_timeout passa pelos filtros, INVENTED_NONE rastreia laços sobre coleções e falhas em _Opaque viram DEPENDS_ON_LIBRARY | triagem dos 5 scans AWS de 19/12 (chalice, sagemaker, aws-sam-cli, aws-lambda-builders) | reavaliação sem LLM: 5 de 8 CONFIRMED falsos positivos filtrados (62,5%); bug real botocore#3917 preservado |
 
 ## Quais melhorias estavam no código de cada scan
 
 ✓ = o commit da melhoria já estava no pipeline do scan; · = não estava; ? = commit desconhecido.
 
-| Pasta | M01 | M02 | M03 | M04 | M05 | M06 | M07 | M08 | M09 | M10 | M11 | M12 | M13 | M14 | M15 | M16 | M17 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `extensao/claude/caller_handlers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
-| `scan_amazon_2026-11-22/pyathena` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| `scan_amazon_claude_2026-12-17/chalice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
-| `scan_amazon_claude_2026-12-19/aws-sdk-pandas` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `scan_amazon_codex_2026-12-15/aws-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
-| `scan_amazon_codex_2026-12-15/aws-lambda-builders` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `scan_amazon_codex_2026-12-15/aws-sam-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `scan_amazon_codex_2026-12-15/aws-sdk-pandas` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `scan_amazon_codex_2026-12-15/boto3` | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| `scan_amazon_codex_2026-12-15/boto3_flush_valor` | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · | · | · | · | · | · |
-| `scan_amazon_codex_2026-12-15/boto3_parte2` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
-| `scan_amazon_codex_2026-12-15/botocore` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
-| `scan_amazon_codex_2026-12-15/chalice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `scan_amazon_codex_2026-12-15/powertools` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `scan_amazon_codex_2026-12-15/sagemaker` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `scan_chalice_claude_2026-12-17` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
-| `scan_powertools_claude_2026-12-17` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · |
-| `scan_pyathena_lote2_2026-12-13/a24` | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? |
-| `scan_pyathena_lote2_2026-12-13/base` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| Pasta | M01 | M02 | M03 | M04 | M05 | M06 | M07 | M08 | M09 | M10 | M11 | M12 | M13 | M14 | M15 | M16 | M17 | M18 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `extensao/claude/caller_handlers` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_amazon_2026-11-22/pyathena` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| `scan_amazon_claude_2026-12-17/chalice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_amazon_claude_2026-12-19/aws-sdk-pandas` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · |
+| `scan_amazon_codex_2026-12-15/aws-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/aws-lambda-builders` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · |
+| `scan_amazon_codex_2026-12-15/aws-sam-cli` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · |
+| `scan_amazon_codex_2026-12-15/aws-sdk-pandas` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · |
+| `scan_amazon_codex_2026-12-15/boto3` | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/boto3_flush_valor` | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/boto3_parte2` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/botocore` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_amazon_codex_2026-12-15/chalice` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · |
+| `scan_amazon_codex_2026-12-15/powertools` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · |
+| `scan_amazon_codex_2026-12-15/sagemaker` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · |
+| `scan_chalice_claude_2026-12-17` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_powertools_claude_2026-12-17` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | · | · | · | · | · | · | · | · |
+| `scan_pyathena_lote2_2026-12-13/a24` | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? | ? |
+| `scan_pyathena_lote2_2026-12-13/base` | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · |
