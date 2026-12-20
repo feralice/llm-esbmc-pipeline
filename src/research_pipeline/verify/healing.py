@@ -35,7 +35,7 @@ from .lessons import (
     read_notebook,
     teaches_repair,
 )
-from .loop import VerifyResult, verify_hypothesis
+from .loop import VerifyResult, cpython_fallback_from_result, verify_hypothesis
 from .outcome import (
     CHECKED,
     ESBMC_ERROR,
@@ -457,8 +457,22 @@ def verify_with_healing(h: BugHypothesis, *, healer: HealerLike | None, source: 
     leaves the message unchanged, or yields no usable repair, ends the repairs: in the 47-bug runs 80% of the
     later rounds met the same error and almost none of them reached a verdict.
     The result keeps the original hypothesis, which is what the metric scores."""
-    result = verify_hypothesis(h, source=source, **verify_kwargs)
-    if healer is None or (result.verdict == UNSUPPORTED and (triage or _NO_WORKAROUND.search(result.reason))):
+    cpython_fallback = bool(verify_kwargs.get("cpython_fallback"))
+    inner_kwargs = {**verify_kwargs, "cpython_fallback": False} if (healer is not None and cpython_fallback) else verify_kwargs
+    result = verify_hypothesis(h, source=source, **inner_kwargs)
+    if healer is None:
+        return result
+    if result.verdict == UNSUPPORTED and (triage or _NO_WORKAROUND.search(result.reason)):
+        if cpython_fallback:
+            cpython_fallback_from_result(
+                result, h, source, graph=verify_kwargs.get("graph"),
+                replay_runs=verify_kwargs.get("replay_runs", 400),
+                real_callee_check=bool(verify_kwargs.get("real_callee_check")),
+                none_check=bool(verify_kwargs.get("none_check")),
+                public_entry_check=bool(verify_kwargs.get("public_entry_check")),
+                public_entry_levels=verify_kwargs.get("public_entry_levels", 2),
+                **({"rules": verify_kwargs["rules"]} if "rules" in verify_kwargs else {}),
+            )
         return result
     version = healer.refresh()
     log: list[dict] = []
@@ -498,10 +512,20 @@ def verify_with_healing(h: BugHypothesis, *, healer: HealerLike | None, source: 
                               suspect_expression=patch.hypothesis_expression or current.suspect_expression)
             entry["hypothesis_after"] = current.to_dict()
         if spec_llm_after_heal is not None:
-            verify_kwargs = {**verify_kwargs, "llm": spec_llm_after_heal}
+            inner_kwargs = {**inner_kwargs, "llm": spec_llm_after_heal}
         result = verify_hypothesis(current, source=text, replay_source=replay_text if replay_text != text else None,
-                                   **verify_kwargs)
+                                   **inner_kwargs)
         entry["verdict_after"] = result.verdict
+    if cpython_fallback:
+        cpython_fallback_from_result(
+            result, h, source, graph=verify_kwargs.get("graph"),
+            replay_runs=verify_kwargs.get("replay_runs", 400),
+            real_callee_check=bool(verify_kwargs.get("real_callee_check")),
+            none_check=bool(verify_kwargs.get("none_check")),
+            public_entry_check=bool(verify_kwargs.get("public_entry_check")),
+            public_entry_levels=verify_kwargs.get("public_entry_levels", 2),
+            **({"rules": verify_kwargs["rules"]} if "rules" in verify_kwargs else {}),
+        )
     if result.verdict in HEALABLE:
         result.reason, result.verdict = f"{result.verdict}: {result.reason}", LLM_ONLY
     result.hypothesis, result.healing, result.notebook_version = h, log, version

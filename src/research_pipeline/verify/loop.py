@@ -18,10 +18,11 @@ from research_pipeline.models import ESBMCDirectResult
 
 from ..llm.rate_limit import UsageLimitReached
 from ..scan.callgraph import CallGraph, build_source_callgraph
-from .astutil import undefined_globals
+from .astutil import expression_nodes, find_function, undefined_globals
 from .attempts import prepare_spec
 from ..scan.exposure import is_public, module_all
 from .caller_facts import caught_by_callers, collect_facts, function_key, render_section
+from .except_match import handled
 from .grounding import Grounded, GroundingFailure, ground
 from .external_origin import opaque_placeholder_origin, stubbed_response_origin
 from .hypothesis import VALUE_ORACLE, BugHypothesis
@@ -39,12 +40,16 @@ from .outcome import (
     DEPENDS_ON_LIBRARY,
     INVENTED_KEY,
     INVENTED_NONE,
+    ESBMC_ERROR,
+    ESBMC_OUT_OF_MEMORY,
     ESBMC_TIMEOUT,
     GROUNDING_FAILED,
+    HANDLED_BY_CALLER,
     MISSING_DEPENDENCY,
     NO_SOURCE,
     OTHER_FAILURE,
     PIPELINE_ERROR,
+    REPRODUCED_CPYTHON,
     SIMPLIFIED_INCONCLUSIVE,
     SPEC_FAILED,
     UNSUPPORTED,
@@ -223,7 +228,7 @@ def verify_hypothesis(
     graph: CallGraph | None = None, fixed_source: str | None = None, replay_source: str | None = None,
     repository_context: str = "", guards_for_public: bool = True, ladder: bool = False,
     real_callee_check: bool = False, public_entry_check: bool = False, public_entry_levels: int = DEFAULT_LEVELS,
-    none_check: bool = False, stop_repeated_repair: bool = False,
+    none_check: bool = False, stop_repeated_repair: bool = False, cpython_fallback: bool = False,
 ) -> VerifyResult:
     """``ladder=True`` (ideas B3 and B12, off by default): when ESBMC still refuses the program after the repairs, or runs
     out of time, try level A (callees as stubs) then level B (cut to the suspect), see ``verify/ladder.py``. A "safe"
@@ -400,38 +405,26 @@ def verify_hypothesis(
                 result.program_path, result.transforms = held[3], held[4]
                 return finish(OTHER_FAILURE, held[1])
         if verdict == CONFIRMED:
-            origin = stubbed_response_origin(source, grounded, replay.exception_type)
-            if origin:
-                return finish(DEPENDS_ON_LIBRARY, f"{confirmed_reason}; the dict read comes from the stubbed call "
-                                                  f"{origin}(), whose real response the harness does not know")
-            if opaque_placeholder_origin(replay.message or ""):
-                return finish(DEPENDS_ON_LIBRARY, f"{confirmed_reason}; the failure is on the harness placeholder "
-                                                  "_Opaque, whose real type the harness does not know")
-        if verdict == CONFIRMED and real_callee_check:
-            invented = stub_dependence(source, grounded)
-            result.real_callee = RealCalleeCheck(True, invented).to_dict()
-            if invented:
-                return finish(DEPENDS_ON_LIBRARY, f"{confirmed_reason}; the suspect expression uses the result of "
-                                                  f"the stubbed call {', '.join(invented)}, whose real value the "
-                                                  "harness does not know")
-        if verdict == CONFIRMED and none_check:
-            origin_none = invented_none(source, grounded, replay.message or "")
-            result.none_origin = origin_none.to_dict()
-            if origin_none.invented:
-                return finish(INVENTED_NONE, f"{confirmed_reason}; {', '.join(origin_none.invented)} was None, which the "
-                                             "harness chose with no sign in the code that it can be None")
-            missing = invented_missing_key(source, grounded, replay.exception_type)
-            if missing.invented:
-                result.none_origin = {**result.none_origin, "missing_key": missing.to_dict()}
-                return finish(INVENTED_KEY, f"{confirmed_reason}; the key missing from {', '.join(missing.invented)} "
-                                            "was chosen by the harness: the code never treats it as optional")
-        if verdict == CONFIRMED and esbmc_command and (not partial or grounded.entry == "function"):
-            pytest_bound = how["unwind"] if partial and isinstance(how["unwind"], int) else bound
-            result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command, pytest_bound, work_dir)
-        if verdict == CONFIRMED and public_entry_check:
-            result.public_entry = _public_entry_evidence(h, source, graph, program, grounded, replay,
-                                                         public_entry_levels)
-            result.caller_handlers = _caller_handler_evidence(h, source, graph, replay.exception_type)
+            filtered = _filter_reproduced(
+                result, h, source, graph, program, grounded, replay, confirmed_reason,
+                real_callee_check=real_callee_check, none_check=none_check,
+                public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+            )
+            if filtered is not None:
+                return finish(*filtered)
+            if esbmc_command and (not partial or grounded.entry == "function"):
+                pytest_bound = how["unwind"] if partial and isinstance(how["unwind"], int) else bound
+                result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command, pytest_bound, work_dir)
+            return finish(verdict, confirmed_reason)
+        if (cpython_fallback and not value and not partial and not no_replay
+                and reading.kind in {"repairable", "timeout", "error", "out_of_memory"}):
+            fallback = _try_cpython_fallback(
+                result, h, source, graph, program, grounded, reading.message, caught,
+                replay_runs=replay_runs, real_callee_check=real_callee_check, none_check=none_check,
+                public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+            )
+            if fallback is not None:
+                return finish(*fallback)
         return finish(verdict, confirmed_reason)
     if held is not None:
         result.replay = held[0]
@@ -512,6 +505,127 @@ def _pytest_for(program: Program, grounded: Grounded, spec: InputSpec, replay: R
     return pytest_reproducer(program, function=grounded.method_name, params=params, exception=replay.exception_type,
                              esbmc_command=esbmc_command, bound=bound, out_dir=work_dir / "pytest" / name, name=name,
                              coroutine=grounded.coroutine)
+
+
+def _filter_reproduced(
+    result: VerifyResult, h: BugHypothesis, source: str, graph: CallGraph | None, program: Program,
+    grounded: Grounded, replay: ReplayVerdict, base_reason: str, *,
+    real_callee_check: bool, none_check: bool, public_entry_check: bool, public_entry_levels: int,
+) -> tuple[str, str] | None:
+    """Apply false-positive origin filters to a reproduced failure and collect public-entry/caller evidence.
+    Returns ``(verdict, reason)`` if downgraded to a lead, or ``None`` if it survives all filters."""
+    origin = stubbed_response_origin(source, grounded, replay.exception_type)
+    if origin:
+        return (DEPENDS_ON_LIBRARY, f"{base_reason}; the dict read comes from the stubbed call "
+                                    f"{origin}(), whose real response the harness does not know")
+    if opaque_placeholder_origin(replay.message or ""):
+        return (DEPENDS_ON_LIBRARY, f"{base_reason}; the failure is on the harness placeholder "
+                                    "_Opaque, whose real type the harness does not know")
+    if real_callee_check:
+        invented = stub_dependence(source, grounded)
+        result.real_callee = RealCalleeCheck(True, invented).to_dict()
+        if invented:
+            return (DEPENDS_ON_LIBRARY, f"{base_reason}; the suspect expression uses the result of "
+                                        f"the stubbed call {', '.join(invented)}, whose real value the "
+                                        "harness does not know")
+    if none_check:
+        origin_none = invented_none(source, grounded, replay.message or "")
+        result.none_origin = origin_none.to_dict()
+        if origin_none.invented:
+            return (INVENTED_NONE, f"{base_reason}; {', '.join(origin_none.invented)} was None, which the "
+                                   "harness chose with no sign in the code that it can be None")
+        missing = invented_missing_key(source, grounded, replay.exception_type)
+        if missing.invented:
+            result.none_origin = {**result.none_origin, "missing_key": missing.to_dict()}
+            return (INVENTED_KEY, f"{base_reason}; the key missing from {', '.join(missing.invented)} "
+                                  "was chosen by the harness: the code never treats it as optional")
+    if public_entry_check:
+        result.public_entry = _public_entry_evidence(h, source, graph, program, grounded, replay, public_entry_levels)
+        result.caller_handlers = _caller_handler_evidence(h, source, graph, replay.exception_type)
+    return None
+
+
+def _try_cpython_fallback(
+    result: VerifyResult, h: BugHypothesis, source: str, graph: CallGraph | None, program: Program,
+    grounded: Grounded, esbmc_why: str, caught: frozenset[str], *,
+    replay_runs: int, real_callee_check: bool, none_check: bool,
+    public_entry_check: bool, public_entry_levels: int,
+) -> tuple[str, str] | None:
+    """Idea B30: when ESBMC gave no verdict, replay the harness in confined CPython and report apart from CONFIRMED."""
+    replay = _without_missing_member(concrete_replay(program, grounded.method_name, max_runs=replay_runs), grounded)
+    result.replay = replay.to_dict()
+    if replay.status != "reproduced":
+        return None
+    if replay.exception_type and caught and all(handled(replay.exception_type, site) for site in caught):
+        return (HANDLED_BY_CALLER, f"ESBMC não decidiu ({esbmc_why[:200]}); no CPython levantou "
+                                   f"{replay.exception_type}, capturada pelo chamador")
+    base_reason = (f"ESBMC não decidiu ({esbmc_why[:200]}); reproduzido no CPython na expressão suspeita: "
+                   f"{replay.exception_type}")
+    filtered = _filter_reproduced(
+        result, h, source, graph, program, grounded, replay, base_reason,
+        real_callee_check=real_callee_check, none_check=none_check,
+        public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+    )
+    if filtered is not None:
+        return filtered
+    return REPRODUCED_CPYTHON, base_reason
+
+
+def _program_from_replay_file(replay_path: Path, h: BugHypothesis, grounded: Grounded) -> Program | None:
+    """Rebuild minimal Program metadata from a saved ``*_replay.py`` so B30 can replay it after healing."""
+    import ast as _ast
+    if not replay_path.exists():
+        return None
+    text = replay_path.read_text(encoding="utf-8", errors="replace")
+    try:
+        tree = _ast.parse(text)
+    except SyntaxError:
+        return None
+    target = find_function(tree, h.function) or find_function(tree, grounded.method_name)
+    if target is None:
+        return None
+    target_range = (target.lineno, target.end_lineno or target.lineno)
+    spans = tuple((n.lineno, n.end_lineno or n.lineno) for n in expression_nodes(target, h.suspect_expression))
+    if not spans:
+        spans = (target_range,)
+    return Program(source=text, driver_start=target_range[1] + 1, transforms=(),
+                   replay_source=text, target_spans=spans, target_range=target_range)
+
+
+def cpython_fallback_from_result(
+    result: VerifyResult, h: BugHypothesis, source: str, *,
+    graph: CallGraph | None = None, replay_runs: int = 400,
+    real_callee_check: bool = False, none_check: bool = False,
+    public_entry_check: bool = False, public_entry_levels: int = DEFAULT_LEVELS,
+    rules: frozenset[str] = ALL_RULES,
+) -> VerifyResult:
+    """Idea B30 after healing: replay the last saved ``*_replay.py`` if ESBMC still reached no verdict."""
+    if h.oracle == VALUE_ORACLE:
+        return result
+    if result.verdict not in {UNSUPPORTED, ESBMC_TIMEOUT, ESBMC_ERROR, ESBMC_OUT_OF_MEMORY}:
+        return result
+    replay_path_str = ""
+    for attempt in reversed(result.attempts):
+        if attempt.get("replay_program_path"):
+            replay_path_str = str(attempt["replay_program_path"])
+            break
+    if not replay_path_str:
+        return result
+    grounded = ground(h, source, rules=rules)
+    if isinstance(grounded, GroundingFailure):
+        return result
+    program = _program_from_replay_file(Path(replay_path_str), h, grounded)
+    if program is None:
+        return result
+    caught = caught_by_callers(h, source, graph)
+    fallback = _try_cpython_fallback(
+        result, h, source, graph, program, grounded, result.reason, caught,
+        replay_runs=replay_runs, real_callee_check=real_callee_check, none_check=none_check,
+        public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+    )
+    if fallback is not None:
+        result.verdict, result.reason = fallback
+    return result
 
 
 def _replay_if_checked(reading: EsbmcReading, program: Program, grounded: Grounded, runs: int,

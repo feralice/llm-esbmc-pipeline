@@ -445,6 +445,7 @@ def _mode_v2_verify(
             ladder=args.ladder,
             real_callee_check=args.real_callee_check,
             none_check=args.none_check,
+            cpython_fallback=args.cpython_fallback,
             stop_repeated_repair=args.stop_repeated_repair,
             public_entry_check=args.public_entry_check,
             public_entry_levels=args.public_entry_levels,
@@ -691,6 +692,7 @@ def mode_scan(args: argparse.Namespace) -> int:
                               ladder=args.ladder,
                               real_callee_check=args.real_callee_check,
                               none_check=args.none_check,
+                              cpython_fallback=args.cpython_fallback,
                               stop_repeated_repair=args.stop_repeated_repair,
                               public_entry_check=args.public_entry_check,
                               public_entry_levels=args.public_entry_levels,
@@ -827,6 +829,8 @@ def mode_v2(args: argparse.Namespace) -> int:
     # Only when changed from the default, so older checkpoints keep their fingerprint.
     if args.profile and args.profile != "padrao":
         config["profile"] = args.profile
+    if args.cpython_fallback:
+        config["cpython_fallback"] = True
     if provenance is not None:
         config["esbmc_provenance"] = provenance
     if args.kb_content_cache:

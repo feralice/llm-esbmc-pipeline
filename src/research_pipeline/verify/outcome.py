@@ -55,11 +55,15 @@ INVENTED_KEY = "INVENTED_KEY"
 # The ladder (verify/ladder.py) simplified a program ESBMC refused, and ESBMC called the simplified one safe. That
 # says nothing about the original: never a safety verdict, never counted as checked.
 SIMPLIFIED_INCONCLUSIVE = "SIMPLIFIED_INCONCLUSIVE"
+# Idea B30: ESBMC refused or failed to decide, so the harness was replayed in confined CPython and raised at the
+# suspect expression. Kept strictly apart from ESBMC confirmations (never in CHECKED, always a lead).
+REPRODUCED_CPYTHON = "REPRODUCED_CPYTHON"
 
 VERDICTS = (CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED, GROUNDING_FAILED,
             MISSING_DEPENDENCY, UNSUPPORTED, SPEC_FAILED, ESBMC_TIMEOUT, ESBMC_ERROR, PIPELINE_ERROR, NO_SOURCE,
             VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, LLM_ONLY, BOUND_INCONCLUSIVE, DEPENDS_ON_LIBRARY,
-            HANDLED_BY_CALLER, SIMPLIFIED_INCONCLUSIVE, INVENTED_NONE, INVENTED_KEY, ESBMC_OUT_OF_MEMORY)
+            HANDLED_BY_CALLER, SIMPLIFIED_INCONCLUSIVE, INVENTED_NONE, INVENTED_KEY, ESBMC_OUT_OF_MEMORY,
+            REPRODUCED_CPYTHON)
 # Verdicts reached by a program ESBMC actually checked: the success@k numerator.
 CHECKED = frozenset({CONFIRMED, ESBMC_MISSED, UNVALIDATED, OTHER_FAILURE, NOT_CONFIRMED,
                      VALUE_CONFIRMED, VALUE_VIOLATION, PROPERTY_REJECTED, DEPENDS_ON_LIBRARY, HANDLED_BY_CALLER,

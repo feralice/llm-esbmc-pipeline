@@ -42,7 +42,7 @@ PROFILES: dict[str, dict] = {
     # Experiments of the qualification keep one switch at a time (B20) and do not use it.
     "completo": {"ladder": True, "real_callee_check": True, "public_entry_check": True, "scan_value_held": True,
                  "codex_lean": True, "max_hypotheses_per_function": 2, "scan_dedupe": True, "scan_prefilter": True,
-                 "operational_retries": 2, "none_check": True,
+                 "operational_retries": 2, "none_check": True, "cpython_fallback": True,
                  "stop_repeated_repair": True, "esbmc_budget": 420},
 }
 
@@ -333,6 +333,13 @@ def build_parser() -> argparse.ArgumentParser:
              "harness pôs como None sem sinal no código de que ela pode ser None vira INVENTED_NONE, uma pista, e "
              "ganha o campo none_origin no JSON. O mesmo para um KeyError numa dict de entrada que o código nunca "
              "trata como sem a chave (INVENTED_KEY). Checagem estática. Padrão: desligado.",
+    )
+    parser.add_argument(
+        "--cpython-fallback",
+        action="store_true",
+        help="Motor verify (ideia B30): quando o ESBMC recusa ou não decide o programa montado, reexecuta o programa "
+             "no CPython confinado (sem rede). Se a expressão suspeita levantar exceção e passar pelos filtros de "
+             "valores inventados, marca como REPRODUCED_CPYTHON (separado de CONFIRMED). Padrão: desligado.",
     )
     parser.add_argument(
         "--public-entry-check",
