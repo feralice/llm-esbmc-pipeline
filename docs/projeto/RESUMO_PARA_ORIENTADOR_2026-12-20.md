@@ -141,22 +141,33 @@ controle.
 
 ---
 
-## 5. Melhorias implementadas no pipeline (15 a 19/12) e próxima melhoria planejada
+## 5. Melhorias implementadas no pipeline (15 a 20/12)
 
-Com base nos problemas observados durante as varreduras da AWS, foram implementadas e registradas melhorias
-rastreáveis no pipeline:
-- **Redução de falsos positivos no programa de teste:** marcação automática quando o bug confirmado depende de `None`
-  inventado sem indício no código, de chave de dicionário inventada ou de objeto simulado (*stub*); verificação se a
-  exceção já é capturada por um bloco `try/except` de quem chama a função; checagem de reprodução por uma função
-  pública real do projeto.
-- **Controle de custo, memória e rastreabilidade:** teto de tempo por programa verificado; interrupção automática de
-  tentativas repetidas de reparo quando a recusa do ESBMC não muda; separação entre erro interno do ESBMC e falta de
-  memória da máquina (`ESBMC_OUT_OF_MEMORY`); registro automático por execução e geração de mapas de scans e issues.
-- **Próxima melhoria já escolhida por Fernanda (ainda não implementada):** quando o ESBMC recusar um programa,
-  reexecutar automaticamente a suspeita no Python real usando a entrada sugerida pela LLM, mantendo o resultado
-  **separado** dos casos confirmados formalmente pelo ESBMC (motivada pelo caso `chalice#2222` e pelos demais bugs
-  achados fora do conjunto confirmado pelo ESBMC). Também será necessário ajustar o leitor de saída para a linha
-  `called from file ...` do ESBMC 8.9.0.
+Com base nos problemas observados durante as varreduras da AWS, foram implementadas, testadas e registradas melhorias
+rastreáveis no pipeline (todas desligadas por padrão para preservar a comparação controlada de uma mudança por vez
+nos experimentos da qualificação, e ligadas juntas no perfil `completo` para varreduras):
+- **Redução de falsos positivos no programa de teste (até M18):** marcação automática quando o bug confirmado depende
+  de `None` inventado sem indício no código (inclusive vindo de elementos iterados de listas ou dicionários e
+  `null` de JSON), de chave de dicionário inventada ou de objeto simulado (*stub* ou `_Opaque`); verificação se a
+  exceção já é capturada por um bloco `try/except` de quem chama a função (incluindo confirmações por timeout
+  parcial); checagem de reprodução por uma função pública real do projeto. Em reavaliação offline sem LLM sobre 5
+  varreduras da AWS, o reforço de filtros (M18) filtrou **5 de 8 alarmes falsos `CONFIRMED` (62,5%)** preservando o
+  bug real `botocore#3917` como `CONFIRMED`.
+- **Compatibilidade com ESBMC 8.9+ (M19):** ajuste no leitor de saída do ESBMC para ignorar a linha `called from ...`
+  dentro de `Violated property:`, recuperando o aumento automático de limite de laços nos casos testados ao vivo
+  no ESBMC 8.9.0 (3 de 3 programas `artifact` recuperaram o veredito real de violação).
+- **Reexecução isolada no CPython quando o ESBMC recusa (M20 / B30, flag `--cpython-fallback`):** quando o ESBMC
+  recusa ou não decide o programa montado, o pipeline reexecuta o programa no CPython confinado (sem rede, Landlock
+  e seccomp), aplica os mesmos filtros de valores inventados e marca casos reproduzidos como `REPRODUCED_CPYTHON`,
+  **separado** de `CONFIRMED` (confirmado formalmente pelo ESBMC). Em medição offline sem LLM nos programas `LLM_ONLY`
+  salvos do `chalice` (31 casos), filtrou 7 alarmes falsos e marcou 3 `REPRODUCED_CPYTHON`, dos quais 2 correspondem
+  à função real da issue `aws/chalice#2222`; em `aws-lambda-builders` (38 casos), filtrou 3 dependentes de stub e
+  marcou 3 `REPRODUCED_CPYTHON`.
+- **Controle de custo, memória, rastreabilidade e uso com qualquer LLM/SLM:** teto de tempo por programa verificado;
+  interrupção automática de reparos repetidos quando a recusa do ESBMC não muda; separação entre erro interno do
+  ESBMC e falta de memória (`ESBMC_OUT_OF_MEMORY`); prompt caching na API da Anthropic; suporte ao backend genérico
+  `openai_compat` (vLLM, LM Studio, llama.cpp, OpenRouter e SLMs locais com blocos `<think>...</think>`); registro
+  automático por execução e geração de mapas de scans e issues.
 
 ---
 
@@ -196,7 +207,8 @@ Em conformidade com o guia interno do programa e com transparência sobre as fer
     AWS sob autorização dela, auxiliar na triagem técnica de suspeitas e gerar resumos e mapas a partir dos relatórios.
   - **Antigravity CLI (modelo Gemini 4 Neon)** foi utilizado em 19 e 20/12/2026 para fazer a triagem das suspeitas
     não verificadas do `aws-lambda-builders`, reproduzir o defeito de codificação UTF-8 no código real, analisar os
-    logs da comparação ESBMC v8.8 × master `9333e84` e organizar este rascunho de relatório.
+    logs da comparação ESBMC v8.8 × master `9333e84`, implementar e medir offline as melhorias M18 a M21 sob
+    autorização de Fernanda, e organizar este rascunho de relatório (inclusive sua versão `.docx`).
 - **Limites e revisão humana:** a direção da pesquisa, a escolha dos experimentos, a autorização de cada issue aberta
   e a avaliação crítica dos resultados são de responsabilidade de Fernanda. As interpretações assinaladas como
   "leitura do assistente" ou "sugestão do assistente" ainda precisam ser revisadas, validadas ou modificadas por ela

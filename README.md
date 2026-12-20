@@ -1,447 +1,197 @@
 # llm-esbmc-pipeline
 
-Pipeline de pesquisa que combina análise semântica por LLM com verificação formal por Bounded Model Checking (ESBMC) para detectar e confirmar bugs de runtime em código Python.
+Pipeline de pesquisa que combina análise semântica por modelos de linguagem (LLMs e SLMs locais) com verificação formal por Bounded Model Checking (**ESBMC-Python**) e reexecução isolada em CPython para detectar e confirmar bugs de runtime em código Python real.
 
 > **Contexto:** Dissertação de mestrado no PPGINF, área de Verificação de Software e Sistemas.
-> Investiga se LLMs podem orientar o ESBMC a verificar propriedades em funções Python isoladas, usando a função como ponto de entrada simbólico.
+> Investiga se a verificação formal com o ESBMC remove os alarmes falsos de LLMs sem perder bugs reais, e qual forma de montar o programa de teste (*harness*) confirma mais defeitos sem esconder falhas.
 
 ---
 
-## Pipeline atual
+## Início rápido (3 passos, qualquer LLM ou SLM)
 
-O fluxo principal é a **V2**: a LLM aponta onde está o bug no código real, o pipeline monta a
-verificação sem deixar a LLM escrever código, e o ESBMC confirma ou não. A V1 continua disponível
-como baseline experimental (seção de benchmark V1).
+**Requisitos:** Linux x86_64 (ou WSL no Windows), Python 3.11+ e `libseccomp.so.2` (para o replay isolado com Landlock). Nenhum SDK de LLM é obrigatório: as chamadas HTTP usam apenas a biblioteca padrão (`urllib`).
+
+```bash
+# 1. Instalar ambiente Python e ESBMC v8.8 oficial (com conferência de sha256)
+git clone https://github.com/feralice/llm-esbmc-pipeline.git
+cd llm-esbmc-pipeline
+bash extension/instalar.sh
+
+# 2. Simular um scan (sem gastar tokens: só monta o grafo e seleciona as funções)
+PYTHONPATH=src .venv/bin/python src/main.py --mode scan \
+  --input /caminho/do/projeto --output-dir artifacts/scan/teste \
+  --profile completo --scan-rank pagerank --scan-limit 10 \
+  --backend ollama --model qwen2.5-coder:7b
+
+# 3. Executar de verdade adicionando --yes (gera relatorio.md e relatorio.html)
+```
+
+### Exemplos prontos com diferentes LLMs e SLMs
+
+| Cenário | Flags de modelo |
+|---|---|
+| **SLM local no Ollama** | `--backend ollama --model qwen2.5-coder:7b` (ou `deepseek-r1:7b`) |
+| **vLLM / LM Studio / llama.cpp** | `--backend openai_compat --base-url http://localhost:1234/v1 --model <nome>` |
+| **OpenRouter / Groq / DeepSeek API** | `--backend openai_compat --base-url https://openrouter.ai/api/v1 --model <nome>` (com `LLM_API_KEY` no `.env`) |
+| **OpenAI API** | `--backend openai --model gpt-4o-mini` (com `OPENAI_API_KEY`) |
+| **Anthropic API (com prompt caching)** | `--backend anthropic --model claude-sonnet-5-5` (com `ANTHROPIC_API_KEY`) |
+| **Gemini API** | `--backend google --model gemini-2.5-flash` (com `GEMINI_API_KEY`) |
+| **Assinatura Claude Code / Codex CLI** | `--backend claude_cli --synth-backend claude_cli` ou `--backend codex --synth-backend codex` |
+
+Também é possível instalar o comando de terminal (`pip install -e .`) e rodar `llm-esbmc scan <pasta> --backend ollama --model qwen2.5-coder:7b`, ou usar a extensão `/verify` no Claude Code (ver [`extension/README.md`](extension/README.md)).
+
+---
+
+## Como o pipeline funciona (V2)
+
+O fluxo principal é a **V2**: a LLM aponta a função e a expressão suspeita no código real, o pipeline monta o programa de verificação de forma determinística (a LLM escreve apenas um JSON com os tipos das entradas), o ESBMC busca uma entrada concreta que dispara o erro e o CPython confinado valida a exceção.
 
 ```mermaid
 flowchart TD
-    A[Código Python real] --> B[LLM indica função, expressão suspeita e se é verificável formalmente]
-    B --> C[AST confere que a expressão existe na função]
-    C --> D[Recorte verbatim + stubs de bibliotecas + estado do objeto]
-    D --> E[LLM descreve só os tipos das entradas em JSON]
-    E --> F[Harness montado por código]
-    F --> G[ESBMC]
-    G --> H[Reexecução do mesmo programa no CPython]
-    H --> I[Veredito por hipótese]
-    G -- erro de conversão --> E
-    G -- sem veredito --> J[Agente Claude Code + plugin ESBMC monta o harness]
-    J --> K[ESBMC + reexecução refeitos pelo pipeline]
-    K --> I
-    K -- sem veredito --> L[Fica só o resultado da LLM, com o motivo]
+    A["Código Python real"] --> B["LLM/SLM aponta função e expressão suspeita"]
+    B --> C["AST confere que a expressão existe na função"]
+    C --> D["Recorte verbatim + stubs de bibliotecas + estado do objeto"]
+    D --> E["LLM/SLM descreve tipos das entradas em JSON"]
+    E --> F["Harness montado por código determinístico"]
+    F --> G["ESBMC-Python"]
+    G --> H["Reexecução isolada no CPython (Landlock + seccomp)"]
+    H --> I["Filtros de valor inventado + entrada pública"]
+    I --> J["Veredito e relatório (JSON, Markdown e HTML)"]
+    G -- "erro de conversão" --> E
+    G -- "recusa / timeout" --> K["Escada de simplificação (opcional) / Fallback CPython (opcional)"]
+    K --> J
 ```
 
-Para cada bug confirmado no nível 1, o pipeline pede ao ESBMC um teste pytest
-(`--generate-pytest-testcase`, https://esbmc.github.io/docs/python/pytest-testgen/), roda esse teste e
-só o guarda se ele quebrar com a exceção do bug (campo `pytest` do relatório: `reproduces`,
-`invalid`, `unsupported_shape`...). O gerador do ESBMC só produz teste utilizável para função solta;
-em métodos ele escreve nomes internos (`x&0#1`) e com várias entradas pode perder argumentos.
+### Regras centrais do método
 
-A verificação tem três níveis, e cada hipótese registra o nível que a decidiu (`levels` no
-relatório):
+Detalhes completos em [`docs/desenho/motor_verify.md`](docs/desenho/motor_verify.md):
 
-1. **Harness determinístico** (`esbmc_engine`): o pipeline monta o programa e a LLM só dá os tipos.
-2. **Agente** (`esbmc_agent`, opcional com `--agent-fallback`): quando o nível 1 não chega a um
-   veredito do ESBMC, um agente escreve o harness: o Claude Code com o plugin ESBMC, ou qualquer LLM
-   por API num ciclo em que o pipeline roda o ESBMC e devolve o erro (`--agent-backend`). O pipeline
-   refaz o ESBMC e a reexecução. Se o agente simplificou a função (`--allow-simplify` no script), só
-   conta como `CONFIRMED_SIMPLIFIED` quando os valores achados pelo ESBMC quebram a função original.
-3. **Só a LLM** (`llm_only`): nenhum dos dois chegou a um veredito; o motivo é classificado em
-   contexto da função, recurso de Python que o ESBMC não tem, falha interna do ESBMC, tempo,
-   tipos inválidos ou função não encontrada.
+- **Hipótese congelada:** localização e expressão suspeita não mudam entre tentativas.
+- **LLM não escreve código no motor:** devolve apenas um JSON com tipos, pré-condições e retornos de bibliotecas ausentes. O harness é gerado por código determinístico.
+- **Código original sem alteração lógica:** adaptações (estado do objeto, stubs de bibliotecas, formatação `%`) são determinísticas e registradas em `transforms`.
+- **Confirmação exige acordo:** `CONFIRMED` exige violação no ESBMC **e** reprodução da mesma exceção na mesma linha no CPython confinado. Quando o ESBMC recusa e `--cpython-fallback` está ligado, uma reprodução apenas no CPython recebe o veredito separado `REPRODUCED_CPYTHON` (nunca se mistura com `CONFIRMED`).
+- **Filtros de falsos positivos (opcionais / ligados em `--profile completo`):** marcam confirmações que dependem de `None` inventado (`INVENTED_NONE`), chave de dicionário inventada (`INVENTED_KEY`), stub de biblioteca ou objeto opaco (`DEPENDS_ON_LIBRARY`) ou exceção já capturada por chamadores, além de conferir reprodução pela entrada pública (`--public-entry-check`).
+- **Rigor experimental:** em experimentos científicos controlados, as flags novas ficam desligadas por padrão para permitir comparar uma mudança por vez (ou use `--profile congelado`). Para varreduras de uso prático e extensão, `--profile completo` liga todos os filtros e otimizações de custo juntos.
 
-Regras que definem o método (detalhes em [`docs/desenho/motor_verify.md`](docs/desenho/motor_verify.md)):
+### Principais vereditos
 
-- **A hipótese é congelada:** localização e expressão não mudam entre tentativas.
-- **A LLM não escreve código:** devolve só um JSON com tipos, pré-condições e o tipo de retorno de
-  chamadas de bibliotecas ausentes. O harness é gerado pelo pipeline.
-- **O código original entra sem alteração lógica:** as adaptações (estado do objeto, stubs de
-  bibliotecas, cadeias `lib.a.b` renomeadas, formatação `%` reescrita) são determinísticas e
-  ficam registradas em `transforms`.
-- **Confirmação exige acordo:** o ESBMC aponta a violação **e** a execução real do mesmo programa
-  reproduz a mesma exceção na linha da hipótese. Falsos positivos e falsos negativos do
-  ESBMC-Python ficam separados (`UNVALIDATED`, `ESBMC_MISSED`).
-- **Reparo limitado:** até 2 correções guiadas pelo erro do ESBMC; resultado seguro nunca é repetido.
-- **Categoria é metadado:** não participa da verificação; a detecção é medida por localização.
+Os relatórios agrupam os vereditos detalhados em **5 grupos** (definidos em [`src/research_pipeline/verify/verdict_groups.py`](src/research_pipeline/verify/verdict_groups.py)):
 
 | Veredito | Significado |
 |---|---|
-| `CONFIRMED` | ESBMC e execução reproduzem a mesma exceção na linha da hipótese |
-| `ESBMC_MISSED` | a execução reproduz o bug e o ESBMC não detecta (falso negativo do verificador) |
-| `UNVALIDATED` | o ESBMC aponta violação que a execução não reproduz |
-| `OTHER_FAILURE` | a execução quebra em outra linha |
-| `NOT_CONFIRMED` | nenhum dos dois encontra o bug |
-| `UNSUPPORTED` / `MISSING_DEPENDENCY` | limite do ESBMC-Python ou do recorte |
-| `SPEC_FAILED` | a LLM não produziu uma especificação válida |
-| `GROUNDING_FAILED` | a expressão apontada não existe na função |
-| `ESBMC_TIMEOUT` / `ESBMC_ERROR` | tempo esgotado ou falha do verificador |
+| `CONFIRMED` | ESBMC e CPython reproduzem a mesma exceção na linha da hipótese |
+| `REPRODUCED_CPYTHON` | ESBMC recusou o programa, mas o CPython confinado reproduziu a exceção na linha (separado de `CONFIRMED`) |
+| `ESBMC_MISSED` | CPython reproduz o bug e o ESBMC não detecta (falso negativo do verificador) |
+| `UNVALIDATED` / `OTHER_FAILURE` | ESBMC aponta violação que o CPython não reproduz, ou que falha em outra linha |
+| `INVENTED_NONE` / `INVENTED_KEY` / `DEPENDS_ON_LIBRARY` | Violação reproduzida, mas dependente de valor inventado pelo harness ou de stub externo (pista, não bug) |
+| `NOT_CONFIRMED` / `SIMPLIFIED_INCONCLUSIVE` | Nenhuma violação encontrada no bound; após simplificação pela escada vale apenas como inconclusivo |
+| `UNSUPPORTED` / `MISSING_DEPENDENCY` | Limite do ESBMC-Python ou dependência externa ausente |
+| `ESBMC_TIMEOUT` / `ESBMC_OUT_OF_MEMORY` / `ESBMC_ERROR` | Tempo esgotado, falta de memória ou erro interno do verificador |
+| `SPEC_FAILED` / `GROUNDING_FAILED` | Especificação JSON inválida ou expressão inexistente na AST |
+
+---
+
+## Modos de execução
 
 | Fluxo | Modo | Descrição |
 |---|---|---|
-| **V2 (principal)** | `--mode hybrid` / `--mode benchmark` | Detecção pela LLM e verificação pelo motor descrito acima |
-| **Scan** | `--mode scan` | Varre um repositório: grafo de chamadas, detecção por função e motor verify |
+| **V2 (benchmark/pesquisa)** | `--mode hybrid` / `--mode benchmark` | Detecção e verificação sobre datasets com gabarito e controle negativo (versões corrigidas) |
+| **Scan (projetos reais)** | `--mode scan` | Varre um repositório, arquivo `.py` ou `arquivo.py::função` com grafo de chamadas, relatório Markdown e HTML |
 
-### Rodar o scan em um repositório
+### Rodar um scan em um repositório
 
-Sem `--yes`, o scan só conta as chamadas à LLM e não gasta nada. Com `--yes`, confirma o gasto.
-`--resume` retoma uma rodada interrompida na mesma pasta de saída.
+Sem `--yes`, o scan só estima e salva a seleção de funções sem gastar chamadas. Com `--yes`, executa; com `--resume`, retoma do checkpoint.
 
 ```bash
-.venv/bin/python -u src/main.py --mode scan \
-  --input ~/alvos/REPO --output-dir artifacts/scan/REPO \
+PYTHONPATH=src .venv/bin/python -u src/main.py --mode scan \
+  --input /caminho/do/repo --output-dir artifacts/scan/repo \
+  --profile completo \
   --scan-rank pagerank --scan-limit 40 \
-  --scan-repository-context evidence --scan-prefilter --scan-dedupe \
+  --scan-repository-context evidence \
   --backend claude_cli --synth-backend claude_cli --model sonnet \
-  --esbmc-command /caminho/esbmc --bound 5 --timeout 180 --yes
+  --esbmc-command "${LLM_ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}" \
+  --bound 5 --timeout 180 --yes
 ```
 
-Opções úteis: `--scan-duplicates` (busca issues e PRs do projeto no GitHub pelo nome da função de cada achado apresentado; precisa do `gh` autenticado), `--scan-skip N` (próximo lote do ranking), `--scan-only FUNÇÃO`, `--scan-context-retry`
-(exige `--scan-prefilter`), `--scan-verify agent`, `--scan-smells` (exploratório) e `--workers N`.
-O resumo lista, para cada achado apresentado, os testes do projeto que citam a função. Antes de abrir issue de um achado, confira duplicatas, o contrato do projeto e se ele não está arquivado.
+Opções úteis: `--scan-duplicates` (busca issues/PRs no GitHub via `gh`), `--scan-skip N`, `--scan-only FUNÇÃO`, `--scan-focus "texto"`, `--scan-verify agent`, `--cpython-fallback`, `--workers N`.
 
-O código da V1 (fluxos A/B/C, benchmark V1 e ensemble) foi removido. Ficam os resultados em
-`archive/v1_reports/json/v1_benchmark/` e `archive/v1_logs/`, o dataset em `dataset/v1_sintetico/` e a descrição em `docs/historico/v1/`.
-
----
-
-## Situação em 01/10/2026
-
-Mesmas 116 hipóteses distintas de 30/09 (o relatório lista 125, com 9 repetidas), localização do bug
-dada, mesmas especificações da LLM, ESBMC 8.5 release:
-
-| | 30/09 | 01/10 |
-|---|---|---|
-| veredito do ESBMC pelo harness determinístico | 11 | 16 |
-| veredito do ESBMC pelo agente (casos em que o nível 1 parou) | | 22 |
-| confirmados | 2 | 9 (3 + 6) |
-| confirmações falsas nas versões corrigidas (nível 1) | 0 | 0 |
-
-Os 78 que ficam só com a LLM: 31 por contexto da função (nomes de outros arquivos, stubs, tipos de
-entrada), 24 por recurso de Python que o ESBMC-Python não tem no próprio corpo da função, 8 por
-falha interna do ESBMC, 7 por tempo, 4 porque o agente alterou a função, 4 por tipos inválidos ou
-função não encontrada. Os do corpo da função só caem corrigindo o ESBMC; reescrever a função
-deixaria de verificar o código real.
-
-Ainda falta rodar o agente nas versões corrigidas (controle de confirmação falsa do nível 2).
-Mudanças e medições: [`docs/historico/harness_oraculo_esbmc_2026-10-01.md`](docs/historico/harness_oraculo_esbmc_2026-10-01.md).
-
-Detalhes e caminhos possíveis: [`docs/projeto/entendendo_o_pipeline.md`](docs/projeto/entendendo_o_pipeline.md)
-(seções 9 e 10) e [`docs/historico/duvidas_orientacao_2026-09-30.md`](docs/historico/duvidas_orientacao_2026-09-30.md).
-
----
-
-## Dataset
-
-### V1: sintético (`dataset/v1_sintetico/`, 70 arquivos)
-
-| Categoria | Arquivos | Verificável |
-|---|---|---|
-| `assertion_violation` | av_01–av_15 | ESBMC |
-| `division_by_zero` | dz_01–dz_15 | ESBMC |
-| `out_of_bounds` | oob_01–oob_15 | ESBMC |
-| `clean` | clean_01–clean_10 | controle negativo |
-| `complex_conditional` | cc_01–cc_05 | LLM heurístico |
-| `long_method` | lm_01–lm_05 | LLM heurístico |
-| `many_parameters` | mp_01–mp_05 | LLM heurístico |
-
-Cada arquivo contém exatamente 1 função e 0 ou 1 bug. Sem `len()` (limitação do frontend Python do ESBMC).
-
-### V2: mundo real (`dataset/bugs_reais/`, 116 bugs, 42 repositórios)
-
-Cada item é um bug real de um projeto Python público, com o commit com bug e o commit de correção
-registrados em `manifest.json` (campo `provenance`): 84 vêm do BugsInPy e 32 de correções aceitas
-nos repositórios originais (commits, issues e pull requests). Repositórios com mais bugs: `scrapy`
-(15), `thefuck` (11), `luigi` (10), `youtube-dl` (9), `tornado` (8), `matplotlib` (5).
-
-| Pasta ou arquivo | Conteúdo |
-|---|---|
-| `funcao_com_bug/` | recorte da função, entrada da detecção pela LLM |
-| `arquivo_com_bug/` | arquivo completo no commit com bug (99 de 116), usado na verificação |
-| `arquivo_corrigido/` | arquivo completo no commit corrigido (98), para medir confirmação falsa |
-| `harness_manual_0909/` | harness de referência escrito à mão (legado de 09/09; o motor novo não usa) |
-| `patches/` | patch real da correção de cada caso |
-| `ground_truths.json`, `manifest.json` | gabarito e proveniência, lidos só na avaliação |
-
-`dataset/coleta_bugsinpy/` guarda 199 bugs do BugsInPy validados pelos mantenedores e ainda não
-integrados ao dataset (ver o README da pasta).
-
-O mapa de todas as pastas de `dataset/` (inclusive `code_smell/`, `harness_bugs_reais/` e
-`disciplina_pgene601/`) está em [`dataset/README.md`](dataset/README.md).
-
----
-
-## Modelos V1
-
-| Modelo | Backend | Tipo |
-|---|---|---|
-| `gpt-4o` | OpenAI | API (pago) |
-| `claude-sonnet-4-6` | Anthropic | API (pago) |
-| `deepseek-r1:7b` | Ollama (local) | Reasoning model |
-| `qwen2.5-coder:7b` | Ollama (local) | Code model |
-
----
-
-## Instalação
-
-**Python 3.11+**, compatível com a versão declarada de NetworkX.
-
-```bash
-git clone <repo>
-cd llm-esbmc-pipeline
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-`requirements.txt` declara `python-dotenv`, `pytest` e `networkx`. Nenhum SDK de
-LLM é obrigatório: as chamadas HTTP usam `urllib`. Para desenvolvimento, instale
-`pip install -r requirements-dev.txt`; esse arquivo fixa também Ruff e Mypy.
-`make check` executa lint, tipagem incremental e testes offline. O Mypy cobre os
-módulos listados em `pyproject.toml`, não todo o legado.
-
-**Requisito externo:** uma instalação compatível do ESBMC-Python. O padrão atual
-é a release oficial v8.8 em `~/esbmc-oficial-v8.8/esbmc.sh` (11/12/2026; se não existir, `~/esbmc-master/esbmc.sh`), substituído por `LLM_ESBMC` ou `--esbmc-command`.
-Registre a versão e as flags da instalação usada em cada rodada; resultados
-históricos devem ser reproduzidos com o ambiente correspondente.
-
-```bash
-"${LLM_ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}" --version
-```
-
-Os workers CPython exigem Linux x86_64/aarch64 com Landlock ABI 3 ou posterior e
-`libseccomp.so.2`. Eles restringem escrita ao temporário, além de `/dev/null`, e
-bloqueiam alterações de metadados, novos processos e conexões externas. Se o host
-não oferece essa contenção, o replay é registrado como indisponível. Leitura de
-arquivos permanece disponível para carregar módulos e dependências; isso não é
-uma máquina virtual. Consulte o [guia de manutenção](docs/projeto/manutencao.md).
-
-Para modelos locais, instale o [Ollama](https://ollama.ai) e baixe os modelos:
-
-```bash
-ollama pull deepseek-r1:7b
-ollama pull qwen2.5-coder:7b
-```
-
-Para a etapa de especificação da V2 sem cobrança por token, instale o
-[Codex CLI](https://github.com/openai/codex) e autentique com a assinatura
-ChatGPT/Codex já paga (em vez da API OpenAI, cobrada por token):
-
-```bash
-npm install -g @openai/codex
-codex login
-```
-
-Use `--synth-backend codex` (ou `--backend codex` também na detecção, pra não
-depender de `OPENAI_API_KEY` em nenhuma etapa) pra rodar por aí.
-
-Pra usar a assinatura Claude já paga em vez da API Anthropic cobrada por
-token, instale o [Claude Code CLI](https://claude.com/claude-code):
-
-```bash
-npm install -g @anthropic-ai/claude-code
-claude   # primeira execução abre o fluxo de login no navegador
-```
-
-Use `--backend claude_cli` (detecção) e/ou `--synth-backend claude_cli`
-(especificação). O pipeline chama `claude -p` local e filtra `ANTHROPIC_API_KEY` do
-ambiente do subprocesso, então não precisa da chave em nenhuma etapa.
-
-O backend Gemini disponível no pipeline é `google`, usando a API Gemini e
-`GEMINI_API_KEY`. Não há atualmente um backend `gemini_cli` implementado; a
-documentação anterior foi corrigida para não anunciar essa opção.
-
----
-
-## Configuração
-
-```bash
-cp .env.example .env
-```
-
-```env
-OPENAI_API_KEY=       # para gpt-* e --backend openai
-ANTHROPIC_API_KEY=    # para claude-* e --backend anthropic
-GEMINI_API_KEY=       # para --backend google
-# OLLAMA_BASE_URL=    # opcional, padrão: http://localhost:11434
-```
-
-No modo `hybrid` (V2), a detecção usa o backend OpenAI por padrão
-mesmo quando `--synth-backend codex` só troca a etapa de especificação:
-`OPENAI_API_KEY` continua exigida a menos que `--backend` (detecção) também
-seja `ollama`, `codex` ou `claude_cli`. Nenhuma chave é
-necessária pra rodar o V2 inteiro com `--backend codex --synth-backend codex`,
-`--backend claude_cli --synth-backend claude_cli`,
-ou com `--backend ollama`
-pra modelo local em ambas as etapas.
-
----
-
-## Como rodar
-
-### V2 ponta a ponta (fluxo principal)
+### Rodar o benchmark V2 ponta a ponta
 
 ```bash
 PYTHONPATH=src .venv/bin/python src/main.py \
-    --mode hybrid --v2-stage end-to-end \
-    --input dataset/bugs_reais/funcao_com_bug \
-    --ground-truth dataset/bugs_reais/ground_truths.json \
-    --verification-sources dataset/bugs_reais/arquivo_com_bug \
-    --model gpt-4o-mini --synth-backend openai --synth-model gpt-4o-mini \
-    --bound 5 --timeout 180 \
-    --output-dir artifacts/v2/e2e
-```
-
-O relatório vai para `v2_verify_report.json` e o checkpoint para `v2_checkpoint.json`; para retomar,
-repita o comando com `--resume`. Opções da V2:
-
-| Opção | Efeito |
-|---|---|
-| `--v2-stage synthesis` | usa as hipóteses do gabarito e mede só a verificação (RQ2) |
-| `--verification-sources DIR` | verifica no arquivo de mesmo nome em `DIR` (detecção segue no recorte) |
-| `--verification-sources-strict` | pula o caso sem arquivo em `DIR` em vez de usar o recorte |
-| `--spec-strategy resample` | amostras independentes com o mesmo orçamento, linha de base do reparo |
-| `--agent-fallback` | nível 2: o agente (Claude Code + plugin ESBMC) tenta o que o harness determinístico não levou a um veredito; usa a assinatura do Claude Code |
-| `--agent-backend` | `claude` (Claude Code + plugin, padrão) ou `openai`/`google`/`ollama`/`claude_cli`: o mesmo ciclo do agente por API, para quem não tem Claude Code (`ollama` roda modelo local) |
-| `--agent-model`, `--agent-timeout` | modelo e tempo por sessão do agente (padrão: o do backend, 900 s) |
-
-Scripts da V2:
-
-| Script | Uso |
-|---|---|
-| `scripts/v2_replay_specs.py` | refaz uma rodada com as especificações que a LLM já deu, sem custo de API (mede mudanças no harness) |
-| `scripts/v2_agent_reverify.py` | reavalia os harnesses que o agente já escreveu, sem chamar o agente |
-| `scripts/v2_levels.py` | junta relatório e resultados do agente: nível que decidiu cada hipótese e motivo dos que ficam só com a LLM |
-| `scripts/v2_verify_smoke.py` | funil sem LLM sobre o gabarito (e com ESBMC real usando `--esbmc`) |
-| `scripts/v2_reverdict.py` | recalcula vereditos de um relatório sem chamar LLM nem ESBMC |
-| `scripts/v2_agent_arm.py` | braço experimental: Claude Code + plugin ESBMC nos casos que o motor não roda |
-| `scripts/fetch_v2_full_sources.py`, `scripts/fetch_v2_fixed_sources.py` | baixam os arquivos completos com bug e corrigidos |
-| `scripts/collect_validated_bugs.py`, `scripts/label_candidates.py` | coletam e rotulam bugs validados em `dataset/coleta_bugsinpy/` |
-
-### Resultados V1 (histórico)
-
-A V1 não roda mais neste repositório: o código dos fluxos A/B/C foi removido. Os relatórios do
-benchmark V1 continuam em `archive/v1_reports/json/v1_benchmark/`, os logs em `archive/v1_logs/` e a descrição dos fluxos e
-métricas em [`docs/historico/v1/`](docs/historico/v1).
-
----
-
-## Prompt e schema LLM
-
-O system prompt (`research_pipeline/prompts/system_prompt.txt`) segue estratégia **role + CoT** própria do projeto, com referências conceituais em Tamberg & Bahsi (IEEE Access 2025):
-
-- **Role:** especialista em segurança de código Python em pipeline híbrido LLM+ESBMC
-- **Taxonomia:** bugs formais (verifiable=true) vs. code smells (verifiable=false)
-- **CoT:** 4 perguntas de raciocínio antes de gerar o JSON
-- **Output:** `{"findings": [...]}`: sem markdown, booleanos JSON (`true`/`false`)
-
-Schema simplificado (5 campos obrigatórios):
-
-```json
-{
-  "finding_type": "suspected_bug | smell_heuristic | llm_false_positive",
-  "category": "division_by_zero | out_of_bounds | assertion_violation | long_method | many_parameters | complex_conditional",
-  "explanation": "raciocínio textual",
-  "verifiable": true,
-  "metadata": { "expression": "x / y" }
-}
+  --mode hybrid --v2-stage end-to-end \
+  --input dataset/bugs_reais/funcao_com_bug \
+  --ground-truth dataset/bugs_reais/ground_truths.json \
+  --verification-sources dataset/bugs_reais/arquivo_com_bug \
+  --backend openai --model gpt-4o-mini --synth-backend openai --synth-model gpt-4o-mini \
+  --bound 5 --timeout 180 \
+  --output-dir artifacts/v2/e2e
 ```
 
 ---
 
-## Flags ESBMC por categoria (Flow B, V1, histórico)
+## Economia de tokens e suporte a SLMs
 
-```python
-{
-    "division_by_zero":    ["--assign-param-nondet"],
-    "out_of_bounds":       ["--assign-param-nondet"],
-    "assertion_violation": ["--assign-param-nondet"],
-}
-```
-
-`--function <nome>` é sempre usado: torna parâmetros simbólicos e permite BMC isolado por função.
-O `--bound N` da CLI é aplicado ao incremental BMC como `--max-k-step N`.
+- **Prompt caching na API da Anthropic:** o prompt de sistema fixo envia `cache_control: {"type": "ephemeral"}` na detecção e na síntese, reduzindo o custo dos tokens fixos repetidos sem alterar o texto do prompt.
+- **Prompts ordenados para cache automático:** instruções fixas vêm sempre no topo e o código dinâmico no fim, favorecendo também o cache automático da OpenAI.
+- **Controles de orçamento em scans:** `--max-hypotheses-per-function 2`, `--stop-repeated-repair` (interrompe reparos repetidos quando especificação e erro do ESBMC não mudam), `--scan-dedupe`, `--scan-prefilter`, `--detection-cache DIR` e `--codex-lean`.
+- **Compatibilidade com SLMs locais:** blocos `<think>...</think>` de modelos de raciocínio (`deepseek-r1`, `qwen3`) são removidos automaticamente tanto na detecção quanto na síntese, e servidores compatíveis com OpenAI que rejeitam `response_format={"type": "json_object"}` recebem fallback automático sem esse parâmetro.
 
 ---
 
-## Classificações de resultado (V1, histórico)
+## Segurança e isolamento
 
-| Classificação | Significado |
-|---|---|
-| `llm_confirmed_by_esbmc` | LLM + ESBMC confirmaram: principal métrica do Flow B |
-| `not_confirmed_within_bound` | ESBMC não encontrou violação no bound |
-| `esbmc_inconclusive` | Erro, timeout ou categoria ESBMC não bateu |
-| `esbmc_native_bug` | Flow A detectou sem LLM |
-| `llm_false_positive` | Expressão alucinada: não existe no AST executável |
-| `heuristic_smell_only` | Code smell detectado só pela LLM |
-| `out_of_scope_finding` | Categoria fora das 6 do benchmark |
+- **Replay confinado no CPython:** os workers exigem Linux x86_64/aarch64 com Landlock ABI >= 3 e `libseccomp.so.2`, restringindo escrita ao diretório temporário (e `/dev/null`) e bloqueando alterações de metadados, novos processos e conexões de rede. Se o host não oferecer essa contenção, o replay falha fechado (`unavailable`). Ver [`docs/projeto/manutencao.md`](docs/projeto/manutencao.md).
+- **Chaves locais:** copie `.env.example` para `.env`, proteja com `chmod 600 .env` e nunca versione `.env`. Os backends `claude_cli` e `codex` usam o login local da CLI sem exigir chave de API (e `claude_cli` remove `ANTHROPIC_API_KEY` do ambiente do subprocesso).
 
 ---
 
-## Métricas (V1, histórico)
+## Datasets e reprodutibilidade
 
-O benchmark V1, cujo código foi removido, calculava:
+O mapa completo dos datasets está em [`dataset/README.md`](dataset/README.md):
 
-- **P/R/F1** em nível de finding para bugs (Flow B), smells e Flow A
-- **MCC e accuracy** em nível de função (binário: bug vs. não-bug)
-- **FCR** (Formal Confirmation Rate): fração das hipóteses LLM confirmadas pelo ESBMC
-- **NRR** (Noise Reduction Rate): redução de FP do Flow C para o Flow B
-- **Bootstrap 95% CIs** (B=2000, seed=42)
+- **`dataset/bugs_reais/`:** bugs reais de projetos públicos Python (BugsInPy e commits/PRs validados), com recorte da função, arquivo completo com bug, arquivo corrigido (controle negativo), patches e proveniência em `manifest.json`.
+- **`dataset/disciplina_pgene601/`:** 47 bugs reais de sistemas ciberfísicos avaliados no artigo da disciplina (roteiro completo em [`REPRODUCAO.md`](REPRODUCAO.md)).
+- **`dataset/coleta_bugsinpy/`**, **`dataset/code_smell/`** e **`dataset/v1_sintetico/`** (legado V1, 70 arquivos sintéticos).
 
-Ver [`docs/historico/v1/benchmark_reference.md`](docs/historico/v1/benchmark_reference.md) para a especificação completa.
+Resultados e mapas rastreáveis de experimentos e issues:
+- [`docs/experimentos/MAPA_SCANS.md`](docs/experimentos/MAPA_SCANS.md): mapa de rodadas de scan e melhorias do pipeline (M1 a M21+).
+- [`docs/experimentos/ISSUES.md`](docs/experimentos/ISSUES.md): registro de bugs reais reportados em projetos analisados e issues abertas no ESBMC-Python.
+- [`REPRODUCAO.md`](REPRODUCAO.md): roteiro em três níveis (sem custo, testes, execução completa).
 
 ---
 
 ## Estrutura do projeto
 
-```
+```text
 llm-esbmc-pipeline/
 ├── src/
-│   ├── main.py                     # CLI: --mode hybrid|benchmark|scan
+│   ├── main.py                     # CLI principal: --mode hybrid|benchmark|scan
 │   └── research_pipeline/
-│       ├── preprocess.py           # Extrai CodeUnit por função via AST
-│       ├── v2_evaluator.py         # Métricas de detecção da V2 (localização e triagem)
-│       ├── llm/                    # Backends da LLM de detecção (openai, anthropic, ollama, google, codex, claude_cli)
-│       ├── prompts/
-│       │   ├── system_prompt.txt       # Detecção
-│       │   └── input_spec_prompt.txt   # Especificação de entrada da V2
-│       ├── verification/
-│       │   └── esbmc_runner.py     # Chamada do ESBMC e leitura do resultado
-│       └── verify/                 # Motor de verificação da V2
-│           ├── grounding.py        # Aterramento, recorte verbatim, poda da classe
-│           ├── slicing.py          # Stubs de bibliotecas não modeladas
-│           ├── compat.py           # Reescritas equivalentes (formatação %)
-│           ├── spec.py             # Tipos aceitos e validação do JSON da LLM
-│           ├── render.py           # Montagem do harness
-│           ├── replay.py           # Reexecução no CPython
-│           ├── outcome.py          # Leitura do ESBMC e veredito
-│           ├── loop.py             # Laço especificação → ESBMC → reparo
-│           ├── report.py           # Resumo e avaliação
-│           └── agent_arm.py        # Braço experimental com agente
-├── dataset/                        # mapa completo em dataset/README.md
-│   ├── bugs_reais/                 # V2: 289 bugs reais (o código com bug de cada um)
-│   ├── harness_bugs_reais/         # harnesses feitos à mão em 09/09 (legado)
-│   ├── coleta_bugsinpy/            # coleta do BugsInPy (origem da coorte de rótulo automático)
-│   ├── v1_sintetico/               # V1: 70 arquivos sintéticos
-│   ├── code_smell/  disciplina_pgene601/
-├── scripts/                        # Rodadas, coleta de dados e utilitários
-├── tests/
-├── docs/
-│   ├── v1/                         # Referência da V1
-│   ├── v2/                         # Desenho do motor de verificação da V2
-│   ├── esbmc/                      # Instalação e referência do frontend Python
-│   └── projeto/                    # Apresentação, auditorias, limites do ESBMC, leituras
-├── .env.example
-└── requirements.txt
+│       ├── cli.py                  # Comando instalável: llm-esbmc scan ...
+│       ├── preprocess.py           # Extrai funções via AST
+│       ├── llm/                    # Backends (openai, anthropic, google, ollama, openai_compat, codex, claude_cli)
+│       ├── prompts/                # Prompts de detecção, síntese, reparo e variantes
+│       ├── scan/                   # Grafo de chamadas, ranking PageRank, pré-filtro, dedupe
+│       ├── verification/           # Executor e parser de saída do ESBMC-Python
+│       └── verify/                 # Motor determinístico, escada, filtros, CPython confinado, relatórios MD/HTML
+├── extension/                      # Extensão /verify e instalador (extension/instalar.sh)
+├── dataset/                        # Datasets com gabarito e versões corrigidas (ver dataset/README.md)
+├── scripts/                        # Auditoria, mapas, reavaliação sem LLM, custo de rodadas
+├── tests/                          # Suíte de testes offline (pytest)
+├── docs/                           # Desenho, experimentos, histórico V1/V2 e documentação do projeto
+├── CITATION.cff                    # Metadados acadêmicos para citação
+├── pyproject.toml                  # Empacotamento Python, ruff e mypy
+└── requirements.txt                # Dependências mínimas (python-dotenv, networkx, pytest)
 ```
 
 ---
 
-## Testes
+## Desenvolvimento e testes
 
 ```bash
-python -m pytest -q
-
-# Somente quando quiser chamar APIs reais:
-python -m pytest -m live_llm -q
+pip install -r requirements-dev.txt
+make check        # ruff check + mypy + pytest (offline, sem chamadas pagas)
 ```
 
 ---
@@ -450,9 +200,11 @@ python -m pytest -m live_llm -q
 
 | Documento | Conteúdo |
 |---|---|
+| [`TUTORIAL.md`](TUTORIAL.md) | Passo a passo de instalação, modos e backends |
+| [`REPRODUCAO.md`](REPRODUCAO.md) | Roteiro de reprodução científica em 3 níveis |
+| [`extension/README.md`](extension/README.md) | Uso da extensão `/verify` no Claude Code |
 | [`docs/desenho/motor_verify.md`](docs/desenho/motor_verify.md) | Desenho do motor de verificação da V2, vereditos e limitações |
-| [`docs/projeto/guia_v2.md`](docs/projeto/guia_v2.md) | Como rodar a V2 e ler os resultados |
-| [`docs/historico/complemento_apresentacao_2026-09-30.md`](docs/historico/complemento_apresentacao_2026-09-30.md) | Apresentação com os resultados atuais |
-| [`docs/projeto/possiveis_problemas/`](docs/projeto/possiveis_problemas/) | Reprodutores mínimos de limites do ESBMC-Python |
-| [`docs/historico/v1/benchmark_reference.md`](docs/historico/v1/benchmark_reference.md) | Especificação dos fluxos, flags ESBMC, métricas e metodologia V1 |
-| [`docs/historico/v1/pipeline_walkthrough.md`](docs/historico/v1/pipeline_walkthrough.md) | Walkthrough arquivo por arquivo do pipeline V1 |
+| [`docs/projeto/manutencao.md`](docs/projeto/manutencao.md) | Isolamento de workers, manutenção e checagens |
+| [`docs/experimentos/MAPA_SCANS.md`](docs/experimentos/MAPA_SCANS.md) | Histórico de scans e melhorias do pipeline |
+| [`docs/experimentos/ISSUES.md`](docs/experimentos/ISSUES.md) | Bugs reais reportados e contribuições ao ESBMC-Python |
+| [`docs/historico/v1/benchmark_reference.md`](docs/historico/v1/benchmark_reference.md) | Especificação histórica da V1 |

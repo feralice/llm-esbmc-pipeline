@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "Se voce usar este pipeline ou dataset em sua pesquisa, por favor cite usando os metadados abaixo."
+type: software
+title: "llm-esbmc-pipeline: Pipeline hibrido de LLM e verificacao formal (ESBMC-Python) para deteccao e confirmacao de bugs em Python"
+authors:
+  - family-names: "Duarte"
+    given-names: "Fernanda Alice"
+repository-code: "https://github.com/feralice/llm-esbmc-pipeline"
+url: "https://github.com/feralice/llm-esbmc-pipeline"
+keywords:
+  - formal verification
+  - bounded model checking
+  - ESBMC
+  - Python
+  - large language models
+  - bug detection
+  - software verification
+abstract: >-
+  Research pipeline combining large language models (LLMs/SLMs) with bounded model checking
+  (ESBMC-Python) and confined CPython replay to detect and confirm runtime bugs in real Python code.

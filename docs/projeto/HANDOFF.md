@@ -1,10 +1,10 @@
-# Handoff (atualizado em 20/12/2026, 19h)
+# Handoff (atualizado em 20/12/2026, 19h30)
 
 ## PARADO AQUI: 20/12/2026 (para qualquer agente continuar: Claude, Codex, Antigravity, OpenCode)
 
 Fernanda pediu: "deixe um .md pra quando seus tokens terminarem outro continuar". Leia antes o `AGENTS.md`/`CLAUDE.md`.
 Objetivo dela agora: **achar o máximo de bugs reais nos projetos da Amazon com o pipeline**, **registrar tudo para a
-quali** e **preparar os próximos passos com o orientador** (`docs/projeto/RESUMO_PARA_ORIENTADOR_2026-12-20.md`).
+quali** e **preparar os próximos passos com o orientador** (`docs/projeto/RESUMO_PARA_ORIENTADOR_2026-12-20.md` e `.docx`).
 Registro anterior: `docs/experimentos/registro_2026-12-19.md`.
 
 ### Atualização de 20/12/2026
@@ -13,14 +13,27 @@ Registro anterior: `docs/experimentos/registro_2026-12-19.md`.
   **`aws/aws-lambda-builders#1004`** (veio de `held`: `open()` sem `encoding="utf-8"` em `lockfile_closure.py` e
   `nodejs_npm/utils.py`, quebrando builds ou vazando `devDependencies` no Windows). Agora são **6 bugs reais abertos na AWS**.
   Triagem anotada em `artifacts/scan_amazon_codex_2026-12-15/triagem_noite_2026-12-19.md`.
+- **Quatro melhorias implementadas, testadas e registradas no pipeline (M18 a M21):**
+  - **M18 (`cface2e`):** reforço dos filtros de falsos positivos no `CONFIRMED` (`partial_timeout` passa pelos filtros,
+    `INVENTED_NONE` rastreia laços sobre coleções e `null` de JSON, `_Opaque` vira `DEPENDS_ON_LIBRARY`). Medição
+    offline sem LLM em 5 scans AWS: 5 de 8 `CONFIRMED` falsos positivos filtrados (62,5%), mantendo `botocore#3917`.
+  - **M19 (`0295187`):** leitor de `Violated property:` ignora linhas `called from ...` do ESBMC 8.9+ (3 de 3 amostras
+    `artifact` no ESBMC 8.9.0 recuperaram o veredito real `violation` com aumento automático de `--unwind`).
+  - **M20 / B30 (`d1aaa71`):** flag `--cpython-fallback` (desligada por padrão, ligada no perfil `completo`). Quando o
+    ESBMC recusa ou não decide, reexecuta no CPython confinado (sem rede) com os filtros de valores inventados e marca
+    como `REPRODUCED_CPYTHON` (separado de `CONFIRMED`). Medição offline sem LLM: `chalice` 31 `LLM_ONLY` -> 7 falsos
+    positivos barrados e 3 `REPRODUCED_CPYTHON` (2 na função real de `aws/chalice#2222`); `aws-lambda-builders` 38 ->
+    3 `DEPENDS_ON_LIBRARY` e 3 `REPRODUCED_CPYTHON`.
+  - **M21 (`c4fda2c`):** suporte universal a qualquer LLM/SLM (`--backend openai_compat` com `--base-url`/`LLM_BASE_URL`,
+    leitura de `OLLAMA_BASE_URL`, remoção de `<think>...</think>` na síntese, fallback automático quando um servidor
+    rejeita `response_format`), prompt caching (`cache_control: {"type": "ephemeral"}`) e retry na API Anthropic,
+    higiene de segurança (`.env` `chmod 600`, `.aws/` no `.gitignore`), `CITATION.cff`, `README.md` e `TUTORIAL.md`
+    atualizados e `analise-verificao-formal.md` movido para `docs/historico/`. Suíte completa: 2331 passam, 0 falhas.
+- **Resumo para o orientador atualizado e convertido para `.docx`:** `docs/projeto/RESUMO_PARA_ORIENTADOR_2026-12-20.md`
+  e `docs/projeto/RESUMO_PARA_ORIENTADOR_2026-12-20.docx` (pronto para subir no Google Docs via `scripts/md_para_docx.py`).
 - **Comparação `esbmc-88-vs-master` concluída (19/12 21:39, 307 programas de 5 scans):** resumo completo em
-  `artifacts/esbmc_88_vs_master_2026-12-19/resumo_2026-12-20.md`. Das 63 diferenças: **33 são bug do nosso parser**
-  (o ESBMC 8.9.0 passou a imprimir `called from file ...` antes de `unwinding assertion`, impedindo o aumento automático
-  de `--unwind`), 9 são `NameError` em `_esbmc_end_path()` sem definição nos harnesses antigos, 8 são `SIGSEGV` corrigidos
-  no master, 9 são variação de memória/tempo e 4 são possíveis regressões novas no master (`chalice` SIGSEGV e `boto3` JSON null).
+  `artifacts/esbmc_88_vs_master_2026-12-19/resumo_2026-12-20.md`.
 - **`esbmc#12543` (`Exception.args`):** o PR `#12571` (de `adilanwar2399`) já foi **mergeado no `master` do ESBMC em 19/12**.
-  Não abrir PR duplicado; a branch local `python-exception-args-12543` em `~/esbmc-hoje` pode ser descartada.
-- **Resumo para o orientador atualizado e revisado com Fernanda:** `docs/projeto/RESUMO_PARA_ORIENTADOR_2026-12-20.md`.
 - **Fila do Claude (`fila-claude-1912c`):** terminou em 20/12 15:53 após atingir o **limite semanal** em 22/41 do
   `aws-sdk-pandas` (renova em 21/12 00:00). Codex segue pausado até 24/12 15:21.
 
