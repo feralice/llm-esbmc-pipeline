@@ -23,7 +23,7 @@ from .attempts import prepare_spec
 from ..scan.exposure import is_public, module_all
 from .caller_facts import caught_by_callers, collect_facts, function_key, render_section
 from .grounding import Grounded, GroundingFailure, ground
-from .external_origin import stubbed_response_origin
+from .external_origin import opaque_placeholder_origin, stubbed_response_origin
 from .hypothesis import VALUE_ORACLE, BugHypothesis
 from .ladder import run_ladder
 from .caller_handlers import caller_handlers
@@ -372,63 +372,67 @@ def verify_hypothesis(
                 if replay.status == "reproduced":
                     break
         result.replay = replay.to_dict()
-        if how.get("partial_timeout"):
-            if replay.status == "reproduced" and replay.exception_type in reading.exceptions:
-                if grounded.entry == "function" and esbmc_command:
-                    result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command,
-                                                how["unwind"] if isinstance(how["unwind"], int) else bound,
-                                                work_dir)
-                return finish(CONFIRMED, "timeout após contraexemplo parcial; exceção reproduzida no CPython: "
-                                          + replay.exception_type)
-            return finish(ESBMC_TIMEOUT, "ESBMC excedeu o tempo limite; contraexemplo parcial não reproduzido "
-                                         "no CPython.")
-        if value:
-            return finish(*_value_outcome(result, reading, esbmc, program, grounded, replay, fixed_source,
-                                           source if replay_source is None else replay_source))
-        verdict = final_verdict(reading, replay, caught)
-        if verdict == OTHER_FAILURE and held is None and strategy == "repair" and refinements < MAX_REFINEMENTS \
-                and _failed_before_target(replay):
-            held = (replay.to_dict(), reading.message, result.harness_state, result.program_path, result.transforms)
-        if held is not None and verdict != CONFIRMED:
-            if verdict == OTHER_FAILURE and refinements < MAX_REFINEMENTS and _failed_before_target(replay):
-                refinements, limit = refinements + 1, limit + 1
-                record["refinement"] = _refinement_feedback(replay)
-                feedback = record["refinement"]
-                continue
-            result.replay = held[0]
-            result.harness_state = held[2]
-            result.program_path, result.transforms = held[3], held[4]
-            return finish(OTHER_FAILURE, held[1])
+        partial = bool(how.get("partial_timeout"))
+        if partial:
+            if not (replay.status == "reproduced" and replay.exception_type in reading.exceptions):
+                return finish(ESBMC_TIMEOUT, "ESBMC excedeu o tempo limite; contraexemplo parcial não reproduzido "
+                                             "no CPython.")
+            verdict = CONFIRMED
+            confirmed_reason = ("timeout após contraexemplo parcial; exceção reproduzida no CPython: "
+                                + replay.exception_type)
+        else:
+            if value:
+                return finish(*_value_outcome(result, reading, esbmc, program, grounded, replay, fixed_source,
+                                               source if replay_source is None else replay_source))
+            verdict = final_verdict(reading, replay, caught)
+            confirmed_reason = reading.message
+            if verdict == OTHER_FAILURE and held is None and strategy == "repair" and refinements < MAX_REFINEMENTS \
+                    and _failed_before_target(replay):
+                held = (replay.to_dict(), reading.message, result.harness_state, result.program_path, result.transforms)
+            if held is not None and verdict != CONFIRMED:
+                if verdict == OTHER_FAILURE and refinements < MAX_REFINEMENTS and _failed_before_target(replay):
+                    refinements, limit = refinements + 1, limit + 1
+                    record["refinement"] = _refinement_feedback(replay)
+                    feedback = record["refinement"]
+                    continue
+                result.replay = held[0]
+                result.harness_state = held[2]
+                result.program_path, result.transforms = held[3], held[4]
+                return finish(OTHER_FAILURE, held[1])
         if verdict == CONFIRMED:
             origin = stubbed_response_origin(source, grounded, replay.exception_type)
             if origin:
-                return finish(DEPENDS_ON_LIBRARY, f"{reading.message}; the dict read comes from the stubbed call "
+                return finish(DEPENDS_ON_LIBRARY, f"{confirmed_reason}; the dict read comes from the stubbed call "
                                                   f"{origin}(), whose real response the harness does not know")
+            if opaque_placeholder_origin(replay.message or ""):
+                return finish(DEPENDS_ON_LIBRARY, f"{confirmed_reason}; the failure is on the harness placeholder "
+                                                  "_Opaque, whose real type the harness does not know")
         if verdict == CONFIRMED and real_callee_check:
             invented = stub_dependence(source, grounded)
             result.real_callee = RealCalleeCheck(True, invented).to_dict()
             if invented:
-                return finish(DEPENDS_ON_LIBRARY, f"{reading.message}; the suspect expression uses the result of "
+                return finish(DEPENDS_ON_LIBRARY, f"{confirmed_reason}; the suspect expression uses the result of "
                                                   f"the stubbed call {', '.join(invented)}, whose real value the "
                                                   "harness does not know")
         if verdict == CONFIRMED and none_check:
             origin_none = invented_none(source, grounded, replay.message or "")
             result.none_origin = origin_none.to_dict()
             if origin_none.invented:
-                return finish(INVENTED_NONE, f"{reading.message}; {', '.join(origin_none.invented)} was None, which the "
+                return finish(INVENTED_NONE, f"{confirmed_reason}; {', '.join(origin_none.invented)} was None, which the "
                                              "harness chose with no sign in the code that it can be None")
             missing = invented_missing_key(source, grounded, replay.exception_type)
             if missing.invented:
                 result.none_origin = {**result.none_origin, "missing_key": missing.to_dict()}
-                return finish(INVENTED_KEY, f"{reading.message}; the key missing from {', '.join(missing.invented)} "
+                return finish(INVENTED_KEY, f"{confirmed_reason}; the key missing from {', '.join(missing.invented)} "
                                             "was chosen by the harness: the code never treats it as optional")
-        if verdict == CONFIRMED and esbmc_command:
-            result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command, bound, work_dir)
+        if verdict == CONFIRMED and esbmc_command and (not partial or grounded.entry == "function"):
+            pytest_bound = how["unwind"] if partial and isinstance(how["unwind"], int) else bound
+            result.pytest = _pytest_for(program, grounded, spec, replay, esbmc_command, pytest_bound, work_dir)
         if verdict == CONFIRMED and public_entry_check:
             result.public_entry = _public_entry_evidence(h, source, graph, program, grounded, replay,
                                                          public_entry_levels)
             result.caller_handlers = _caller_handler_evidence(h, source, graph, replay.exception_type)
-        return finish(verdict, reading.message)
+        return finish(verdict, confirmed_reason)
     if held is not None:
         result.replay = held[0]
         result.harness_state = held[2]

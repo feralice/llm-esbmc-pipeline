@@ -40,3 +40,14 @@ def test_other_exceptions_are_not_reclassified():
 def test_index_errors_stay_confirmed_because_only_dict_keys_are_invented_by_the_stub():
     grounded = _grounded("get_secret_dict", "secret['SecretString']", 6)
     assert stubbed_response_origin(SOURCE, grounded, "IndexError") == ""
+
+
+def test_opaque_placeholder_origin_detects_synthetic_stub_failures():
+    from research_pipeline.verify.external_origin import opaque_placeholder_origin
+
+    assert opaque_placeholder_origin("'_Opaque' object is not subscriptable")
+    assert opaque_placeholder_origin("'_Opaque' object has no attribute 'foo'")
+    assert opaque_placeholder_origin("object of type '_Opaque' has no len()")
+    assert not opaque_placeholder_origin("'NoneType' object is not subscriptable")
+    assert not opaque_placeholder_origin("'dict' object is not subscriptable")
+    assert not opaque_placeholder_origin("")

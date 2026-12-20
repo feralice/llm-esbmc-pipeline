@@ -146,3 +146,46 @@ def _key(function, expression):
 ])
 def test_a_missing_key_is_marked_only_when_the_code_never_treats_it_as_optional(function, expression, invented):
     assert _key(function, expression) == invented
+
+
+COLLECTIONS = '''
+from typing import Optional
+
+
+def validate_cors(route_methods):
+    return [entry for entry in route_methods.values() if entry.cors]
+
+
+def validate_cors_optional(opt_routes: dict[str, Optional[object]]):
+    return [opt_entry for opt_entry in opt_routes.values() if opt_entry.cors]
+
+
+def validate_cors_checked(checked_routes):
+    return [checked_entry for checked_entry in checked_routes.values() if checked_entry is not None and checked_entry.cors]
+
+
+def iterate_items(mapping):
+    out = []
+    for k, v in mapping.items():
+        out.append(v.name)
+    return out
+
+
+def to_boto(member_name_to_type, member_name):
+    return member_name_to_type.get(member_name, (None, None))
+'''
+
+
+@pytest.mark.parametrize("function, expression, message, invented", [
+    ("validate_cors", "entry.cors", "'NoneType' object has no attribute 'cors'", ("route_methods[*]",)),
+    ("validate_cors_optional", "opt_entry.cors", "'NoneType' object has no attribute 'cors'", ()),
+    ("validate_cors_checked", "checked_entry.cors", "'NoneType' object has no attribute 'cors'", ()),
+    ("iterate_items", "v.name", "'NoneType' object has no attribute 'name'", ("mapping[*]",)),
+    ("to_boto", "member_name_to_type.get(member_name, (None, None))",
+     "'NoneType' object has no attribute 'get'", ("member_name_to_type",)),
+])
+def test_none_inside_input_collection_and_json_null_expression(function, expression, message, invented):
+    h = BugHypothesis(file="c.py", function=function, suspect_expression=expression, line=0)
+    grounded = ground(h, COLLECTIONS)
+    assert not hasattr(grounded, "reason"), grounded
+    assert invented_none(COLLECTIONS, grounded, message).invented == invented

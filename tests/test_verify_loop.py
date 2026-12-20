@@ -319,6 +319,35 @@ def test_partial_timeout_counterexample_not_reproduced_stays_a_timeout(tmp_path,
     assert result.verdict == ESBMC_TIMEOUT
 
 
+def test_partial_timeout_still_runs_invented_none_and_key_checks(tmp_path, monkeypatch):
+    src = "def lookup(mapping, key):\n    return mapping.get(key)\n"
+    spec = json.dumps({"params": {"mapping": "Optional[dict[str, str]]", "key": "str"}})
+    def run_esbmc(path, **_):
+        record = {"kind": "uncaught exception: AttributeError", "file": Path(path).name}
+        return ESBMCDirectResult(source_file=str(path), status="timeout", command=["esbmc"], returncode=None,
+                                 summary="timeout", stdout="[Counterexample]\n\nViolated property:\n  x\n",
+                                 details={"violated_property_records": [record]})
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", run_esbmc)
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: ReplayVerdict(
+        "reproduced", "AttributeError", 2, message="'NoneType' object has no attribute 'get'"))
+    h = BugHypothesis("m.py", "lookup", "mapping.get(key)")
+    result = loop.verify_hypothesis(h, llm=FakeLLM([spec]), source=src, esbmc_command=["esbmc"], bound=5,
+                                    timeout_seconds=30, work_dir=tmp_path, none_check=True)
+    assert result.verdict == "INVENTED_NONE"
+    assert "contraexemplo parcial" in result.reason
+
+
+def test_opaque_placeholder_failure_is_marked_depends_on_library(tmp_path, monkeypatch):
+    monkeypatch.setattr(esbmc_run, "run_esbmc_direct", _esbmc("violation_found"))
+    monkeypatch.setattr(loop, "concrete_replay", lambda program, function, **_: ReplayVerdict(
+        "reproduced", "ZeroDivisionError", 2, message="'_Opaque' object is not subscriptable"))
+    h = BugHypothesis("r.py", "ratio", "total // count", category="division_by_zero")
+    result = loop.verify_hypothesis(h, llm=FakeLLM([GOOD]), source=SOURCE, esbmc_command=["esbmc"], bound=5,
+                                    timeout_seconds=30, work_dir=tmp_path)
+    assert result.verdict == "DEPENDS_ON_LIBRARY"
+    assert "_Opaque" in result.reason
+
+
 EARLIER_LINE = ReplayVerdict("other_failure", "IndexError", 2, message="index out of range", target_range=(1, 3))
 
 

@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import ast
+import re
 
 from .grounding import Grounded
 
 _SUBSCRIPT_ERRORS = frozenset({"KeyError"})
+_OPAQUE_PLACEHOLDER = re.compile(r"'_Opaque'")
+
+
+def opaque_placeholder_origin(message: str) -> bool:
+    """Whether CPython failed on the harness's own ``_Opaque`` stub placeholder."""
+    return bool(_OPAQUE_PLACEHOLDER.search(message or ""))
 
 
 def _squash(text: str) -> str:

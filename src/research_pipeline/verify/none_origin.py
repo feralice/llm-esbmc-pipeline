@@ -39,7 +39,7 @@ class NoneOrigin:
 
 
 def _squash(text: str) -> str:
-    return "".join(text.split())
+    return "".join(re.sub(r"\bnull\b", "None", text).split())
 
 
 def _function(tree: ast.AST, name: str, line: int) -> ast.FunctionDef | ast.AsyncFunctionDef | None:
@@ -108,26 +108,88 @@ def _module_evidence(tree: ast.AST, receiver: str) -> bool:
     return False
 
 
+def _collection_expr(node: ast.expr, params: dict[str, tuple[ast.arg, ast.expr | None]]) -> str | None:
+    """The input collection iterated by a loop (``items``, ``d.values()``, ``d.items()``, ``self.routes.values()``)."""
+    expr = node
+    if (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute)
+            and expr.func.attr in {"values", "keys", "items"} and not expr.args and not expr.keywords):
+        expr = expr.func.value
+    root = expr
+    while isinstance(root, ast.Attribute):
+        root = root.value
+    if isinstance(root, ast.Name) and root.id in params:
+        return ast.unparse(expr)
+    return None
+
+
+def _loop_elements(function: ast.FunctionDef | ast.AsyncFunctionDef) -> dict[str, str]:
+    """Loop or comprehension variables bound once to elements of an input collection (e.g. ``entry`` in
+    ``for entry in route_methods.values()``)."""
+    params = _params(function)
+    assigned: set[str] = set()
+    for node in ast.walk(function):
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                assigned |= {n.id for n in ast.walk(t) if isinstance(n, ast.Name)}
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+            assigned |= {n.id for n in ast.walk(node.target) if isinstance(n, ast.Name)}
+    bindings: dict[str, set[str]] = {}
+    loops: list[tuple[ast.expr, ast.expr]] = []
+    for node in ast.walk(function):
+        if isinstance(node, (ast.For, ast.AsyncFor)):
+            loops.append((node.target, node.iter))
+        elif isinstance(node, ast.comprehension):
+            loops.append((node.target, node.iter))
+    for target, iter_expr in loops:
+        coll = _collection_expr(iter_expr, params)
+        if coll is None:
+            continue
+        is_items = (isinstance(iter_expr, ast.Call) and isinstance(iter_expr.func, ast.Attribute)
+                    and iter_expr.func.attr == "items")
+        if isinstance(target, ast.Name):
+            bindings.setdefault(target.id, set()).add(coll)
+        elif is_items and isinstance(target, (ast.Tuple, ast.List)) and len(target.elts) == 2:
+            for elt in target.elts:
+                if isinstance(elt, ast.Name):
+                    bindings.setdefault(elt.id, set()).add(coll)
+    return {
+        name: next(iter(colls))
+        for name, colls in bindings.items()
+        if len(colls) == 1 and name not in params and name not in assigned
+    }
+
+
 def _invented(receiver: str, function: ast.FunctionDef | ast.AsyncFunctionDef, tree: ast.AST,
-              is_method: bool) -> bool | None:
-    """True: an input the harness set to None with no evidence; False: evidence found; None: not an input."""
+              is_method: bool, loop_elems: dict[str, str] | None = None) -> tuple[bool | None, str]:
+    """(True, label): an input the harness set to None with no evidence; (False, _): evidence found;
+    (None, _): not an input."""
     try:
         node = ast.parse(receiver, mode="eval").body
     except SyntaxError:
-        return None
+        return None, receiver
     root = node
     while isinstance(root, ast.Attribute):
         root = root.value
     params = _params(function)
-    if not isinstance(root, ast.Name) or root.id not in params:
-        return None
-    if receiver == root.id:
-        if is_method and root.id == next(iter(params)):
-            return True  # the receiver of a method is never None
-        arg, default = params[root.id]
-        if _is_none(default) or _says_none(arg.annotation):
-            return False
-    return not _module_evidence(tree, receiver)
+    if not isinstance(root, ast.Name):
+        return None, receiver
+    if root.id in params:
+        if receiver == root.id:
+            if is_method and root.id == next(iter(params)):
+                return True, receiver  # the receiver of a method is never None
+            arg, default = params[root.id]
+            if _is_none(default) or _says_none(arg.annotation):
+                return False, receiver
+        return (not _module_evidence(tree, receiver)), receiver
+    if loop_elems and root.id in loop_elems:
+        coll = loop_elems[root.id]
+        if _module_evidence(tree, receiver) or (receiver != root.id and _module_evidence(tree, root.id)):
+            return False, receiver
+        coll_verdict, _ = _invented(coll, function, tree, is_method, None)
+        if coll_verdict is not True:
+            return False, receiver
+        return True, f"{coll}[*]{receiver[len(root.id):]}"
+    return None, receiver
 
 
 def invented_none(source: str, grounded: Grounded, message: str) -> NoneOrigin:
@@ -142,11 +204,12 @@ def invented_none(source: str, grounded: Grounded, message: str) -> NoneOrigin:
     is_method = any(isinstance(n, ast.ClassDef) and function in n.body for n in ast.walk(tree)) and not any(
         isinstance(d, ast.Name) and d.id == "staticmethod" for d in function.decorator_list)
     receivers = _receivers(function, message, _squash(hypothesis.suspect_expression), hypothesis.line)
-    verdicts = {r: _invented(r, function, tree, is_method) for r in receivers}
+    loop_elems = _loop_elements(function)
+    verdicts = {r: _invented(r, function, tree, is_method, loop_elems) for r in receivers}
     # Conservative: every None operand must be an input with no evidence; one unknown or justified keeps the verdict.
-    if not verdicts or any(v is not True for v in verdicts.values()):
+    if not verdicts or any(v is not True for v, _ in verdicts.values()):
         return NoneOrigin(checked=True)
-    return NoneOrigin(checked=True, invented=tuple(sorted(verdicts)))
+    return NoneOrigin(checked=True, invented=tuple(sorted(label for _, label in verdicts.values())))
 
 
 def _key_text(node: ast.expr) -> str | None:
