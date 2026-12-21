@@ -51,26 +51,30 @@ Os arquivos têm caminhos locais (`/home/fernanda/...`); não há chaves nem sen
 ## Nível 2: testes do código (sem custo)
 
 ```bash
-make test        # ou: python -m pytest -q
-make lint        # ruff
+make check       # ruff + mypy + pytest (sem chamadas a LLMs)
 ```
 
-Estado medido em 06/12/2026 na branch `feat/disciplina-pgene601`, que não tem os testes dos datasets antigos: 2067 passam, 4 são ignorados e 1 falha (`test_member_esbmc_refuses_is_stubbed_and_the_rest_of_re_kept`). Essa falha já existia antes e depende da versão do ESBMC instalada; não foi investigada. **Nesta branch os testes não foram rodados de novo**; rode `make test` antes de confiar nesse número.
+Estado medido nesta branch (`feat/qualificacao`) em 21/12/2026 (Linux/WSL x86_64 com Landlock/userns, Python 3.14): `ruff` e `mypy` sem erros; suíte `pytest` completa sem falhas (testes de integração que dependem de binário local do ESBMC são pulados automaticamente se o ESBMC não estiver instalado). Em contêineres ou ambientes sem suporte do kernel a *user/network namespaces*, os testes de confinamento de rede (`test_verify_confinement.py` e `test_verify_differential.py`) falham fechado por desenho.
+
+Você também pode testar o pipeline em uma pasta pequena sem gastar nenhum token (modo simulação, sem `--yes`):
+
+```bash
+mkdir -p /tmp/demo_esbmc
+printf 'def divide(a: int, b: int) -> float:\n    return a / b\n' > /tmp/demo_esbmc/calc.py
+.venv/bin/llm-esbmc scan /tmp/demo_esbmc --backend ollama --model qwen2.5-coder:7b --limit 5
+```
 
 ## Nível 3: rodar de novo o pipeline (gasta dinheiro e tempo)
 
 Precisa de:
 
-- **ESBMC-Python.** As rodadas do artigo usaram o ESBMC 8.6.0, commit `de72a905e0` (versões em
-  `docs/experimentos/ESBMC_VERSOES.md`). Compile esse commit ou passe outro com `--esbmc-command`; outro commit pode
-  mudar os resultados.
-- **Um LLM.** O artigo usou o Claude Sonnet 5.5 pelo Claude Code (`--backend claude_cli`, que usa `claude -p`
-  e a assinatura já paga). Outros backends: `openai`, `google`, `ollama`, `codex` (chaves em `.env`, modelo em `.env.example`).
+- **ESBMC-Python.** Para instalar rapidamente o ESBMC v8.8 oficial (com verificação de `sha256`), o ambiente `.venv` e o comando `llm-esbmc` em Linux x86_64/WSL, rode `bash extension/instalar.sh`. As rodadas do artigo PGENE601 usaram o ESBMC 8.6.0, commit `de72a905e0` (versões em `docs/experimentos/ESBMC_VERSOES.md`); compile esse commit ou passe outro via `LLM_ESBMC=/caminho/esbmc` ou `--esbmc-command` (outro commit pode mudar os resultados).
+- **Um LLM ou SLM.** O artigo usou o Claude Sonnet 5.5 pelo Claude Code (`--backend claude_cli`, que usa `claude -p` e a assinatura já paga). Outros backends suportados: `openai`, `anthropic`, `google`, `ollama`, `openai_compat` (vLLM, LM Studio, llama.cpp, OpenRouter, Groq, DeepSeek) e `codex` (ver `.env.example` e `TUTORIAL.md`).
 - **Linux com Landlock e `libseccomp`**, para o replay em CPython isolado (veja `docs/projeto/manutencao.md`).
 
 ### Os 47 defeitos
 
-Mude a linha `ESBMC=` no começo do script para o seu binário e rode:
+Exporte `LLM_ESBMC=/caminho/do/seu/esbmc` (ou deixe o padrão `~/esbmc-oficial-v8.8/esbmc.sh` instalado por `extension/instalar.sh`) e rode:
 
 ```bash
 scripts/rodar_47_ruido.sh                         # rodada de referência (r1); custou cerca de US$ 42

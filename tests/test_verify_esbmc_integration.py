@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -238,7 +239,7 @@ def test_a_mutant_no_input_breaks_does_not_count(tmp_path):
 
 
 WRAPPER = Path(__file__).resolve().parents[1] / "artifacts/v2/final-2026-10-15/esbmc.sh"
-MASTER = Path("/home/fernanda/esbmc-master/build/src/esbmc/esbmc")
+MASTER = Path(os.environ.get("LLM_ESBMC_MASTER", str(Path.home() / "esbmc-master/build/src/esbmc/esbmc")))
 
 
 @pytest.mark.skipif(not (WRAPPER.exists() and MASTER.exists()), reason="ESBMC master wrapper not available")

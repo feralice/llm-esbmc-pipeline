@@ -133,7 +133,7 @@ def test_awaited_test_runs_each_call_of_the_coroutine_with_asyncio():
 
 
 COROUTINE_PROGRAM = '''async def scale(b: int) -> int:
-    return b * b + 1
+    return b + 1
 
 
 async def ratio(a: int, b: int) -> int:

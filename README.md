@@ -12,19 +12,19 @@ Pipeline de pesquisa que combina análise semântica por modelos de linguagem (L
 **Requisitos:** Linux x86_64 (ou WSL no Windows), Python 3.11+ e `libseccomp.so.2` (para o replay isolado com Landlock). Nenhum SDK de LLM é obrigatório: as chamadas HTTP usam apenas a biblioteca padrão (`urllib`).
 
 ```bash
-# 1. Instalar ambiente Python e ESBMC v8.8 oficial (com conferência de sha256)
+# 1. Instalar ambiente Python, comando `llm-esbmc` e ESBMC v8.8 oficial (com conferência de sha256)
 git clone https://github.com/feralice/llm-esbmc-pipeline.git
 cd llm-esbmc-pipeline
 bash extension/instalar.sh
 
 # 2. Simular um scan (sem gastar tokens: só monta o grafo e seleciona as funções)
-PYTHONPATH=src .venv/bin/python src/main.py --mode scan \
-  --input /caminho/do/projeto --output-dir artifacts/scan/teste \
-  --profile completo --scan-rank pagerank --scan-limit 10 \
-  --backend ollama --model qwen2.5-coder:7b
+.venv/bin/llm-esbmc scan /caminho/do/projeto \
+  --backend ollama --model qwen2.5-coder:7b --limit 10
 
 # 3. Executar de verdade adicionando --yes (gera relatorio.md e relatorio.html)
 ```
+
+> **Sem gastar tokens nem instalar o ESBMC:** você já pode conferir os resultados publicados e rodar os testes offline seguindo [`REPRODUCAO.md`](REPRODUCAO.md) (Níveis 1 e 2).
 
 ### Exemplos prontos com diferentes LLMs e SLMs
 

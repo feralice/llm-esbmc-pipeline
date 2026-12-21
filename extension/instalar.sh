@@ -23,6 +23,7 @@ if [[ ! -x $home_p/.venv/bin/python ]]; then
   python3 -m venv "$home_p/.venv"
 fi
 "$home_p/.venv/bin/python" -m pip install --quiet -r "$home_p/requirements.txt"
+"$home_p/.venv/bin/python" -m pip install --quiet -e "$home_p"
 
 if [[ -x $esbmc_dir/esbmc.sh ]]; then
   echo "ESBMC já instalado: $esbmc_dir/esbmc.sh"

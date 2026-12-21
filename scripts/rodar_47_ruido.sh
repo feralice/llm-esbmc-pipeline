@@ -9,7 +9,7 @@ ulimit -v 8000000
 DATA=$(date +%Y-%m-%d)
 FIRST=artifacts/pgene601/congelado-$DATA-r1
 D=dataset/disciplina_pgene601
-ESBMC="$HOME/esbmc-master/build-bw/src/esbmc/esbmc"
+ESBMC="${LLM_ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}"
 while pgrep -f "main.py --mode scan" >/dev/null; do sleep 120; done
 for rep in $(seq 1 "${1:-2}"); do
   OUT=artifacts/pgene601/congelado-$DATA-r$rep

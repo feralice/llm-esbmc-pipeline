@@ -17,13 +17,19 @@ from ..verify.procs import run_command
 # programs (measured 16/10/2026). The item 6 number used the v8.6 release (~/esbmc-releases/v8.6/esbmc.sh).
 # LLM_ESBMC overrides.
 def default_esbmc(env: dict | None = None, home: Path | None = None) -> str:
-    """LLM_ESBMC, else the official release v8.8 wrapper (11/12/2026) when it exists, else the master checkout's."""
+    """LLM_ESBMC, else the official release v8.8 wrapper, else master checkout, else ESBMC on PATH."""
     env = os.environ if env is None else env
     home = home or Path.home()
     if env.get("LLM_ESBMC"):
         return env["LLM_ESBMC"]
     release = home / "esbmc-oficial-v8.8" / "esbmc.sh"
-    return str(release if release.exists() else home / "esbmc-master" / "esbmc.sh")
+    if release.exists():
+        return str(release)
+    master = home / "esbmc-master" / "esbmc.sh"
+    if master.exists():
+        return str(master)
+    on_path = shutil.which("esbmc", path=env["PATH"]) if env.get("PATH") else None
+    return on_path or str(master)
 
 
 DEFAULT_ESBMC = default_esbmc()

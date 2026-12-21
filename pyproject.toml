@@ -37,6 +37,10 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["python-dotenv>=1.0.0", "networkx==3.6.1"]
 
+[project.optional-dependencies]
+dev = ["pytest==9.0.3", "ruff==0.16.5", "mypy==2.1.0"]
+scan-context = ["PyYAML>=6.0"]
+
 [project.scripts]
 llm-esbmc = "research_pipeline.cli:main"
 

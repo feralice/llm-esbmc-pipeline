@@ -98,10 +98,13 @@ def test_unchanged_baseline_does_not_claim_results_changed(tmp_path):
 
 def test_limits_stop_if_windows_disk_is_nearly_full(tmp_path, monkeypatch):
     import shutil
+    from pathlib import Path
     from types import SimpleNamespace
 
     monkeypatch.setattr('research_pipeline.maintenance.limits.esbmc_identity', lambda command: {'version': 'ESBMC version 8.6.0'})
     monkeypatch.setattr(shutil, 'disk_usage', lambda path: SimpleNamespace(free=1))
+    real_is_dir = Path.is_dir
+    monkeypatch.setattr(Path, 'is_dir', lambda self: True if str(self) == '/mnt/c' else real_is_dir(self))
     (tmp_path / '01_case.py').touch()
     with pytest.raises(RuntimeError, match='espaço'):
         run_limits(['esbmc'], tmp_path, runner=lambda *a, **k: pytest.fail('não executar'))

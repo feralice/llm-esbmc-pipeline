@@ -7,9 +7,10 @@
 #   - Python 3.14 (a rodada de 16/11 usou 3.12).
 # Escrito pela IA (Claude Code) a pedido de Fernanda, em 28/11/2026.
 set -u
-WT="$HOME/llm_esbmc-repeticao"
-OUT=/home/fernanda/mestrado/llm_esbmc/artifacts/pgene601/congelado-2026-11-28-r3
-ESBMC="$HOME/esbmc-de72a905/build-bw/src/esbmc/esbmc"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+WT="${WT:-$REPO_ROOT}"
+OUT="${OUT:-$REPO_ROOT/artifacts/pgene601/congelado-2026-11-28-r3}"
+ESBMC="${LLM_ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}"
 D=dataset/disciplina_pgene601
 cd "$WT" || exit 1
 ulimit -v 8000000
