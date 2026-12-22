@@ -10,8 +10,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/atualizar_esbmc.sh'
 
 def test_update_check_only_reads_metadata(tmp_path):
     root, binary, _ = checkout(tmp_path)
-    build = root / 'build-bw'
-    build.mkdir()
+    build = root / 'build'
+    build.mkdir(exist_ok=True)
     (build / 'CMakeCache.txt').write_text('ENABLE_BITWUZLA:BOOL=On\nENABLE_Z3:BOOL=On\n')
     before = subprocess.check_output(['git', '-C', str(root), 'status', '--porcelain'])
     done = subprocess.run(['bash', str(SCRIPT), '--check'], capture_output=True, text=True,

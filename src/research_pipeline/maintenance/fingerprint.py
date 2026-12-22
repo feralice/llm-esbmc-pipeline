@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from research_pipeline.verification.esbmc_runner import DEFAULT_ESBMC
 from research_pipeline.verify.capabilities import esbmc_identity
 from research_pipeline.verify.lessons import notebook_version
 
@@ -15,7 +16,7 @@ from .execution import run_probes
 
 def pipeline_fingerprint(root: Path, *, esbmc_command: list[str] | None = None,
                          cache_dir: Path | None = None) -> dict:
-    command = esbmc_command or [str(Path.home() / 'esbmc-master/build-bw/src/esbmc/esbmc')]
+    command = esbmc_command or [DEFAULT_ESBMC]
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     identity = esbmc_identity(command)
     version = identity.get('version', '')

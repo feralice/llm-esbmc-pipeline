@@ -1,6 +1,6 @@
 [tool.ruff]
 target-version = "py311"
-extend-exclude = ["dataset", "archive", "src/research_pipeline/verify/probes"]
+extend-exclude = ["dataset", "archive", "src/research_pipeline/verify/probes", "tests/fixtures"]
 
 [tool.ruff.lint]
 # Correctness checks first; scientific input programs use a different language contract.

@@ -36,6 +36,7 @@ from research_pipeline.maintenance.timing import (
     collect_timings,
     summarize,
 )
+from research_pipeline.verification.esbmc_runner import DEFAULT_ESBMC
 
 
 def _search_issues(query: str) -> list[dict]:
@@ -47,7 +48,7 @@ def _search_issues(query: str) -> list[dict]:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description='Manutenção local, sem LLM')
     parser.add_argument('--output-dir', type=Path, default=Path('/mnt/e') / f'manutencao_{datetime.now().astimezone().date().isoformat()}')
-    parser.add_argument('--esbmc', default=str(Path.home() / 'esbmc-master/build-bw/src/esbmc/esbmc'))
+    parser.add_argument('--esbmc', default=DEFAULT_ESBMC)
     parser.add_argument('--esbmc-arg', action='append', default=[])
     commands = parser.add_subparsers(dest='command', required=True)
     limit = commands.add_parser('limits')

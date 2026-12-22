@@ -8,7 +8,7 @@ if [[ $# -ne 1 || ( $mode != --check && $mode != --execute ) ]]; then
 fi
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 esbmc_root=${ESBMC_UPDATE_ROOT:-$HOME/esbmc-master}
-build_dir=$esbmc_root/build-bw
+build_dir=${ESBMC_BUILD_DIR:-$esbmc_root/build}
 binary=${ESBMC_UPDATE_BINARY:-$build_dir/src/esbmc/esbmc}
 python_bin=${PIPELINE_PYTHON:-$project_root/.venv/bin/python}
 export PYTHONPATH="$project_root/src${PYTHONPATH:+:$PYTHONPATH}"
@@ -17,7 +17,7 @@ read_provenance() {
 }
 for solver in BITWUZLA Z3; do
   if ! grep -Eq "^ENABLE_${solver}:BOOL=(On|ON|TRUE|1)$" "$build_dir/CMakeCache.txt"; then
-    echo "O cache de build-bw não confirma $solver ligado. Confira a configuração antes de atualizar." >&2
+    echo "O cache de $build_dir não confirma $solver ligado. Confira a configuração antes de atualizar." >&2
     exit 1
   fi
 done
@@ -36,7 +36,7 @@ except ValueError as exc:
     print(exc, file=sys.stderr)
     raise SystemExit(1) from exc
 PYGUARD
-smoke_program=${ESBMC_SMOKE_PROGRAM:-$project_root/artifacts/pgene601/ajustes-2026-11-07/programs/e5d6b90703b8_a0.py}
+smoke_program=${ESBMC_SMOKE_PROGRAM:-$project_root/tests/fixtures/esbmc_smoke/cps_simpleio_43.py}
 if [[ ! -f $smoke_program ]]; then
   echo "Programa já confirmado de cps_simpleio_43 não encontrado: $smoke_program" >&2
   exit 1
