@@ -1953,3 +1953,18 @@ executadas no código atual; Fernanda autorizou a abertura.
 - Fila de 18/12: aws-cli retomou com o código anterior; sagemaker, aws-sam-cli, powertools, aws-sdk-pandas,
   aws-lambda-builders e chalice não tinham checkpoint (o limite do Codex parou antes da 1ª função) e começam do zero
   já com o grafo novo. O botocore não retoma com `--profile completo` (começou antes do perfil); retoma sem ele.
+
+## BugsInPy em blocos, Sonnet 5.5 e Opus 5.5 (a partir de 22/12/2026)
+
+**Seção escrita antes de qualquer resultado.** Fernanda pediu para rodar tudo do BugsInPy, revezando Sonnet e Opus, "aos poucos" e vendo
+as melhorias do pipeline e do ESBMC. O desenho em blocos é do assistente.
+
+- **Conjunto.** 258 bugs do BugsInPy em 14 blocos (`docs/experimentos/amostras/bugsinpy_blocos_2026-12-22.json`; regra e semente no arquivo).
+  O bloco 00 são os 10 do piloto. Pelo gabarito, 166 dos 258 são de resultado errado, que esta configuração (só exceção) não foi feita
+  para confirmar.
+- **Comparação.** Cada bloco roda inteiro nos dois modelos (detecção e síntese com o mesmo modelo), então a comparação é pareada por bug.
+- **Configuração.** `scripts/base_bugsinpy_2026-12-22.sh`: `hybrid`, `end-to-end`, A1,A2, perfil `congelado`, `--bound 5 --timeout 180`,
+  ESBMC 8.9.0 master `c5ba260110` (Bitwuzla). Data, commits, comando e tokens ficam em `registro.txt` de cada pasta em
+  `artifacts/bugsinpy_2026-12-22/`.
+- **Limites.** Bloco usado para melhorar o pipeline vira conjunto de desenvolvimento e não serve de teste final. Blocos rodados com versões
+  diferentes do pipeline não se somam. Uma execução por modelo não mede o ruído.

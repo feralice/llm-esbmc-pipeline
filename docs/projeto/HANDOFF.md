@@ -7,8 +7,9 @@
   `scripts/README.md`. Nada foi apagado.
 - **ESBMC:** `~/esbmc-master` está no master de 22/12 (`c5ba260110`, 8.9.0), com Bitwuzla (padrão) e Z3; testes de integração
   passaram. Antes estava no branch de um PR e só com Z3. Para atualizar: `bash scripts/atualizar_esbmc.sh --execute`.
-- **Próxima rodada, não iniciada, espera o ok de Fernanda:** `scripts/base_bugsinpy_2026-12-22.sh pilot 1` (10 bugs do BugsInPy,
-  Sonnet 5.5). `DRY=1` mostra a configuração sem gastar. Estimativa pela rodada de 13/12: 855 mil tokens, 25 minutos.
+- **BugsInPy em blocos (Fernanda, 22/12: "ir aos poucos e ir vendo as melhorias"):** cada bloco roda inteiro no Sonnet 5.5 e no
+  Opus 5.5, com `scripts/base_bugsinpy_2026-12-22.sh BLOCO REPETICAO MODELO`. Depois de cada bloco: ver onde cada bug parou, separar
+  melhoria do pipeline de limite do ESBMC, e só então seguir. Registro no fim de `docs/experimentos/README.md`.
 - **Filas de scan:** nenhuma rodando. `aws-sdk-pandas` parou em 22/41 no Claude (limite semanal).
 - O texto abaixo é de 20/12; onde houver conflito, vale esta seção.
 
