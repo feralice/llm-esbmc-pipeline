@@ -20,7 +20,7 @@ for n in $(seq "${1:-1}" "${2:-13}"); do
     [[ -f $out/TERMINOU ]] && continue
     say "$block $model: começou"
     while :; do
-      scripts/base_bugsinpy_2026-12-22.sh "$block" 1 "$model" A1,A2,A15; code=$?
+      bash scripts/base_bugsinpy_2026-12-22.sh "$block" 1 "$model" A1,A2,A15; code=$?
       [[ $code -eq 3 ]] || break   # 3: cota esgotada; continua esperando e retomando
     done
     say "$block $model: saiu com $code"
