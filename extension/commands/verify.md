@@ -6,7 +6,7 @@ arguments:
     description: "A folder, a file (path/to/file.py), one function (path/to/file.py::function or ::Class.method), or status (progress of the runs)"
     required: true
   - name: options
-    description: "Optional words: backend=claude|codex, harness=agente|motor, economia=on, limite=N; anything else is the focus, in free text"
+    description: "Optional words: backend=claude|codex, harness=agente|motor, economia=off, limite=N; anything else is the focus, in free text"
     required: false
 ---
 
@@ -69,7 +69,7 @@ What the profile turns on, to tell the user when they ask:
    thousand tokens and the harnesses about 240 thousand). Say it is a rough figure, not a measure.
 
 3. **Ask for confirmation.** Ask whether the run may spend the subscription (name it: Claude or Codex). On a
-   folder with more than 20 functions, suggest `limite=10` or `economia=on`. Without an explicit yes, stop here:
+   folder with more than 20 functions, suggest `limite=10`. Without an explicit yes, stop here:
    the dry run is already saved.
 
 4. **Run.** With the yes, repeat the command from step 2 adding `--yes` and the harness flags. With `codex`,

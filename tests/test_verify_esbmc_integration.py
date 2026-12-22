@@ -268,6 +268,8 @@ async def safe_ratio(a, b):
 
 
 async def ratio(a, b):
+    if b < 0 or b > 100:  # only b == 2 divides by zero; a huge b would do it only by 64-bit wraparound
+        return 0
     d = await scale(b)
     return a // (d - 5)
 '''

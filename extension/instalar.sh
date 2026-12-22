@@ -2,7 +2,7 @@
 # Prepares everything the /verify command needs, on Linux x86_64:
 #   1. the pipeline's Python environment ($LLM_ESBMC_HOME/.venv);
 #   2. the official ESBMC v8.8 release, checked by its sha256, behind the same wrapper every run of the project
-#      uses (--no-pointer-check --no-align-check), in ~/esbmc-oficial-v8.8 (the pipeline's default place).
+#      uses (--no-pointer-check --no-align-check), in ~/esbmc-oficial-v8.8 (used when ~/esbmc-master does not exist).
 # What already exists is kept. Usage: bash extension/instalar.sh
 set -euo pipefail
 
