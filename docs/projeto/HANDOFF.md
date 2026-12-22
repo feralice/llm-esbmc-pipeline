@@ -5,10 +5,10 @@
 - **Pastas:** documentos antigos foram para `docs/historico/planejamento/`, leituras para `docs/literatura/`, relatos de
   scan para `docs/experimentos/scans/`, e `docs/superpowers/` foi juntada a `docs/desenho/`. Índices: `docs/README.md` e
   `scripts/README.md`. Nada foi apagado.
-- **ESBMC, resolver antes da próxima rodada:** o padrão `~/esbmc-master` está no branch de um PR (`20d05fb983`, 93 commits
-  atrás do master de 22/12) e foi compilado **só com Z3**. A v8.8 e o `~/esbmc-hoje` usam Bitwuzla. Trocar versão e solver
-  juntos mistura duas mudanças na comparação. `scripts/atualizar_esbmc.sh` voltou a funcionar com a pasta `build/` e recusa
-  atualizar enquanto o Bitwuzla estiver desligado.
+- **ESBMC:** `~/esbmc-master` está no master de 22/12 (`c5ba260110`, 8.9.0), com Bitwuzla (padrão) e Z3; testes de integração
+  passaram. Antes estava no branch de um PR e só com Z3. Para atualizar: `bash scripts/atualizar_esbmc.sh --execute`.
+- **Próxima rodada, não iniciada, espera o ok de Fernanda:** `scripts/base_bugsinpy_2026-12-22.sh pilot 1` (10 bugs do BugsInPy,
+  Sonnet 5.5). `DRY=1` mostra a configuração sem gastar. Estimativa pela rodada de 13/12: 855 mil tokens, 25 minutos.
 - **Filas de scan:** nenhuma rodando. `aws-sdk-pandas` parou em 22/41 no Claude (limite semanal).
 - O texto abaixo é de 20/12; onde houver conflito, vale esta seção.
 

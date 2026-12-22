@@ -56,7 +56,7 @@ smoke() {
 smoke before
 # The cached configuration preserves the Python frontend, Bitwuzla, Z3 and the previous dependency paths.
 git -C "$esbmc_root" pull --ff-only
-ninja -C "$build_dir" esbmc
+ninja -C "$build_dir" -j "${ESBMC_BUILD_JOBS:-4}" esbmc  # more jobs have exhausted the WSL memory before
 read_provenance > "$log_dir/provenance.json"
 "$python_bin" -c 'import json,sys; from research_pipeline.verify.esbmc_provenance import check_fresh; check_fresh(json.load(open(sys.argv[1])))' "$log_dir/provenance.json"
 smoke after

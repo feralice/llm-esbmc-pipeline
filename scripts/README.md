@@ -25,6 +25,7 @@ Vários deles fixam o ESBMC 8.8 da época; para usar outro, defina `LLM_ESBMC` (
 | [`rodar_47_repeticao_2026-11-28.sh`](rodar_47_repeticao_2026-11-28.sh) | repetição r2 dos 47 (registro) |
 | [`rodar_47_repeticao_2026-11-28_r3.sh`](rodar_47_repeticao_2026-11-28_r3.sh) | repetição r3 dos 47 (registro) |
 | [`rodar_bugs_novos.sh`](rodar_bugs_novos.sh) | conjunto de bugs novos de 17/11 |
+| [`base_bugsinpy_2026-12-22.sh`](base_bugsinpy_2026-12-22.sh) | base do BugsInPy com o ESBMC mais novo; aceita conjunto, repetição e variantes |
 | [`base_bugsinpy_2026-12-13.sh`](base_bugsinpy_2026-12-13.sh) | base de comparação com 10 bugs do BugsInPy (registro) |
 | [`piloto_2026-12-08_deteccao.sh`](piloto_2026-12-08_deteccao.sh) | piloto de 08/12, detecção (registro) |
 | [`piloto_2026-12-08_deteccao_lote2.sh`](piloto_2026-12-08_deteccao_lote2.sh) | piloto de 08/12, detecção, lote 2 (registro) |
