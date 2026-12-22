@@ -1,6 +1,6 @@
 # Issues abertas a partir do pipeline
 
-Gerado por `scripts/mapa_issues.py` em 20/12/2026 18:58. As colunas de origem vêm de `docs/experimentos/issues_origem.csv` (preenchidas à mão); situação, rótulos, datas e PRs vêm do GitHub.
+Gerado por `scripts/mapa_issues.py` em 22/12/2026 13:40. As colunas de origem vêm de `docs/experimentos/issues_origem.csv` (preenchidas à mão); situação, rótulos, datas e PRs vêm do GitHub.
 
 Origem: `CONFIRMED` = o ESBMC confirmou a exceção no programa extraído; `LLM_ONLY` = o ESBMC recusou o programa; `held` = suspeita que o ESBMC não chegou a verificar; `leitura do código` = visto na triagem, fora da suspeita verificada. Todo bug no alvo foi reproduzido no código real antes de abrir a issue.
 
@@ -19,7 +19,7 @@ Origem: `CONFIRMED` = o ESBMC confirmou a exceção no programa extraído; `LLM_
 
 ## Bugs no ESBMC (achados ao verificar os programas do pipeline)
 
-53 issues: aberta 2, corrigida 50, fechada (not_planned) 1.
+53 issues: aberta 1, corrigida 51, fechada (not_planned) 1.
 
 | Issue | Título | Situação | Aberta | Fechada | PRs que corrigiram | Nota |
 |---|---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Origem: `CONFIRMED` = o ESBMC confirmou a exceção no programa extraído; `LLM_
 | [#10792](https://github.com/esbmc/esbmc/issues/10792) | [python] An instance of A or B passed to a function and read through an attribute is refused | corrigida | 2026-11-16 | 2026-12-13 | #11949 (2026-12-12), #11964 (2026-12-12) |  |
 | [#10791](https://github.com/esbmc/esbmc/issues/10791) | [python] A false TypeError when a dict is rebound to a dict with a different nested shape | corrigida | 2026-11-16 | 2026-11-18 | #10836 (2026-11-18) |  |
 | [#10208](https://github.com/esbmc/esbmc/issues/10208) | [python] `bytes(buf)` with `buf` a list held in a variable has the wrong length | corrigida | 2026-11-09 | 2026-11-12 | #10216 (2026-11-10), #10277 (2026-11-11), #10363 (2026-11-11) |  |
-| [#10207](https://github.com/esbmc/esbmc/issues/10207) | [python] Support `bytearray` | aberta | 2026-11-09 | - | - |  |
+| [#10207](https://github.com/esbmc/esbmc/issues/10207) | [python] Support `bytearray` | corrigida | 2026-11-09 | 2026-12-21 | #12658 (2026-12-21) |  |
 | [#10206](https://github.com/esbmc/esbmc/issues/10206) | [python] `d[0] == b"P"` on possibly empty bytes generates no VCC: the IndexError is lost | corrigida | 2026-11-09 | 2026-11-10 | #10210 (2026-11-10), #10212 (2026-11-10) |  |
 | [#10205](https://github.com/esbmc/esbmc/issues/10205) | [python] A staticmethod returning a nested dict, iterated with `.items()` and read with `.get()`, aborts with irep2_cast_error | corrigida | 2026-11-09 | 2026-11-10 | #10215 (2026-11-10) |  |
 | [#10204](https://github.com/esbmc/esbmc/issues/10204) | [python] A float variable passed to an unannotated method parameter through `self` crashes (SIGSEGV) | corrigida | 2026-11-09 | 2026-11-10 | #10213 (2026-11-10) |  |

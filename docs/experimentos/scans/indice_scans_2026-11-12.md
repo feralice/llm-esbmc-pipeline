@@ -24,9 +24,9 @@ Filas: `artifacts/cps/fila.log`, `fila2.log`, `fila3.log`. Retomada de cota: `sc
 
 | Repositório | Estado | Funções (ok/erro) | Hipóteses | Vereditos | Avaliação | Saída | Registro |
 |---|---|---|---|---|---|---|---|
-| sam-python-crud-sample (piloto, 11/11) | concluído | 5 (4 ok, 1 erro) | 16 | 3 CONFIRMED, falsos positivos (API Gateway envia `httpMethod`) | nenhum bug | `artifacts/scan_amazon_2026-11-11/sam-python-crud-sample/` | `docs/projeto/nota_contexto_framework_scan_amazon_2026-11-11.md` |
-| aws-secrets-manager-rotation-lambdas | concluído | 40 (39 ok, 1 erro) | 84 | 26 verificações: 3 CONFIRMED, 10 PIPELINE_ERROR, 4 ESBMC_TIMEOUT, 3 UNVALIDATED, 3 OTHER_FAILURE, 2 ESBMC_ERROR, 1 LLM_ONLY | os 3 CONFIRMED não são bugs reportáveis: 2 exigem segredo binário, fora do contrato documentado (`SecretString` em JSON); 1 exige item não-texto em `permissions`, entrada malformada | `artifacts/scan_aws_codex_2026-11-12/rotation/` | `docs/experimentos/scan_repos_aws_codex_2026-11-12.md` |
-| aws-glue-samples | concluído parcialmente | 40 (36 ok, 4 erro) | 71; 12 verificadas | 11 PIPELINE_ERROR (timeout do Codex e `workspace routing discovery failed`), 1 LLM_ONLY | falha de infraestrutura do Codex, nenhum veredito sobre o código | `artifacts/scan_aws_glue_codex_2026-11-12/` | `docs/experimentos/scan_repos_aws_codex_2026-11-12.md` |
+| sam-python-crud-sample (piloto, 11/11) | concluído | 5 (4 ok, 1 erro) | 16 | 3 CONFIRMED, falsos positivos (API Gateway envia `httpMethod`) | nenhum bug | `artifacts/scan_amazon_2026-11-11/sam-python-crud-sample/` | `docs/experimentos/scans/nota_contexto_framework_scan_amazon_2026-11-11.md` |
+| aws-secrets-manager-rotation-lambdas | concluído | 40 (39 ok, 1 erro) | 84 | 26 verificações: 3 CONFIRMED, 10 PIPELINE_ERROR, 4 ESBMC_TIMEOUT, 3 UNVALIDATED, 3 OTHER_FAILURE, 2 ESBMC_ERROR, 1 LLM_ONLY | os 3 CONFIRMED não são bugs reportáveis: 2 exigem segredo binário, fora do contrato documentado (`SecretString` em JSON); 1 exige item não-texto em `permissions`, entrada malformada | `artifacts/scan_aws_codex_2026-11-12/rotation/` | `docs/experimentos/scans/scan_repos_aws_codex_2026-11-12.md` |
+| aws-glue-samples | concluído parcialmente | 40 (36 ok, 4 erro) | 71; 12 verificadas | 11 PIPELINE_ERROR (timeout do Codex e `workspace routing discovery failed`), 1 LLM_ONLY | falha de infraestrutura do Codex, nenhum veredito sobre o código | `artifacts/scan_aws_glue_codex_2026-11-12/` | `docs/experimentos/scans/scan_repos_aws_codex_2026-11-12.md` |
 
 Problema conhecido: o `relatorio.md` do secrets rotation foi gerado durante uma falha do Codex e não foi refeito
 depois da retomada. Não citar esse arquivo; refazer o relatório a partir do checkpoint.
@@ -45,7 +45,7 @@ depois da retomada. Não citar esse arquivo; refazer o relatório a partir do ch
 ## Melhorias no pipeline identificadas hoje
 
 1. **Contexto de exceções dos chamadores** (`fix/caller-exception-context`): evita `CONFIRMED` quando todo chamador captura a exceção. Pendente: variante A21 ainda não funciona com o prompt padrão.
-2. **Tabela de roteamento de prompts** (`docs/projeto/tabela_roteamento_prompts_v1.md`): escolha de variantes por característica do AST. Não implementada; aguarda decisões.
+2. **Tabela de roteamento de prompts** (`docs/historico/planejamento/tabela_roteamento_prompts_v1.md`): escolha de variantes por característica do AST. Não implementada; aguarda decisões.
 3. **Pedido de alcance pela entrada pública** no prompt de detecção e no contrato da entrada (ex.: API Gateway, NMEA com checksum).
 4. **Falhas de infraestrutura separadas no relatório**: `PIPELINE_ERROR` por timeout ou roteamento do Codex não deve aparecer como veredito sobre o código.
 5. **Relatório refeito após retomada**: hoje o `relatorio.md` pode ficar com dados de uma falha antiga.

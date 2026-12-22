@@ -10,3 +10,7 @@
 | 2026-12-19 | 9333e84ec7 (master upstream) | ESBMC version 8.9.0 64-bit x86_64 linux | ~/esbmc-hoje/esbmc.sh (worktree de ~/esbmc-master; binário em build/src/esbmc/esbmc; Bitwuzla 0.9.0 padrão e Z3; Release; opções --no-pointer-check --no-align-check, iguais às do 8.8) | 73b02b133c932720023155093e15cb3adc5bdc4933eefae6bf441575e085da46 | cps_simpleio_43 não rodado (o programa não existe mais); conferido: o CONFIRMED do chalice (`7658b2cd1559_a2_ladderB.py`) dá a mesma violação no 8.8 e no master. Compilado a pedido de Fernanda para conferir issues no master do dia e comparar 8.8 × master nos programas dos scans (`artifacts/esbmc_88_vs_master_2026-12-19/`); o `scripts/atualizar_esbmc.sh` não serve (espera `build-bw` e checkout limpo). Os scans continuam no 8.8 |
 
 **Padrão do pipeline desde 21/12/2026 (decisão de Fernanda):** sempre o ESBMC mais novo, em `~/esbmc-master/esbmc.sh`; a v8.8 oficial fica como reserva. As varreduras da AWS de dezembro usaram a v8.8. Antes de cada rodada, atualizar e compilar o `master` e registrar aqui a versão e o commit.
+
+**Conferido em 22/12/2026, nenhuma rodada feita:** `~/esbmc-master/esbmc.sh` responde 8.9.0, mas o checkout está em `20d05fb983`
+(branch do PR #12722, 1 commit à frente e 93 atrás do `origin/master` `fcd290da6b`) e o binário de 21/12 12:16 foi compilado só com
+Z3. A v8.8 oficial e o `~/esbmc-hoje` usam Bitwuzla por padrão. Falta atualizar para o master e ligar o Bitwuzla.

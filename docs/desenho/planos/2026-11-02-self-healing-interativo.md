@@ -10,7 +10,7 @@
 
 **Tech Stack:** Python 3.12, pytest, comando Markdown do Claude Code.
 
-**Spec:** `docs/superpowers/specs/2026-11-02-self-healing-interativo-design.md`
+**Spec:** `docs/desenho/specs/2026-11-02-self-healing-interativo-design.md`
 
 ## Global Constraints
 

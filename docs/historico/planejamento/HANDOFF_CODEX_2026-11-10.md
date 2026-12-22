@@ -112,7 +112,7 @@ df -h /mnt/c.
 ## Bloco G: ciclo de manutenção do pipeline (depois da entrega da matéria)
 
 ```
-Leia docs/superpowers/plans/2026-11-10-ciclo-de-manutencao.md e implemente a Tarefa 1 (limites), depois a 2, a 3, a 4 e a
+Leia docs/desenho/planos/2026-11-10-ciclo-de-manutencao.md e implemente a Tarefa 1 (limites), depois a 2, a 3, a 4 e a
 6, nessa ordem, uma por vez, com teste que falha antes e passa depois. Pare ao fim de cada tarefa para eu conferir.
 A Tarefa 0 (literatura) e a 5 (portão) esperam a minha leitura: não faça agora. Em literatura, cada citação precisa
 ser conferida em fonte bibliográfica (DBLP, Crossref ou arXiv) com título, autores, ano e se o resumo apoia a frase;

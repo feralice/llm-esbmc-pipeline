@@ -1,6 +1,6 @@
 # Plano 2 para o Codex: perfil congelado, ESBMC sempre atualizado, contexto da base de conhecimento e ablação (14/11/2026)
 
-Verificado em 14/11 contra o código (ver seção 10). Quem executa: Codex. Quem decide: Fernanda. Continuação de `docs/projeto/PLANO_CODEX_2026-11-14.md` (M1 a M3, já implementadas; ver `docs/projeto/EXECUCAO_CODEX_2026-11-14.md`). Prazo da Fernanda: experimentos prontos até 25/11/2026.
+Verificado em 14/11 contra o código (ver seção 10). Quem executa: Codex. Quem decide: Fernanda. Continuação de `docs/historico/planejamento/PLANO_CODEX_2026-11-14.md` (M1 a M3, já implementadas; ver `docs/historico/planejamento/EXECUCAO_CODEX_2026-11-14.md`). Prazo da Fernanda: experimentos prontos até 25/11/2026.
 
 ## 0. O que é obrigatório e o que é opcional
 
@@ -24,7 +24,7 @@ O que a Fernanda pediu, em suas palavras: menos flags; pipeline que não dependa
 - **Não commite, não crie tag, não envie ao GitHub** sem ela pedir. Sem `Co-Authored-By`. Sem branch nova.
 - Sem travessão em texto, comentário ou mensagem. Poucos comentários no código.
 - Não mexa no ESBMC, no harness de verificação nem em `artifacts/pgene601/ruido-*`.
-- Ao terminar, escreva `docs/projeto/EXECUCAO_CODEX_2_2026-11-14.md` em palavras simples: o que mudou, como testar, o que não foi medido, e uma seção "Uso de IA" dizendo o que você fez.
+- Ao terminar, escreva `docs/historico/planejamento/EXECUCAO_CODEX_2_2026-11-14.md` em palavras simples: o que mudou, como testar, o que não foi medido, e uma seção "Uso de IA" dizendo o que você fez.
 
 ## 3. Estado de partida
 

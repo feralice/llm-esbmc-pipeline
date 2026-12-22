@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, `ast`, `networkx` 3.6.1 (já instalado, passa a constar no `requirements.txt`), pytest.
 
-**Spec:** linha S5 de `docs/projeto/PLANO_2026-10-19.md`, itens 5 a 8, com as referências conferidas: Zimmermann e Nagappan (ICSE 2008), LLMxCPG (USENIX Security 2025), LocAgent (ACL 2025), CKGFuzzer (ICSE 2025), Arcan (ICSA Workshops 2017), iSMELL (ASE 2024).
+**Spec:** linha S5 de `docs/historico/planejamento/PLANO_2026-10-19.md`, itens 5 a 8, com as referências conferidas: Zimmermann e Nagappan (ICSE 2008), LLMxCPG (USENIX Security 2025), LocAgent (ACL 2025), CKGFuzzer (ICSE 2025), Arcan (ICSA Workshops 2017), iSMELL (ASE 2024).
 
 ## Global Constraints
 
@@ -129,7 +129,7 @@
 ### Tarefa 6: Registro
 
 **Files:**
-- Modify: `docs/experimentos/README.md`, `docs/projeto/PLANO_2026-10-19.md` (estado de S5)
+- Modify: `docs/experimentos/README.md`, `docs/historico/planejamento/PLANO_2026-10-19.md` (estado de S5)
 
 - [ ] **Step 1:** registrar o que entrou e como cada parte será medida em S6: A20 contra A5 e A19 na comparação pareada do S3; `--graph-tool` como variante no S2; `--scan-rank pagerank` e `--scan-smells` no piloto do scan (AWS), sem gabarito.
 - [ ] **Step 2:** commit.

@@ -1050,4 +1050,4 @@ Quatro peças candidatas a contribuição, da mais sólida para a mais arriscada
 
 A lista de leitura em formato de planilha, com a conferência bibliográfica de cada entrada e as
 sugestões novas para modo scan, self-healing, contaminação e inferência de tipos, está em
-`docs/projeto/fichamento.md` (espelho da planilha do Google Sheets).
+`docs/literatura/fichamento.md` (espelho da planilha do Google Sheets).

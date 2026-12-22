@@ -96,7 +96,7 @@ Faça nesta ordem e **pare antes de cada passo marcado com PERGUNTAR**.
 4. Rode `scripts/pareado.py` entre a r1 e a r2 e escreva o resultado em um arquivo em `docs/experimentos/` (ruído da verificação). Não interprete: reproduza os números e diga o que a medida permite e não permite afirmar.
 5. PERGUNTAR: commitar tudo (mensagens curtas, sem coautoria)?
 6. PERGUNTAR: criar a tag `v2-congelado-2026-11d` no commit congelado? As tags anteriores seguem o padrão `v2-congelado-2026-11b`. Depois da tag, qualquer mudança que afete resultado vira "versão 2" e não entra no artigo da disciplina.
-7. Atualize `docs/projeto/PLANO_2026-11-12.md`, seção 10, com o estado final e o que ficou como trabalho futuro (crítico de hipótese, alcance pela entrada pública, modelo barato na detecção, checagem de campos opcionais contra o modelo de serviço do botocore).
+7. Atualize `docs/historico/planejamento/PLANO_2026-11-12.md`, seção 10, com o estado final e o que ficou como trabalho futuro (crítico de hipótese, alcance pela entrada pública, modelo barato na detecção, checagem de campos opcionais contra o modelo de serviço do botocore).
 
 ## 8. Fora do escopo (não faça)
 
@@ -106,6 +106,6 @@ Crítico de hipótese, alcance pela entrada pública, troca de modelo na detecç
 
 (Escreva aqui o que não pôde decidir sem ela.)
 
-Registro da execução: `docs/projeto/EXECUCAO_CODEX_2026-11-14.md`. M1 a M3 foram implementadas; o congelamento aguarda a conclusão da rodada de ruído e as checagens finais. A última conferência encontrou seis saídas com código 3 na r1, sem marcador `fim`, sem relatório final da r1 e sem r2. Nenhuma nova rodada foi iniciada.
+Registro da execução: `docs/historico/planejamento/EXECUCAO_CODEX_2026-11-14.md`. M1 a M3 foram implementadas; o congelamento aguarda a conclusão da rodada de ruído e as checagens finais. A última conferência encontrou seis saídas com código 3 na r1, sem marcador `fim`, sem relatório final da r1 e sem r2. Nenhuma nova rodada foi iniciada.
 
 Antes de congelar, é necessário conferir o estado dessa rodada. Commit e tag continuam sujeitos aos pedidos explícitos dos passos 5 e 6 da seção 7; não foram executados.

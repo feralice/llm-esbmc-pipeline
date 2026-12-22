@@ -194,7 +194,7 @@ O histórico completo está na Parte 4 de `auditoria_pipeline_2026-11-16.md`. Aq
 | 47, congelada (16/11) | `congelado-2026-11-16-r1` | 13 reproduzidos, 8 confirmados | 560 chamadas, 11,45 M tokens, US$ 42,04 estimado | completa, pré-registrada [F] |
 | 47, agente (16/11 à noite) | `agente-teste-2026-11-16`, `teste_agente_3bugs/` | 3 bugs, código não commitado | | não registrada [F] |
 | Baselines dos 47 | `mypy-2026-10-18`, `mypy-2026-11-03`, `pytest-2026-11-03` | mypy 2/47 (5/47 com `--check-untyped-defs`); pytest 10 (36 sem teste) | sem LLM | [F nos documentos] |
-| Scans | `artifacts/cps/*`, `artifacts/scan_*`, `/mnt/e/scan_amazon/*` (fora do repositório) | 0 bugs novos confirmados pelo ESBMC; 1 bug novo por leitura da LLM (GSA, issue #132); issue pymodbus #3085 | | registros em `docs/experimentos/indice_scans_2026-11-12.md` [F nos documentos] |
+| Scans | `artifacts/cps/*`, `artifacts/scan_*`, `/mnt/e/scan_amazon/*` (fora do repositório) | 0 bugs novos confirmados pelo ESBMC; 1 bug novo por leitura da LLM (GSA, issue #132); issue pymodbus #3085 | | registros em `docs/experimentos/scans/indice_scans_2026-11-12.md` [F nos documentos] |
 | Capacidades do ESBMC | `artifacts/esbmc_capabilities`, `flag_ablation_logs*`, `docs/projeto/possiveis_problemas/` | recusas catalogadas; issues abertas no ESBMC | | [F nos documentos] |
 
 **Logs [F]:** cada rodada guarda `run.log`, `status.log`, `commit.txt` (só nas recentes), `v2_checkpoint.json`, `v2_verify_report.json`, `llm_telemetry.json` e `programs/` com os harnesses gerados.
@@ -232,9 +232,9 @@ O histórico completo está na Parte 4 de `auditoria_pipeline_2026-11-16.md`. Aq
 | `docs/pgene601/artigo/tabela_experimentos.md` | tipo de cada rodada; tem alterações não commitadas [F] |
 | `docs/pgene601/artigo/tabela_scans.md` | scans com ressalvas detalhadas [F] |
 | `docs/pgene601/proposta_projeto_cps_2026-09-22.md` | proposta da disciplina | não lida |
-| `docs/projeto/trabalhos_relacionados_2026-10-16.md`, `fichamento.md`, `leituras_recomendadas.md`, `literatura_auto_melhoria.md` | material de revisão bibliográfica | não lidos; as citações **não foram verificadas** |
+| `docs/literatura/trabalhos_relacionados_2026-10-16.md`, `fichamento.md`, `leituras_recomendadas.md`, `literatura_auto_melhoria.md` | material de revisão bibliográfica | não lidos; as citações **não foram verificadas** |
 | `artigos_estudo/*.md` | conversões de artigos | não lidos |
-| `docs/projeto/PLANO_2026-11-12.md`, `PLANO_CODEX*_2026-11-14.md`, `EXECUCAO_CODEX*` | planos e execuções recentes | lidos pelo subagente |
+| `docs/historico/planejamento/PLANO_2026-11-12.md`, `PLANO_CODEX*_2026-11-14.md`, `EXECUCAO_CODEX*` | planos e execuções recentes | lidos pelo subagente |
 | Figuras | não encontrei figuras do artigo (`.png`, `.pdf`, `.svg`) em `docs/pgene601/artigo/` [F] | |
 
 **Comentários do `artigo.tex` que já estão desatualizados [F]:**

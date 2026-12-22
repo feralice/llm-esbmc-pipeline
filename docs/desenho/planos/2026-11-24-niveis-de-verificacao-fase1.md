@@ -8,7 +8,7 @@
 
 **Tecnologias:** Python 3.12, `ast` da biblioteca padrão, pytest, ruff, mypy, ESBMC-Python (binário externo).
 
-**Desenho:** `docs/superpowers/specs/2026-11-24-comparacao-arquiteturas-llm-esbmc-design.md`. Roteiro geral: `docs/projeto/PLANO_QUALI_2026-11-28.md`.
+**Desenho:** `docs/desenho/specs/2026-11-24-comparacao-arquiteturas-llm-esbmc-design.md`. Roteiro geral: `docs/projeto/PLANO_QUALI_2026-11-28.md`.
 
 ## Restrições gerais
 

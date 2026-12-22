@@ -1,7 +1,7 @@
 # Skill `/self-healing` interativa com o caderno de lições compartilhado com o lote
 
 Data: 02/11/2026. Item "Skill `/self-healing` interativa com arquivo de lições compartilhado com o lote" da seção
-Depois do `docs/projeto/PLANO_2026-10-19.md`, puxado antes da tag `v2-congelado-2026-11b` (decisão da Fernanda).
+Depois do `docs/historico/planejamento/PLANO_2026-10-19.md`, puxado antes da tag `v2-congelado-2026-11b` (decisão da Fernanda).
 
 ## Por quê
 

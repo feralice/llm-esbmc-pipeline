@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, pytest, ESBMC master `4a356e33eb` (`~/esbmc-master/esbmc.sh`), `claude -p`.
 
-**Spec:** linha S5 de `docs/projeto/PLANO_2026-10-19.md` (itens 1, 2, 3, 4, 11, 12 e 13) e a triagem de 28/10 (reprodutores 60 a 66 em `docs/projeto/possiveis_problemas/`).
+**Spec:** linha S5 de `docs/historico/planejamento/PLANO_2026-10-19.md` (itens 1, 2, 3, 4, 11, 12 e 13) e a triagem de 28/10 (reprodutores 60 a 66 em `docs/projeto/possiveis_problemas/`).
 
 ## Global Constraints
 

@@ -1,6 +1,6 @@
 # Execução técnica do plano 3 de 14/11/2026
 
-Plano: `docs/projeto/PLANO_CODEX_3_2026-11-14.md`.
+Plano: `docs/historico/planejamento/PLANO_CODEX_3_2026-11-14.md`.
 
 N1 e N2 estão implementadas. Fernanda autorizou o pull e a recompilação com a resposta “sim p ambos”. N3 está em andamento. Nenhuma chamada à LLM, scan, rodada dos 47, commit, tag, envio ou limpeza foi executado.
 

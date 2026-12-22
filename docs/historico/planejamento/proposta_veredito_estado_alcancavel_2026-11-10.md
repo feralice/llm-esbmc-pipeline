@@ -53,7 +53,7 @@ As opções podem ser combinadas. Ordem de custo, da menor para a maior.
 ### D. Estado inicial vindo do código, não do palpite da LLM
 - Pedir à LLM só o que o código não informa. Chaves e tipos que o `__init__`/`open()` fixam entram no spec com a
   origem (arquivo e linha), e a LLM não pode contradizê-los.
-- É a proposta que o Codex já registrou em `docs/experimentos/scan_pyserial_2026-11-10.md`.
+- É a proposta que o Codex já registrou em `docs/experimentos/scans/scan_pyserial_2026-11-10.md`.
 - Risco: o `open()` real faz I/O e é difícil de ler como "estado". Funciona bem para atributos simples e mal para
   condições de sucesso.
 

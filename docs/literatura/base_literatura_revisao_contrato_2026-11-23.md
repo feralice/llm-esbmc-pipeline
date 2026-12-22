@@ -2,7 +2,7 @@
 
 Nota de trabalho (23/11/2026). Dois artigos de 2025 e dois de 2024 foram conferidos na fonte (existência, autores,
 ano e resumo). **Só os resumos foram lidos**, não os textos completos. As referências estão em
-`docs/escrita/referencias_candidatas_2026-11-23.bib`.
+`docs/literatura/referencias_candidatas_2026-11-23.bib`.
 
 ## O que a literatura sustenta
 

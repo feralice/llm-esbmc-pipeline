@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, `ast`, `ruff` (CLI, saída JSON), pytest, `LLMClient` existente.
 
-**Spec:** `docs/superpowers/specs/2026-11-02-smells-ferramenta-llm-design.md`
+**Spec:** `docs/desenho/specs/2026-11-02-smells-ferramenta-llm-design.md`
 
 ## Global Constraints
 

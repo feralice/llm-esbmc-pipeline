@@ -49,7 +49,7 @@ ACM Digital Library, IEEE Xplore, Springer, Scopus (o guia pede estas fontes). D
 
 ## Candidatas já registradas (não lidas, exceto onde indicado)
 
-Arquivo: `docs/escrita/referencias_candidatas_2026-11-23.bib`. Estado conhecido: LLift, IRIS, LLM4PFA e ZeroFalse lidas só pelo resumo; Model-Bench lida inteira. Confirmar cada uma.
+Arquivo: `docs/literatura/referencias_candidatas_2026-11-23.bib`. Estado conhecido: LLift, IRIS, LLM4PFA e ZeroFalse lidas só pelo resumo; Model-Bench lida inteira. Confirmar cada uma.
 
 ## Pendências
 

@@ -1,5 +1,5 @@
 """Monta dataset/bugs_novos_2026-11-17/ a partir dos PRs de correção listados em
-docs/projeto/rotulagem_bugs_novos_2026-11-17.md (17 casos menos o #7 pendente).
+docs/experimentos/rotulagem_bugs_novos_2026-11-17.md (17 casos menos o #7 pendente).
 
 Mesmo layout de dataset/disciplina_pgene601/. Função, expressão e tipo esperado vêm
 do diff e dos títulos dos PRs; a categoria segue uma regra fixa por tipo de correção

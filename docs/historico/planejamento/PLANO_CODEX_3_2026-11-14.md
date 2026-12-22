@@ -1,6 +1,6 @@
 # Plano 3 para o Codex: fechar o congelamento e propor a limpeza do repositório (14/11/2026)
 
-Quem executa: Codex. Quem decide: Fernanda. Continua `docs/projeto/PLANO_CODEX_2_2026-11-14.md` (P1, P2, P3 e P5 feitas, ver `docs/projeto/EXECUCAO_CODEX_2_2026-11-14.md`). A Fernanda quer parar de mexer em código e rodar os experimentos até 25/11/2026.
+Quem executa: Codex. Quem decide: Fernanda. Continua `docs/historico/planejamento/PLANO_CODEX_2_2026-11-14.md` (P1, P2, P3 e P5 feitas, ver `docs/historico/planejamento/EXECUCAO_CODEX_2_2026-11-14.md`). A Fernanda quer parar de mexer em código e rodar os experimentos até 25/11/2026.
 
 ## 1. Regras que valem para tudo
 
@@ -8,7 +8,7 @@ Quem executa: Codex. Quem decide: Fernanda. Continua `docs/projeto/PLANO_CODEX_2
 - **Nada destrutivo sem a Fernanda responder "sim" àquele item**: apagar arquivo, apagar branch, remover worktree, `git push`, `git commit`, tag, recompilar ou `git pull` no ESBMC. Cada um precisa de autorização própria; a de um não vale para outro.
 - Prefira mover com `git mv` (reversível) a apagar. Nunca apague `dataset/`, `artifacts/`, `docs/` nem os alvos em `~/alvos`.
 - Sem `Co-Authored-By`. Sem travessão em texto. Poucos comentários.
-- Teste primeiro. Ao terminar, registre em `docs/projeto/EXECUCAO_CODEX_3_2026-11-14.md`, em palavras simples, com seção "Uso de IA".
+- Teste primeiro. Ao terminar, registre em `docs/historico/planejamento/EXECUCAO_CODEX_3_2026-11-14.md`, em palavras simples, com seção "Uso de IA".
 
 ## 2. Passos, em ordem (pare em cada PERGUNTAR)
 
@@ -33,7 +33,7 @@ Lembrete: `esbmc --version` diz só `8.6.0`, sem commit. A prova de qual código
 Confira com `pgrep` que não há rodada ativa. Suíte completa com limite de 10 minutos. `pylint` não está instalado: instale, diga que instalou, rode nos arquivos alterados. Registre os resultados e **não corrija nada fora do que você mesmo alterou** sem avisar.
 
 ### N5. Limpeza (propor, não executar)
-Escreva `docs/projeto/LIMPEZA_PROPOSTA_2026-11-14.md` com uma tabela por item: o que é, evidência, risco, ação sugerida. **Não execute nenhuma ação.** Levantamento do Claude Code em 14/11 (confirme cada número antes de repetir):
+Escreva `docs/historico/planejamento/LIMPEZA_PROPOSTA_2026-11-14.md` com uma tabela por item: o que é, evidência, risco, ação sugerida. **Não execute nenhuma ação.** Levantamento do Claude Code em 14/11 (confirme cada número antes de repetir):
 
 **Não são código morto (não remover):**
 - 54 módulos de `src/` sem `import` direto. 52 deles são `src/research_pipeline/verify/probes/*.py`, que o `capabilities.py` lê **por caminho** (`PROBE_DIR`). `differential_worker.py` e `pytest_worker.py` são executados como subprocesso por `differential.py` e `pytest_gen.py`. Nenhum é sem uso.
@@ -60,7 +60,7 @@ Rodar, com `--profile congelado`, a rodada dos 47 (r1 e r2, pasta nova; a de 14/
 
 ## 4. Perguntas deixadas para a Fernanda
 
-N1 e N2 implementadas. Registro: `docs/projeto/EXECUCAO_CODEX_3_2026-11-14.md`. A execução parou antes de N3, sem antecipar N4, N5 ou N6.
+N1 e N2 implementadas. Registro: `docs/historico/planejamento/EXECUCAO_CODEX_3_2026-11-14.md`. A execução parou antes de N3, sem antecipar N4, N5 ou N6.
 
 Autorizações pendentes, separadas conforme a seção 1:
 

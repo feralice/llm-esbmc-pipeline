@@ -106,7 +106,7 @@ Lotes de 22/11 sem `--claude-isolated`: consumiram mais da cota (16k contra 87k 
 
 ### 5.2 Scans em projetos ciberfísicos (17 e 18/11)
 
-Executados com Codex (modelos e backend variam por rodada; **A CONFERIR** o modelo exato de cada uma antes de citar). Fonte: `docs/projeto/registro_scan_cps_2026-11-17.md` e `registro_scan_cps_2026-11-18.md`.
+Executados com Codex (modelos e backend variam por rodada; **A CONFERIR** o modelo exato de cada uma antes de citar). Fonte: `docs/experimentos/scans/registro_scan_cps_2026-11-17.md` e `registro_scan_cps_2026-11-18.md`.
 
 | Projeto | Funções | Resultado resumido |
 |---|---:|---|
@@ -124,7 +124,7 @@ Executados com Codex (modelos e backend variam por rodada; **A CONFERIR** o mode
 | canopen | 20 | 25 hipóteses verificadas |
 | enviro | 20 | 26 hipóteses; as 11 retidas descartadas pela revisão de contrato |
 
-Varreduras anteriores (pymodbus, pyserial, GPS, Glue, Secrets Manager): `docs/pgene601/artigo/tabela_scans.md` e `docs/projeto/achados_scans_para_artigo_2026-11-12.md`. Nelas, os `CONFIRMED` automáticos foram falsos positivos em 5 de 5 casos analisados (2 do GPS, 3 do SAM).
+Varreduras anteriores (pymodbus, pyserial, GPS, Glue, Secrets Manager): `docs/pgene601/artigo/tabela_scans.md` e `docs/experimentos/scans/achados_scans_para_artigo_2026-11-12.md`. Nelas, os `CONFIRMED` automáticos foram falsos positivos em 5 de 5 casos analisados (2 do GPS, 3 do SAM).
 
 ### 5.3 Issues em projetos de terceiros: reprodução no ESBMC e estado (conferido em 25/11/2026)
 
@@ -153,10 +153,10 @@ Contagem: 5 por exceção, 8 por assert, 2 não reproduziram, 1 não aplicável 
 
 Canal pelo qual cada defeito chegou (ESBMC, só CPython ou leitura da LLM): registrado só para DonkeyCar #1256 (ESBMC), SimGlucose #101, CARLA, canopen, paho, GPS, botocore e gluonts (leitura), pymodbus (só CPython). ~~A CONFERIR para python-can, cantools, DonkeyCar #1257, prettytable e statsforecast.~~ Conferido pela IA em 28/11/2026 nos registros (a autora confirma):
 - python-can #2140 e #2141: leitura. As duas estão em "Suspeitas do LLM que o ESBMC não verifica" de `artifacts/cps/python-can/relatorio.md` (`load_config` e `GetValue`).
-- cantools #893: ESBMC. `tester.py::Message._filter_expected_message` está em "Confirmados isolados" de `artifacts/cps/cantools/relatorio.md`; a issue é sobre `expect` com `KeyError` em frame multiplex (`docs/projeto/registro_scan_cps_2026-11-18.md`, linha 14). Na reprodução manual posterior, o ESBMC não reproduziu.
+- cantools #893: ESBMC. `tester.py::Message._filter_expected_message` está em "Confirmados isolados" de `artifacts/cps/cantools/relatorio.md`; a issue é sobre `expect` com `KeyError` em frame multiplex (`docs/experimentos/scans/registro_scan_cps_2026-11-18.md`, linha 14). Na reprodução manual posterior, o ESBMC não reproduziu.
 - DonkeyCar #1257: ESBMC na função base. `map_range_float` está como `CONFIRMED` em `artifacts/scan_donkeycar_lote2/scan_report.json`; a extensão para as classes L298N foi executada no CPython pela autora (`registro_scan_cps_2026-11-17.md`, item 2).
 - prettytable #552: leitura. Está em "Suspeitas do LLM que o ESBMC não verifica" de `artifacts/cps/pyvisa/relatorio.md` (padding com `or 1`, no código copiado pelo pyvisa).
-- statsforecast #1221 e gluonts #3343: **não vieram do pipeline**. Busca manual de 27 e 28/08/2026, anterior ao scan (`docs/projeto/leituras_recomendadas.md`, linha 459; `registro_scan_amazon_2026-11-22.md`, linha 121).
+- statsforecast #1221 e gluonts #3343: **não vieram do pipeline**. Busca manual de 27 e 28/08/2026, anterior ao scan (`docs/literatura/leituras_recomendadas.md`, linha 459; `registro_scan_amazon_2026-11-22.md`, linha 121).
 
 Resumo: ESBMC 3 (DonkeyCar 1256 e 1257, cantools 893); CPython 1 (pymodbus); leitura 10 (SimGlucose, CARLA, canopen 691 e 692, paho, GPS, python-can 2140 e 2141, botocore, prettytable); manual 2 (gluonts, statsforecast). Em CPS: 12 (sem gluonts, statsforecast, botocore e prettytable). A coluna "Origem" foi adicionada a `tab:issues` em 28/11.
 

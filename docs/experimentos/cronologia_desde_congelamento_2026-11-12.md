@@ -59,8 +59,8 @@ Mudanças fora de `master`, ainda sem commit:
 - Branch `fix/caller-exception-context` (worktree `~/mestrado/llm_esbmc-caller`): análise de `try/except` dos
   chamadores, veredito `HANDLED_BY_CALLER`, rótulos do relatório, módulo `llm/exception_context.py` e a variante
   A21 (ainda não funciona com o prompt padrão, porque a âncora não existe nesse caminho).
-- `docs/projeto/tabela_roteamento_prompts_v1.md`: tabela proposta, não implementada.
-- Rascunho de issue: `docs/projeto/rascunho_issue_gsa_17_campos_2026-11-12.md` (já publicada, ver abaixo).
+- `docs/historico/planejamento/tabela_roteamento_prompts_v1.md`: tabela proposta, não implementada.
+- Rascunho de issue: `docs/projeto/rascunhos_issues/rascunho_issue_gsa_17_campos_2026-11-12.md` (já publicada, ver abaixo).
 
 ## 4. Scans em repositórios reais (12/11)
 

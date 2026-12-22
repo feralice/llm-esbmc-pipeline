@@ -1,6 +1,6 @@
 # Funções aninhadas no pipeline: entrada pela função de fora e levantamento
 
-Data: 02/11/2026. Item "Funções aninhadas em 3 níveis ou mais" da seção Depois do `docs/projeto/PLANO_2026-10-19.md`,
+Data: 02/11/2026. Item "Funções aninhadas em 3 níveis ou mais" da seção Depois do `docs/historico/planejamento/PLANO_2026-10-19.md`,
 puxado para antes do congelamento por decisão da Fernanda, nas formas (a) e (b).
 
 ## Por quê

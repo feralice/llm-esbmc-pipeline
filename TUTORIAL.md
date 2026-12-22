@@ -21,7 +21,8 @@ bash extension/instalar.sh
 Verifique o ambiente e rode os testes offline (não chamam APIs pagas):
 
 ```bash
-"${LLM_ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}" --version
+# mostra qual ESBMC o pipeline vai usar e a versão dele
+"$(PYTHONPATH=src .venv/bin/python -c 'from research_pipeline.verification.esbmc_runner import DEFAULT_ESBMC; print(DEFAULT_ESBMC)')" --version
 .venv/bin/python -m pytest -q
 ```
 

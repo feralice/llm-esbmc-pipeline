@@ -1,7 +1,7 @@
 # Smells: a ferramenta gera candidatos, o LLM filtra e explica
 
 Data: 02/11/2026. Item "Code smells: linter gera os candidatos e o LLM filtra e explica" da seção Depois do
-`docs/projeto/PLANO_2026-10-19.md`, puxado antes da tag `v2-congelado-2026-11b` por decisão da Fernanda.
+`docs/historico/planejamento/PLANO_2026-10-19.md`, puxado antes da tag `v2-congelado-2026-11b` por decisão da Fernanda.
 
 ## Por quê
 

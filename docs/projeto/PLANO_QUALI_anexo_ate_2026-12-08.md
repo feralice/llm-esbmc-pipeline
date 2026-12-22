@@ -4,7 +4,7 @@ Estado: **proposta do assistente, aguardando revisão de Fernanda**. É o único
 substitui o de 24/11, que foi juntado aqui. O detalhe de cada ideia, com a conferência no código, está
 no anexo, no fim deste arquivo (itens 1 a 25). No texto eles aparecem como "anexo, item N".
 
-Desenho que este plano segue: `docs/superpowers/specs/2026-11-24-comparacao-arquiteturas-llm-esbmc-design.md`.
+Desenho que este plano segue: `docs/desenho/specs/2026-11-24-comparacao-arquiteturas-llm-esbmc-design.md`.
 Datas são sugestão e dependem da data da qualificação, que falta confirmar com o orientador.
 
 ## 0. Foco depois de 02/12/2026 (acrescentado em 01/12/2026)
@@ -16,7 +16,7 @@ Datas são sugestão e dependem da data da qualificação, que falta confirmar c
 - **Ordem do processo (proposta do assistente, para Fernanda avaliar):**
   1. Pergunta e hipótese escritas por Fernanda (seção 2 e item 25), antes de qualquer rodada nova.
   2. Leitura e pesquisa dirigidas por essas perguntas (itens 1 a 25 do anexo e a lista de leituras em
-     `docs/projeto/leituras_recomendadas.md`), com fichamento no estilo da planilha do artigo.
+     `docs/literatura/leituras_recomendadas.md`), com fichamento no estilo da planilha do artigo.
   3. Melhorias no pipeline, uma por vez, cada uma com a medida que ela deve mover (seção 6).
   4. Rodada com critério e regra de contagem escritos antes (item 27), em conjunto independente dos 47.
   5. Auditoria dos números por script (item 27) antes de qualquer texto ou slide.
@@ -88,7 +88,7 @@ Onde cada uma já aparece nas medidas da seção 6 (leitura do assistente, a con
 | Precisão | medida 2 (confirmações na versão corrigida) |
 | Escalabilidade | medida 6 (tokens e segundos); falta medir em função do tamanho do código |
 
-As perguntas de pesquisa formais estão em `docs/projeto/desenho_completo_qualificacao_2026-11-17.md`,
+As perguntas de pesquisa formais estão em `docs/historico/planejamento/desenho_completo_qualificacao_2026-11-17.md`,
 seção 3, ainda marcadas "a decidir" com o orientador. Este plano não as fixa.
 
 Formato do texto da qualificação: falta conferir com o orientador o que o programa exige. Proposta de
@@ -334,7 +334,7 @@ fica como reserva. Feriados (Natal, Ano Novo) entram na conta: por isso há uma 
 - sexta-feira: ela escreve, com as palavras dela, 1 parágrafo curto "o que li esta semana e o que muda no
   nosso trabalho". Esse parágrafo vira rascunho de trabalhos relacionados.
 
-**Lista de leitura = o fichamento** (`docs/projeto/fichamento.md`, 64 entradas: 21 S, 25 A, 18 B). Os
+**Lista de leitura = o fichamento** (`docs/literatura/fichamento.md`, 64 entradas: 21 S, 25 A, 18 B). Os
 artigos S vêm primeiro. Eles estão agrupados por tema para cada semana ter uma pergunta só. A ordem é
 sugestão; Fernanda troca o que quiser. Os itens "A" e "B" entram só quando o capítulo de trabalhos
 relacionados pedir.
@@ -451,7 +451,7 @@ Conjuntos, braços e regra de decisão seguem o desenho de 24/11 (seções 5.1 a
   no artigo da PGENE601 a subseção passou a se chamar "LLM com verificação formal"). Citados no slide
   de 16-23/11, só o resumo foi lido: LLift (Li et al., OOPSLA 2024), LLM4PFA (Du et al., arXiv
   2506.10322) e ZeroFalse (Iranmanesh et al., arXiv 2510.02534); metadados em
-  `docs/escrita/referencias_candidatas_2026-11-23.bib`. Lidos e do mesmo tipo, sobre code smells: nº 8
+  `docs/literatura/referencias_candidatas_2026-11-23.bib`. Lidos e do mesmo tipo, sobre code smells: nº 8
   (Beyond Strict Rules) e nº 34 (GPT-4 vs DeepSeek). Ficaram de fora por decisão dela: IRIS ("não faz
   sentido"), Ullah et al. e ESBMC-AI (o self-healing de lá é outra coisa: repara o programa, não o
   programa de teste).
@@ -586,8 +586,8 @@ devolver o que a função real não devolve, §IV-F). Aqui, a guarda contra isso
   alcançam do que só uma chamada de fora, pela API pública, alcança. Senão, relata demais ou de
   menos.
 - Casos daqui que se encaixam: o mantenedor do pymodbus respondeu que `Log` não faz parte da API
-  pública (`docs/experimentos/scan_pymodbus_codex_2026-11-10.md`). Os 2 `CONFIRMED` do PyAthena
-  dependiam de chaves que o S3 sempre devolve (`docs/projeto/registro_scan_amazon_2026-11-22.md`).
+  pública (`docs/experimentos/scans/scan_pymodbus_codex_2026-11-10.md`). Os 2 `CONFIRMED` do PyAthena
+  dependiam de chaves que o S3 sempre devolve (`docs/experimentos/scans/registro_scan_amazon_2026-11-22.md`).
 - Aqui hoje: o scan grava quantos chamadores a função tem no repositório (`callers` em
   `src/research_pipeline/scan/pipeline.py`). Não grava se a função é pública.
 - Proposta: no relatório do scan, uma coluna com quatro valores: "alcançado por chamador do
@@ -841,7 +841,7 @@ foi conferida no código em 28/11. A coluna "proposta" é do assistente.
     ESBMC recusa derruba o programa inteiro. São 27 das 117 rejeições, pela medição de 24/11.
 - Proposta: um degrau novo na escada, antes do A. Localiza a dependência de onde vem o erro, troca
   só ela por stub e converte de novo, no máximo 2 vezes. A peça que localiza a origem é a Tarefa 1
-  de `docs/superpowers/plans/2026-11-24-niveis-de-verificacao-fase1.md` (ainda não implementada).
+  de `docs/desenho/planos/2026-11-24-niveis-de-verificacao-fase1.md` (ainda não implementada).
 - Diferença para o A: o A troca todas as dependências. Este degrau troca só a que quebrou e mantém
   mais código real.
 - Mesmas regras de sempre: `CONFIRMED` continua exigindo a reexecução no CPython, cada resultado
@@ -1397,7 +1397,7 @@ conversa. As datas e a ordem das fases são proposta do assistente. A aprovaçã
 Em 28/11/2026, Claude Code leu o PDF do *Agentic Model Checking*, conferiu cada item no código do
 pipeline e escreveu a seção "Ajustes a partir do Agentic Model Checking". A ligação entre o artigo e
 este projeto, e as propostas, são interpretação do assistente. Os mesmos dados da versão 2 foram
-corrigidos na citação em `docs/projeto/trabalhos_relacionados_2026-10-16.md` e na seção 8 do desenho.
+corrigidos na citação em `docs/literatura/trabalhos_relacionados_2026-10-16.md` e na seção 8 do desenho.
 No mesmo dia, leu partes do código do repositório do artigo e escreveu os itens 7 a 11, depois de
 conferir no pipeline o que já existe. Não rodou nenhum dos dois códigos.
 

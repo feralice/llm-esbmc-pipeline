@@ -21,7 +21,7 @@ a comparação depois:
 - **A14, evidência citada:** cada achado traz a linha copiada da função e a condição sobre as entradas
   que dispara o erro; sem as duas, o achado não é reportado.
 
-Base de leitura (já conferida em `docs/projeto/fichamento.md`, linhas 42, 50 e 51): Hannan et al. (NDSS
+Base de leitura (já conferida em `docs/literatura/fichamento.md`, linhas 42, 50 e 51): Hannan et al. (NDSS
 2026) sobre a escolha de exemplos few-shot por similaridade em detecção de vulnerabilidades; Fahad et al.
 sobre prompts de raciocínio guiado por evidência; PromptAudit sobre a sensibilidade do resultado a
 mudanças pequenas no prompt, que justifica medir uma mudança por vez.

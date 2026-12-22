@@ -1,10 +1,10 @@
 # Registro de experimentos
 
-Rodada de 10/11/2026, em andamento: [varredura do pymodbus com Codex](scan_pymodbus_codex_2026-11-10.md).
+Rodada de 10/11/2026, em andamento: [varredura do pymodbus com Codex](scans/scan_pymodbus_codex_2026-11-10.md).
 
-Rodada de 10/11/2026: [varredura do pyserial e revisão dos resultados](scan_pyserial_2026-11-10.md). A investigação dos crashes está em andamento.
+Rodada de 10/11/2026: [varredura do pyserial e revisão dos resultados](scans/scan_pyserial_2026-11-10.md). A investigação dos crashes está em andamento.
 
-Rodada de 12/11/2026: [varredura do Adafruit CircuitPython GPS pela CLI `llm-esbmc`](scan_cps_gps_2026-11-12.md). 2 confirmados pelo ESBMC, ambos com alcance a verificar.
+Rodada de 12/11/2026: [varredura do Adafruit CircuitPython GPS pela CLI `llm-esbmc`](scans/scan_cps_gps_2026-11-12.md). 2 confirmados pelo ESBMC, ambos com alcance a verificar.
 
 Toda rodada do pipeline entra aqui: o que foi, quando, com qual código, com qual comando, onde está a
 saída e o que deu. As saídas ficam em `artifacts/v2/<pasta>` (fora do git); este registro é a parte
@@ -312,7 +312,7 @@ Mudança no pipeline: a reexecução no CPython ganhou uma passada aleatória co
 programa já gerado de um caso travado; a rota (`verify/routing.py`) escolhe os braços pelo motivo do
 travamento; o orquestrador (`verify/orchestrator.py`, `scripts/v2_orchestrate.py`) aplica a rota
 sobre um relatório pronto. Código aff456c. `FUZZ_FOUND` é evidência dinâmica, contada à parte de
-`CONFIRMED`. Especificação e plano: `docs/superpowers/{specs,plans}/2026-10-06-orquestrador-harness*`.
+`CONFIRMED`. Especificação e plano: `docs/desenho/{specs,planos}/2026-10-06-orquestrador-harness*`.
 
 - **Rota dos 229 resultados distintos de `full-2026-10-05-regrounded`** (sem rodar nada): limite do
   ESBMC 140 (só a busca), falta de contexto 64 (agente Claude Code, depois a busca), harness ruim 10
@@ -784,7 +784,7 @@ Rodadas (ESBMC master 333d07cc8a, `--no-pointer-check --no-align-check`, sem LLM
   `object` (`command.script`; 87 dos 170 bugs de resultado errado analisados leem campos de parâmetro), e o
   replay testa variações das constantes de texto (`'xls'`, `'lsx'`, `'ls x'`), porque o contraexemplo do
   ESBMC não mostra o valor de `nondet_str()` (reprodutor 45; rascunho de issue em
-  `docs/projeto/rascunho_issue_nondet_str.md`). av_real_07 com propriedade escrita à mão:
+  `docs/projeto/rascunhos_issues/rascunho_issue_nondet_str.md`). av_real_07 com propriedade escrita à mão:
   **VALUE_CONFIRMED** (entrada `'xls'`: com bug True, corrigido False).
 - **Gabarito:** `dataset/harness_bugs_reais/elegiveis_0909` regenerado (o commit 1abeab7 deixou o
   subconjunto desatualizado; `test_committed_eligible_subset_matches_a_fresh_build` falhava).
@@ -1219,7 +1219,7 @@ Commit do código: d7c18ff. Régua: amostra de detecção, 48 bugs; base A5 (`de
   ou da de fora; a lição só entra no caderno (`verify/skills/reparos-aprendidos/SKILL.md`) com o "sim" da
   Fernanda, por `scripts/add_repair.py`, que confere o formato. O self-healing do lote (`verify/healing.py`) passa a
   receber as regras aprovadas no prompt, e a versão delas entra no `config_label` (a retomada do scan não mistura
-  versões do caderno). Desenho em `docs/superpowers/specs/2026-11-02-self-healing-interativo-design.md`.
+  versões do caderno). Desenho em `docs/desenho/specs/2026-11-02-self-healing-interativo-design.md`.
 - **Conferido sem LLM:** `check_preserved.py` nos 3 primeiros `UNSUPPORTED` do S6 base
   (`artifacts/v2/s6-s2-base-2026-10-29`) dá `preservado`, igual ao `target_preserved` gravado na rodada.
 - **Falta:** medir o efeito do caderno no lote (Fase 3, gasta LLM).
@@ -1227,7 +1227,7 @@ Commit do código: d7c18ff. Régua: amostra de detecção, 48 bugs; base A5 (`de
 ## Smells: ferramenta aponta, LLM filtra (02/11), sem rodada
 
 - **Pergunta:** o LLM tira os alarmes falsos de uma ferramenta de smell sem perder os reais (iSMELL, Wu et al.,
-  ASE 2024, DOI 10.1145/3691620.3695508)? Desenho em `docs/superpowers/specs/2026-11-02-smells-ferramenta-llm-design.md`.
+  ASE 2024, DOI 10.1145/3691620.3695508)? Desenho em `docs/desenho/specs/2026-11-02-smells-ferramenta-llm-design.md`.
 - **Linha de base, medida sem LLM** no PySmell rotulado à mão (`dataset/code_smell/pysmell_manual.jsonl`, 2570 itens,
   150 smells; Chen et al., SATE 2016, DOI 10.1109/SATE.2016.10): as duas heurísticas da ferramenta, juntas, apontam
   1056 itens, 139 smells reais e 917 alarmes falsos (precisão 13%, recall 93%).
@@ -1243,8 +1243,8 @@ Commit do código: d7c18ff. Régua: amostra de detecção, 48 bugs; base A5 (`de
 
 - **Pergunta:** quantas funções internas de um repo real o motor verifica, e por qual caminho? Item do Depois
   puxado antes da tag nova (decisão da Fernanda); desenho em
-  `docs/superpowers/specs/2026-11-02-funcoes-aninhadas-design.md`, plano em
-  `docs/superpowers/plans/2026-11-02-funcoes-aninhadas.md`.
+  `docs/desenho/specs/2026-11-02-funcoes-aninhadas-design.md`, plano em
+  `docs/desenho/planos/2026-11-02-funcoes-aninhadas.md`.
 - **O que entrou:** (a) quando cada definição no caminho chama a próxima, o motor entra pela função de fora e as
   variáveis capturadas recebem os valores do código real (transform `nested_entry_via_outer:`); (b) sem chamada
   direta (callback, função devolvida) segue o levantamento de 15/10. A validação (`target_preserved`, sonda do S1,
@@ -1266,7 +1266,7 @@ Commit do código: d7c18ff. Régua: amostra de detecção, 48 bugs; base A5 (`de
 
 ## Congelamento (02/11): versão usada daqui em diante
 
-- **Tag:** `v2-congelado-2026-11` (S4 do `docs/projeto/PLANO_2026-10-19.md`). Toda rodada da Fase 3, da
+- **Tag:** `v2-congelado-2026-11` (S4 do `docs/historico/planejamento/PLANO_2026-10-19.md`). Toda rodada da Fase 3, da
   disciplina PGENE601 e dos repos reais usa esta versão; mudança no pipeline depois disso vira variante medida
   contra ela.
 - **ESBMC:** master `d520a903aef7f9585355e07e1fb92cb16982c588` (31/10), `~/esbmc-master/build-bw`, ESBMC 8.6.0,
@@ -1455,7 +1455,7 @@ executada sem quebrar ali).
 - **Data:** 04 e 05/11/2026. **Base:** `dc64068` (branch `feat/harness-de-agente`). Feitas por agentes de IA
   (Claude) em cinco lotes, em worktrees isolados, e juntadas no checkout principal em 05/11; os commits deste
   registro são os que vêm logo depois de `dc64068`.
-- **Lista e lotes:** `docs/projeto/PLANO_2026-10-19.md`, seção "Melhorias encontradas em 04/11". O que cada
+- **Lista e lotes:** `docs/historico/planejamento/PLANO_2026-10-19.md`, seção "Melhorias encontradas em 04/11". O que cada
   item mudou, os testes e as medições (com comando) estão em `docs/experimentos/melhorias_2026-11-04/lote_{A..E}.md`.
 - **Medições:** só no ESBMC congelado `d520a903ae` e sem LLM paga. Destaques: parar no limite da assinatura
   (código de saída 3, retomável); guarda de atributo `None` mantida porque sem ela 3 confirmações se perdem
@@ -1608,7 +1608,7 @@ executada sem quebrar ali).
   3. Passo de revisão de hipóteses, **desligado por padrão** (`--review-threshold NOTA`): um segundo LLM dá nota de 0 a 10
      a cada hipótese; abaixo do corte ela não vai à especificação nem ao ESBMC. Erro do revisor mantém a hipótese. Notas e
      decisão ficam no checkpoint (retomada não repete chamadas); descartadas vão a `review_dropped` no relatório.
-     Plano: `docs/superpowers/plans/2026-11-07-passo-de-revisao-de-hipoteses.md`. Ainda sem corte escolhido e sem medição.
+     Plano: `docs/desenho/planos/2026-11-07-passo-de-revisao-de-hipoteses.md`. Ainda sem corte escolhido e sem medição.
   4. Ferramentas: `scripts/calibrate_review.py` (corte mais alto que não perde nenhum bug conhecido, divisão por projeto),
      `scripts/make_review_sample.py` (100 bugs da V2 de projetos fora da disciplina; testado, não rodado),
      `scripts/compare_runs.py` (comparação de duas rodadas).
@@ -1826,8 +1826,8 @@ Na tentativa de restabelecer o disco, os eventos do Windows mostraram repetidos 
 
 Escrito em 26/11/2026, depois das rodadas, para registrar versões que faltavam aqui. Não substitui os registros de cada rodada.
 
-- **Scans de CPS de 17/11.** DonkeyCar, SimGlucose, MAVSDK-Python, CARLA (PythonAPI), PyModbus, python-control, MAVProxy e Oh So Smart. Executados pelo Codex, com poucas funções por projeto e `--heal error`. Modelo: Sonnet (confirmado pela Fernanda em 26/11). ESBMC: 8.6.0, segundo o cabeçalho dos logs nas pastas `artifacts/scan_*`; o commit do ESBMC não foi registrado. Detalhes e hashes dos projetos: `docs/projeto/registro_scan_cps_2026-11-17.md`.
-- **Scans de CPS de 18/11.** gpiozero, paho-mqtt, python-snap7, canopen, enviro, cantools, python-can e pyvisa (e GPS, de 12/11), em `artifacts/cps/<projeto>/`. Seleção por PageRank (`scan_selection.json`), 20 funções por projeto, variantes A1, A2 e A12, verificação pelo agente (Claude Code com o plugin do ESBMC). Modelo: Sonnet. ESBMC: 8.6.0 pelos logs; commit não registrado. Pipeline: commit `4e60a6a` no gpiozero e `a5b56ab` no pyvisa, segundo `docs/projeto/registro_scan_cps_2026-11-18.md`; nos demais não conferido.
+- **Scans de CPS de 17/11.** DonkeyCar, SimGlucose, MAVSDK-Python, CARLA (PythonAPI), PyModbus, python-control, MAVProxy e Oh So Smart. Executados pelo Codex, com poucas funções por projeto e `--heal error`. Modelo: Sonnet (confirmado pela Fernanda em 26/11). ESBMC: 8.6.0, segundo o cabeçalho dos logs nas pastas `artifacts/scan_*`; o commit do ESBMC não foi registrado. Detalhes e hashes dos projetos: `docs/experimentos/scans/registro_scan_cps_2026-11-17.md`.
+- **Scans de CPS de 18/11.** gpiozero, paho-mqtt, python-snap7, canopen, enviro, cantools, python-can e pyvisa (e GPS, de 12/11), em `artifacts/cps/<projeto>/`. Seleção por PageRank (`scan_selection.json`), 20 funções por projeto, variantes A1, A2 e A12, verificação pelo agente (Claude Code com o plugin do ESBMC). Modelo: Sonnet. ESBMC: 8.6.0 pelos logs; commit não registrado. Pipeline: commit `4e60a6a` no gpiozero e `a5b56ab` no pyvisa, segundo `docs/experimentos/scans/registro_scan_cps_2026-11-18.md`; nos demais não conferido.
 - **Pylint nos 47 (23/11).** Pylint 4.1.4, modos padrão e `-E`, sem ESBMC e sem LLM. Saída em `artifacts/pgene601/pylint-2026-11-23/` (`RESUMO.md`); script `scripts/pgene601_pylint_baseline.py`.
 - **Reprodução das issues em terceiros (24 e 25/11).** Harness escrito à mão, sem LLM, em `artifacts/pgene601/reproducao_issues_2026-11-25/`. ESBMC: binário de `~/esbmc-master/build`, que se identifica como 8.7.0 e foi compilado em 23/11 às 11:02 (o mesmo dos scans da Amazon de 22 e 23/11). Commit provável: master `b344afde66`, que era o HEAD do checkout desde as 10:50 do mesmo dia, segundo o reflog do `~/esbmc-master` (conferido em 26/11); o binário não grava o commit.
 

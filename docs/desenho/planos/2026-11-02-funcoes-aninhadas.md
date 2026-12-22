@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, `ast`, pytest.
 
-**Spec:** `docs/superpowers/specs/2026-11-02-funcoes-aninhadas-design.md`
+**Spec:** `docs/desenho/specs/2026-11-02-funcoes-aninhadas-design.md`
 
 ## Global Constraints
 
@@ -167,7 +167,7 @@ def test_nested_sync_functions_are_selectable_and_async_ones_are_not(tmp_path):
 
 **Files:**
 - Create: `scripts/nested_grounding_census.py`
-- Modify: `docs/experimentos/README.md`, `docs/projeto/PLANO_2026-10-19.md` (item sai do Depois)
+- Modify: `docs/experimentos/README.md`, `docs/historico/planejamento/PLANO_2026-10-19.md` (item sai do Depois)
 
 **Interfaces:**
 - Consumes: `build_graph`, `ground`, `BugHypothesis`.

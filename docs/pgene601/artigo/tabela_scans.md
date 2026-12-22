@@ -10,7 +10,7 @@ Levantamento dos arquivos existentes, preparado com apoio do Codex. As contagens
 | aws-glue-samples, `/mnt/e/scan_amazon/glue_haiku_lote1/` | `406ae649637555548e174c07a5f923e5b4003ca0` | 15 | 16 | `CONFIRMED` 1, `UNVALIDATED` 2, `OTHER_FAILURE` 3, `LLM_ONLY` 10 | `haiku`; backend não conferido | detecção 74.322 tokens; verificação 66.922; custo registrado 0, modo de cobrança não conferido |
 | aws-secrets-manager-rotation-lambdas, `/mnt/e/scan_amazon/rotation_haiku_lote1/` | não preenchido | em andamento | em andamento | em andamento | não preenchido | não preenchido |
 
-Fontes: `scan_summary.md` e `scan_report.json` de cada pasta com resultado; para pymodbus, `docs/experimentos/scan_pymodbus_codex_2026-11-10.md`. Rotation não tinha `scan_summary.md` na conferência. No pymodbus, o checkpoint atual contém detecção parcial e nenhum veredito; arquivos `scan_verify_discarded_*.json` preservam tentativas anteriores, que não devem ser somadas. O registro descreve outros resultados parciais, mas não localizei um relatório JSON completo para eles.
+Fontes: `scan_summary.md` e `scan_report.json` de cada pasta com resultado; para pymodbus, `docs/experimentos/scans/scan_pymodbus_codex_2026-11-10.md`. Rotation não tinha `scan_summary.md` na conferência. No pymodbus, o checkpoint atual contém detecção parcial e nenhum veredito; arquivos `scan_verify_discarded_*.json` preservam tentativas anteriores, que não devem ser somadas. O registro descreve outros resultados parciais, mas não localizei um relatório JSON completo para eles.
 
 ## Análise das hipóteses
 

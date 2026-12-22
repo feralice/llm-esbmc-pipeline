@@ -8,7 +8,7 @@
 
 **Tecnologias:** Python 3.11+, análise AST existente, leitura de JSON e análise de nós YAML sem executar construtores. Para YAML, prever dependência opcional `PyYAML>=6.0` no extra `scan-context`; não instalar nada durante a preparação deste plano.
 
-**Base:** [nota com a evidência e as possíveis melhorias](../../projeto/nota_contexto_framework_scan_amazon_2026-11-11.md). As decisões de desenho abaixo são propostas técnicas da IA para avaliação de Fernanda; não são decisões científicas atribuídas a ela.
+**Base:** [nota com a evidência e as possíveis melhorias](../../experimentos/scans/nota_contexto_framework_scan_amazon_2026-11-11.md). As decisões de desenho abaixo são propostas técnicas da IA para avaliação de Fernanda; não são decisões científicas atribuídas a ela.
 
 ## Restrições gerais
 
@@ -136,6 +136,6 @@ Ficam fora: busca automática na internet, suporte geral a todos os frameworks, 
 
 Codex inspecionou o código do pipeline, a nota e os artefatos e redigiu esta proposta técnica. Não houve implementação, instalação, teste ou nova rodada de LLM/ESBMC como parte da elaboração do plano. A revisão e as decisões científicas permanecem com Fernanda.
 
-- [Nota e fontes verificadas do caso](../../projeto/nota_contexto_framework_scan_amazon_2026-11-11.md).
+- [Nota e fontes verificadas do caso](../../experimentos/scans/nota_contexto_framework_scan_amazon_2026-11-11.md).
 - [AWS: formato de entrada da integração proxy](https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html#api-gateway-simple-proxy-for-lambda-input-format).
 - [AWS SAM: integração proxy padrão](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-using-start-api.html).

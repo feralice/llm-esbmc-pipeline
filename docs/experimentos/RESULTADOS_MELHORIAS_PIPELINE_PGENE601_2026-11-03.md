@@ -66,7 +66,7 @@ precisa ser determinística e conferir que preserva a expressão suspeita e o co
 
 Um terceiro caso MAVProxy (`945a54672935`) produziu uma falha interna do ESBMC/solver com uma tupla
 opcional. Reproduzi a falha com 18 linhas em `artifacts/pgene601/melhorias-2026-11-03/esbmc_issue_repro.py`.
-O rascunho para uma issue está em `docs/experimentos/ISSUE_ESBMC_OPTIONAL_TUPLE_DRAFT.md`.
+O rascunho para uma issue está em `docs/projeto/rascunhos_issues/ISSUE_ESBMC_OPTIONAL_TUPLE_DRAFT.md`.
 **Nenhuma issue foi aberta.**
 
 **Uso de IA neste registro:** Codex auxiliou a executar comandos, conferir logs, calcular as tabelas e redigir

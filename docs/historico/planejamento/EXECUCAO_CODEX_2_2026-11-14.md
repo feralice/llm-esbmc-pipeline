@@ -1,6 +1,6 @@
 # Execução técnica do plano 2 de 14/11/2026
 
-Plano: `docs/projeto/PLANO_CODEX_2_2026-11-14.md`.
+Plano: `docs/historico/planejamento/PLANO_CODEX_2_2026-11-14.md`.
 
 P1, P2, P3 e P5 estão implementadas. O script de atualização da seção 5 foi preparado, sem executar a atualização. A entrega para neste ponto, conforme a seção 6 do plano. O ESBMC não foi atualizado ou recompilado. Nenhuma chamada à LLM, scan, rodada real, commit, tag ou envio ao GitHub foi feito.
 

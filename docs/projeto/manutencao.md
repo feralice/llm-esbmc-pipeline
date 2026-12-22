@@ -3,7 +3,7 @@
 O plano implementado parte da [auditoria de qualidade](../audits/code_quality_review.md),
 medida no snapshot `40f72ae`. As correções foram aplicadas sobre `ade6f14`, preservando
 o trabalho de telemetria concluído nessa branch. O plano detalhado e suas condições
-ficam em [2026-11-11-code-quality-implementation.md](../superpowers/plans/2026-11-11-code-quality-implementation.md).
+ficam em [2026-11-11-code-quality-implementation.md](../desenho/planos/2026-11-11-code-quality-implementation.md).
 
 ## Verificação
 

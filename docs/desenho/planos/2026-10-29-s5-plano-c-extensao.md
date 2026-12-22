@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, pytest, Claude Code (`.claude/commands/`), `claude -p` (assinatura).
 
-**Spec:** item 12 de `docs/projeto/PLANO_2026-10-19.md` (extensão, decisão de 28/10) e o pedido dela de 28/10: "mesmo se o ESBMC não conseguir confirmar, vai trazer o que a LLM viu", em duas partes rotuladas.
+**Spec:** item 12 de `docs/historico/planejamento/PLANO_2026-10-19.md` (extensão, decisão de 28/10) e o pedido dela de 28/10: "mesmo se o ESBMC não conseguir confirmar, vai trazer o que a LLM viu", em duas partes rotuladas.
 
 ## Global Constraints
 

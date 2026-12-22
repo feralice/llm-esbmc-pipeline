@@ -34,7 +34,7 @@ não há justificativa, com essa evidência, para abrir issue no sample.
    do projeto. Quando faltar evidência, registrar a pendência, sem inventar precondições nem apagar o achado.
 
 Os dois casos têm a mesma causa de contexto; não constituem medição de precisão nem demonstram ganho
-de uma mudança futura. Relaciona-se à [proposta sobre estado alcançável](proposta_veredito_estado_alcancavel_2026-11-10.md).
+de uma mudança futura. Relaciona-se à [proposta sobre estado alcançável](../../historico/planejamento/proposta_veredito_estado_alcancavel_2026-11-10.md).
 
 ## Fontes e limites
 

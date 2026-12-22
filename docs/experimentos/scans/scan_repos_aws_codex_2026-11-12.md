@@ -40,7 +40,7 @@ Comandos principais:
    `/home/fernanda/amazon_scan/sam-python-crud-sample`. Piloto anterior, 5 funções. Dois candidatos
    sobre `message['httpMethod']` tiveram `CONFIRMED` no harness, mas dependiam de eventos sem essa
    chave; o `template.yaml` configura API Gateway e fornece a chave. A nota
-   `docs/projeto/nota_contexto_framework_scan_amazon_2026-11-11.md` conclui que os candidatos não
+   `docs/experimentos/scans/nota_contexto_framework_scan_amazon_2026-11-11.md` conclui que os candidatos não
    demonstravam falha nas rotas configuradas. Sem issue aberta.
 
 2. `aws-samples/aws-secrets-manager-rotation-lambdas`, checkout em

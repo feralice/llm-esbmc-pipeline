@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, pytest.
 
-**Spec:** itens 9a, 9b e 9c de `docs/projeto/PLANO_2026-10-19.md` (revisão do scan de 27/10) e o minor adiado do plano C (caminho no relatório), pedidos pela Fernanda em 29/10 antes do congelamento.
+**Spec:** itens 9a, 9b e 9c de `docs/historico/planejamento/PLANO_2026-10-19.md` (revisão do scan de 27/10) e o minor adiado do plano C (caminho no relatório), pedidos pela Fernanda em 29/10 antes do congelamento.
 
 ## Global Constraints
 

@@ -20,7 +20,7 @@ Só aponta onde estão os dados. O texto é da autora.
 | Custo e reparo | 28,4 milhões de tokens na rodada de 14/11; regra que interrompe o reparo; simulação | `artifacts/pgene601/ruido-2026-11-14-r1/v2_checkpoint.json` (telemetria), commit `f55cc5a` |
 | Discussão | por que param (bytearray, array.array, crashes) | `docs/projeto/possiveis_problemas/README.md` |
 | Scan | pymodbus antes dos consertos, 3 bugs de referência | `artifacts/scan_pymodbus_2026-11-09/` |
-| Scan, pymodbus | rodada Codex parcial e análise das hipóteses | `docs/pgene601/artigo/tabela_scans.md`, `docs/experimentos/scan_pymodbus_codex_2026-11-10.md`, `artifacts/scan_pymodbus_codex_2026-11-10/` |
+| Scan, pymodbus | rodada Codex parcial e análise das hipóteses | `docs/pgene601/artigo/tabela_scans.md`, `docs/experimentos/scans/scan_pymodbus_codex_2026-11-10.md`, `artifacts/scan_pymodbus_codex_2026-11-10/` |
 | Scan, pyserial | resultado e análise das hipóteses | `docs/pgene601/artigo/tabela_scans.md`, `artifacts/scan_pyserial_2026-11-10/scan_summary.md`, `scan_report.json` |
 | Scan, aws-cost-explorer-report | resultado | `docs/pgene601/artigo/tabela_scans.md`, `/mnt/e/scan_amazon/cost-explorer_2026-11-10/scan_summary.md`, `scan_report.json` |
 | Scan, aws-glue-samples | resultado e análise das hipóteses | `docs/pgene601/artigo/tabela_scans.md`, `/mnt/e/scan_amazon/glue_haiku_lote1/scan_summary.md`, `scan_report.json` |

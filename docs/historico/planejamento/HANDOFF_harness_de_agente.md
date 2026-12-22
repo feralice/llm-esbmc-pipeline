@@ -3,8 +3,8 @@
 Documento para abrir uma sessão nova e continuar de onde paramos. Ler antes de qualquer coisa:
 
 1. este arquivo;
-2. o desenho: [`docs/desenho/specs/2026-10-22-harness-de-agente-design.md`](../desenho/specs/2026-10-22-harness-de-agente-design.md);
-3. o plano: [`docs/desenho/planos/2026-10-22-harness-de-agente.md`](../desenho/planos/2026-10-22-harness-de-agente.md).
+2. o desenho: [`docs/desenho/specs/2026-10-22-harness-de-agente-design.md`](../../desenho/specs/2026-10-22-harness-de-agente-design.md);
+3. o plano: [`docs/desenho/planos/2026-10-22-harness-de-agente.md`](../../desenho/planos/2026-10-22-harness-de-agente.md).
 
 ## Onde trabalhar
 
@@ -48,7 +48,7 @@ Documento para abrir uma sessão nova e continuar de onde paramos. Ler antes de 
   - `~/esbmc-master/build`: tem um patch local de `async` (não commitado) de outra sessão. **Não usar para medir.**
     O `~/esbmc-master/esbmc.sh` e o `esbmc` do PATH ainda apontam para ele; trocar é o passo 1 da Tarefa 1.
   - Patches no ESBMC devem ser feitos em outro checkout, nunca no `~/esbmc-master`.
-- **Reprodutores de limites do ESBMC:** [`possiveis_problemas/`](possiveis_problemas/). 23 prontos para issue, com 21
+- **Reprodutores de limites do ESBMC:** [`possiveis_problemas/`](../../projeto/possiveis_problemas). 23 prontos para issue, com 21
   rascunhos em `possiveis_problemas/issues/`. Nenhuma issue foi aberta: abrir só com confirmação dela, um por um.
 - **Teste A/B** (5 bugs reais em que o pipeline parou em `UNSUPPORTED`), resultados em
   `artifacts/v2/teste-ab-2026-10-22/` (fora do git):

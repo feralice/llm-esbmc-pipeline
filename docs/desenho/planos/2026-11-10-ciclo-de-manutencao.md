@@ -8,7 +8,7 @@
 
 **Tecnologias:** Python 3.12, pytest, `gh` (busca de issues, injetável nos testes), ESBMC 8.6.0 do build em `~/esbmc-master/build-bw`.
 
-**Desenho de origem:** conversa de 10/11/2026 com a Fernanda (auto-incrementável, sem perder tempo ajeitando, LLM ajuda mas com trava) e `docs/projeto/proposta_veredito_estado_alcancavel_2026-11-10.md`.
+**Desenho de origem:** conversa de 10/11/2026 com a Fernanda (auto-incrementável, sem perder tempo ajeitando, LLM ajuda mas com trava) e `docs/historico/planejamento/proposta_veredito_estado_alcancavel_2026-11-10.md`.
 
 ## Restrições globais
 
@@ -38,7 +38,7 @@
 ### Tarefa 0: Literatura antes de fechar o portão
 
 **Arquivos:**
-- Criar: `docs/projeto/literatura_auto_melhoria.md`
+- Criar: `docs/literatura/literatura_auto_melhoria.md`
 
 **Entrega:** notas de leitura (1 página) sobre agentes que se auto-aperfeiçoam com avaliação e sobre sobreajuste ao conjunto de avaliação, com fonte ao lado de cada ideia.
 

@@ -1,4 +1,4 @@
-"""LLM as judge over a finished detection run (step 7 of docs/projeto/PLANO_2026-10-19.md).
+"""LLM as judge over a finished detection run (step 7 of docs/historico/planejamento/PLANO_2026-10-19.md).
 
 One call per function: the judge sees the code and the detector's hypotheses, and for each one must build a
 concrete input that gets past the function's guards and causes the failure (evidence-based judging, Du et al.,

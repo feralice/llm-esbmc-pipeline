@@ -63,7 +63,7 @@ Nenhum dos três deve ser apagado sem a autora dizer. Eles parecem ferramentas d
 ### 3.5 Raiz do repositório
 
 - `analise-verificao-formal.md` (15 KB, versionado): revisão de laboratórios de verificação formal em outras universidades. Não é código. Candidato a `docs/` ou ao `archive/`.
-- `kbs2026.pdf` (10 MB, versionado): PDF citado em `docs/projeto/notas_pyra_2026-11-09.md`. Arquivo grande na raiz. Candidato a `docs/referencias/` ou ao Git LFS se o repo for público.
+- `kbs2026.pdf` (10 MB, versionado): PDF citado em `docs/literatura/notas_pyra_2026-11-09.md`. Arquivo grande na raiz. Candidato a `docs/referencias/` ou ao Git LFS se o repo for público.
 - `UFAM-2026-Cordeiro.pdf` (1,7 MB, versionado): não encontrei referência no repo. Precisa de confirmação de para que serve.
 - `Diretrizes para o Uso de LLMs na Escrita da Dissertação_vfinal.pdf`: referenciado pelo `CLAUDE.md` do projeto. Manter.
 - `teste.py`: lixo ignorado pelo git. Pode apagar (decisão).
@@ -84,7 +84,7 @@ Nenhum dos três deve ser apagado sem a autora dizer. Eles parecem ferramentas d
 
 - Tags `harness-freeze-2026-10-15`, `v2`, `v2-congelado-2026-11*`.
 - `dataset/` inteiro, `reports/json/`, `archive/`, `outputs/`, `artifacts/`, `logs/`.
-- `docs/experimentos/` e `docs/projeto/PLANO_2026-10-19.md`.
+- `docs/experimentos/` e `docs/historico/planejamento/PLANO_2026-10-19.md`.
 - Os 51 arquivos em `verify/probes/` (são carregadas pela tupla `PROBES` em `capabilities.py`).
 - Os três PDFs de referência, até a autora decidir o destino.
 

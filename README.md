@@ -109,9 +109,10 @@ PYTHONPATH=src .venv/bin/python -u src/main.py --mode scan \
   --scan-rank pagerank --scan-limit 40 \
   --scan-repository-context evidence \
   --backend claude_cli --synth-backend claude_cli --model sonnet \
-  --esbmc-command "${LLM_ESBMC:-$HOME/esbmc-oficial-v8.8/esbmc.sh}" \
   --bound 5 --timeout 180 --yes
 ```
+
+Sem `--esbmc-command`, o pipeline procura o ESBMC nesta ordem: variável `LLM_ESBMC`, `~/esbmc-master/esbmc.sh` (o mais novo, usado nos experimentos), `~/esbmc-oficial-v8.8/esbmc.sh` (instalado por `extension/instalar.sh`) e o `esbmc` do `PATH`.
 
 Opções úteis: `--scan-duplicates` (busca issues/PRs no GitHub via `gh`), `--scan-skip N`, `--scan-only FUNÇÃO`, `--scan-focus "texto"`, `--scan-verify agent`, `--cpython-fallback`, `--workers N`.
 
@@ -177,9 +178,10 @@ llm-esbmc-pipeline/
 │       └── verify/                 # Motor determinístico, escada, filtros, CPython confinado, relatórios MD/HTML
 ├── extension/                      # Extensão /verify e instalador (extension/instalar.sh)
 ├── dataset/                        # Datasets com gabarito e versões corrigidas (ver dataset/README.md)
-├── scripts/                        # Auditoria, mapas, reavaliação sem LLM, custo de rodadas
+├── scripts/                        # Rodadas, auditoria, mapas e custo (índice em scripts/README.md)
 ├── tests/                          # Suíte de testes offline (pytest)
-├── docs/                           # Desenho, experimentos, histórico V1/V2 e documentação do projeto
+├── docs/                           # Documentação por assunto (índice em docs/README.md)
+├── archive/                        # Resultados brutos da V1 (só histórico)
 ├── CITATION.cff                    # Metadados acadêmicos para citação
 ├── pyproject.toml                  # Empacotamento Python, ruff e mypy
 └── requirements.txt                # Dependências mínimas (python-dotenv, networkx, pytest)
@@ -200,6 +202,8 @@ make check        # ruff check + mypy + pytest (offline, sem chamadas pagas)
 
 | Documento | Conteúdo |
 |---|---|
+| [`docs/README.md`](docs/README.md) | Índice de toda a documentação |
+| [`scripts/README.md`](scripts/README.md) | Índice dos scripts, com aviso de quais gastam LLM |
 | [`TUTORIAL.md`](TUTORIAL.md) | Passo a passo de instalação, modos e backends |
 | [`REPRODUCAO.md`](REPRODUCAO.md) | Roteiro de reprodução científica em 3 níveis |
 | [`extension/README.md`](extension/README.md) | Uso da extensão `/verify` no Claude Code |

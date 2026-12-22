@@ -13,7 +13,7 @@ Este arquivo registra o estado observado nesta sessão para outra IA continuar. 
 
 ## Decisões de Fernanda e limites
 
-- Fazer **todas as melhorias do plano antes dos experimentos**, nesta ordem: **8a, 8b, 8c, grafo consultável, extensão e Codex**. A varredura adicional de 04/11 encontrou 25 melhorias técnicas, listadas em `docs/projeto/PLANO_2026-10-19.md`, seção “Melhorias encontradas em 04/11”; elas foram distribuídas em lotes A a E e ainda precisam ser integradas.
+- Fazer **todas as melhorias do plano antes dos experimentos**, nesta ordem: **8a, 8b, 8c, grafo consultável, extensão e Codex**. A varredura adicional de 04/11 encontrou 25 melhorias técnicas, listadas em `docs/historico/planejamento/PLANO_2026-10-19.md`, seção “Melhorias encontradas em 04/11”; elas foram distribuídas em lotes A a E e ainda precisam ser integradas.
 - Preservar como referência a tag `v2-congelado-2026-11b` e o ESBMC `d520a903ae`. Melhorias posteriores são variantes a comparar com essa referência; fazer um novo congelamento somente depois de concluí-las.
 - O self-healing continua corrigindo o harness; `--heal error+kb` é o padrão decidido para `--mode hybrid` e scan. A nota anterior de 03/11 foi ajustada em `docs/experimentos/README.md`.
 - Não fazer commit sem pedido explícito. Não iniciar chamadas pagas de LLM/API sem autorização. Não mexer em `~/esbmc-master`, pois sustenta o binário congelado e a referência do pipeline. Não abrir PR da issue #9843 sem mostrar antes os resultados a Fernanda.
@@ -22,7 +22,7 @@ Este arquivo registra o estado observado nesta sessão para outra IA continuar. 
 ## Estado observado do repositório principal
 
 - Diretório: `/home/fernanda/mestrado/llm_esbmc`; branch `feat/harness-de-agente`; `git worktree list` mostrou HEAD `dc64068`. A mudança de HEAD em relação ao início da conversa deve ser investigada antes de integrar alterações.
-- Alterações locais: `docs/projeto/PLANO_2026-10-19.md` (tabela dos 25 itens) e `docs/experimentos/README.md` (decisão sobre self-healing). Há dois PDFs não rastreados na raiz; preservar, sem remover nem adicionar automaticamente.
+- Alterações locais: `docs/historico/planejamento/PLANO_2026-10-19.md` (tabela dos 25 itens) e `docs/experimentos/README.md` (decisão sobre self-healing). Há dois PDFs não rastreados na raiz; preservar, sem remover nem adicionar automaticamente.
 - A pasta `docs/experimentos/melhorias_2026-11-04/` ainda não existe no worktree principal. Os relatórios B e E estão **nos worktrees dos agentes**, não integrados.
 - Nenhuma suíte integrada foi executada nesta sessão e os cinco lotes não foram revisados em conjunto. Não anunciar as 25 melhorias como concluídas.
 
@@ -57,7 +57,7 @@ O relatório B informa que, apesar de sondas no ESBMC congelado, **funções `as
 
 ## Consulta rápida
 
-- Plano: `docs/projeto/PLANO_2026-10-19.md`.
+- Plano: `docs/historico/planejamento/PLANO_2026-10-19.md`.
 - Histórico de experimentos: `docs/experimentos/README.md`.
-- Desenho anterior do harness: `docs/projeto/HANDOFF_harness_de_agente.md` (histórico antigo; várias informações de estado nele estão desatualizadas).
+- Desenho anterior do harness: `docs/historico/planejamento/HANDOFF_harness_de_agente.md` (histórico antigo; várias informações de estado nele estão desatualizadas).
 - Reprodutor da #9843: `docs/projeto/possiveis_problemas/69_tupla_opcional_comparada.py` e os diretórios `regression/python/github_9843*` do worktree ESBMC.

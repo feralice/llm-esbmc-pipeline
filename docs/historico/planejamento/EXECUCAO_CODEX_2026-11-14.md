@@ -1,6 +1,6 @@
 # Execução técnica do plano de 14/11/2026
 
-Plano: `docs/projeto/PLANO_CODEX_2026-11-14.md`.
+Plano: `docs/historico/planejamento/PLANO_CODEX_2026-11-14.md`.
 Estado: M1, M2 e M3 implementadas e verificadas nos arquivos afetados. O congelamento ainda não foi realizado.
 
 ## O que mudou

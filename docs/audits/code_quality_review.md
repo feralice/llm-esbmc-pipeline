@@ -401,7 +401,7 @@ Não há evidência verificada de dependência vulnerável nesta análise. Sem b
 | `docs/projeto/HANDOFF*.md` antigos | **Mover para arquivo histórico, condicionado** | Distinguir instrução vigente de registro e preservar links; criar índice pode bastar |
 | `docs/projeto/rascunho_issue_*.md` | **Requer investigação adicional** | Publicação das issues não foi confirmada; não supor obsolescência |
 | `analise-verificao-formal.md`, 15.477 bytes | **Mover para documentação/histórico, condicionado** | Texto acadêmico; organizar sem apagar conteúdo nem atribuir obsolescência sem confirmação |
-| `kbs2026.pdf`, 10.169.637 bytes | **Manter; organização opcional** | Referenciado em `docs/projeto/notas_pyra_2026-11-09.md:3`; tamanho na raiz não justifica apagar/migrar histórico |
+| `kbs2026.pdf`, 10.169.637 bytes | **Manter; organização opcional** | Referenciado em `docs/literatura/notas_pyra_2026-11-09.md:3`; tamanho na raiz não justifica apagar/migrar histórico |
 | `UFAM-2026-Cordeiro.pdf`, 1.703.726 bytes | **Requer investigação adicional** | Finalidade não confirmada; manter até esclarecer |
 | PDF de diretrizes acadêmicas, 164.800 bytes | **Manter** | Fonte das instruções de escrita |
 | `teste.py`, scratch/cache/bytecode locais | **Candidato à remoção condicionada** | `teste.py` é ignorado e não está no snapshot; confirmar conteúdo/autoria/valor antes de qualquer ação |

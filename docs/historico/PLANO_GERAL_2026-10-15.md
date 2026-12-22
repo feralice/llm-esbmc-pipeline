@@ -163,7 +163,7 @@ escolha de LLM (com fallback quando um limite acaba).
 - Rascunhos de issue para o Lucas a partir dos reprodutores 19 a 44.
 - 47 bugs da disciplina PGENE601.
 - Harness de desenvolvimento no Claude Code (skills/agentes do próprio projeto).
-- Issue do `nondet_str()` sem valor no contraexemplo: rascunho pronto em `docs/projeto/rascunho_issue_nondet_str.md` (reprodutor 45, confirmado na v8.6), a Fernanda vai falar com o Lucas. O pipeline contorna com o witness do `--generate-pytest-testcase`.
+- Issue do `nondet_str()` sem valor no contraexemplo: rascunho pronto em `docs/projeto/rascunhos_issues/rascunho_issue_nondet_str.md` (reprodutor 45, confirmado na v8.6), a Fernanda vai falar com o Lucas. O pipeline contorna com o witness do `--generate-pytest-testcase`.
 - Reescrita da linha recusada por LLM, guiada pelos testes de regressão do ESBMC e validada por testes
   diferenciais (antigo "2b"/nível 1): só se o piloto da semana 2 mostrar que vale.
 - Modelos de operações de biblioteca gerados por LLM (nível 2): só para operações compartilhadas por vários bugs.
