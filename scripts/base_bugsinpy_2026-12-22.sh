@@ -5,6 +5,7 @@
 #   CONJUNTO: bloco_00 a bloco_13, de docs/experimentos/amostras/bugsinpy_blocos_2026-12-22.json
 #   MODELO: claude-sonnet-5-5 ou claude-opus-5-5, o mesmo na detecção e na síntese
 #   VARIANTES: padrão A1,A2; qualquer outra vai para uma pasta própria
+#   OUT_ROOT: pasta dos resultados, para rodar de uma cópia congelada (worktree) do projeto
 # GASTA COTA da assinatura. DRY=1 só mostra a configuração. Cota esgotada (código 3): espera 30 min e retoma.
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -16,7 +17,7 @@ VARIANTS=${4:-A1,A2}
 PY=${PY:-.venv/bin/python}
 ESBMC=${LLM_ESBMC:-$HOME/esbmc-master/esbmc.sh}
 D=dataset/bugs_reais
-OUT=artifacts/bugsinpy_2026-12-22/${SET}-${MODEL#claude-}-${VARIANTS//,/+}-r$REP
+OUT=${OUT_ROOT:-artifacts}/bugsinpy_2026-12-22/${SET}-${MODEL#claude-}-${VARIANTS//,/+}-r$REP
 mapfile -t files < <("$PY" -c 'import json,sys; print("\n".join(f"dataset/bugs_reais/funcao_com_bug/{i}.py" for i in json.load(open("docs/experimentos/amostras/bugsinpy_blocos_2026-12-22.json"))[sys.argv[1]]))' "$SET")
 [[ ${#files[@]} -gt 0 && -f ${files[0]} ]] || { echo "conjunto vazio: $SET" >&2; exit 1; }
 args=(--mode hybrid --v2-stage end-to-end --input "${files[@]}" --ground-truth $D/ground_truths.json

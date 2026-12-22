@@ -1968,3 +1968,7 @@ as melhorias do pipeline e do ESBMC. O desenho em blocos é do assistente.
   `artifacts/bugsinpy_2026-12-22/`.
 - **Limites.** Bloco usado para melhorar o pipeline vira conjunto de desenvolvimento e não serve de teste final. Blocos rodados com versões
   diferentes do pipeline não se somam. Uma execução por modelo não mede o ruído.
+- **Mudança de 22/12, antes dos blocos 01 a 13.** Fernanda: "mas deve confirmar dos dois tipos" e "vamos usar o bugsinpy completo pra rodar
+  tudo e testar exaustivamente". Os blocos 01 a 13 rodam com A1,A2,A15 (exceção e resultado errado), em fila
+  (`scripts/fila_bugsinpy_2026-12-22.sh`), de uma cópia congelada em `../llm_esbmc_rodada`. O bloco 00 fica com A1,A2 e não se soma aos outros.
+- **Consequência.** Os 258 bugs passam a ser conjunto de desenvolvimento. O teste final da quali precisa de bugs de fora deles.
