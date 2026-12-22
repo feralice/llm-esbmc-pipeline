@@ -522,3 +522,12 @@ def test_bytearray_optional_int_parameter_becomes_int_list():
     text, _ = rewrite_compat(source, parameter_types={"read": {"n": "int | None"}})
     assert "buf = [0] * n" in text
     assert transforms == ["compat_bytearray:1"]
+
+
+def test_the_end_path_helper_is_defined_before_the_call_that_runs_the_program():
+    # ESBMC 8.9, like CPython, raises NameError for a function defined below the module-level call that needs it.
+    source = CUT.replace("def f(xs, n):", "def f(xs, n) -> int:") + "\n\n_esbmc_main()\n"
+    cut, _ = cut_after_suspect(source, "f", ((8, 8),))
+    lines, before = cut.splitlines(), source.splitlines()
+    helper = next(i for i, line in enumerate(lines) if line.startswith("def _esbmc_end_path()"))
+    assert helper < lines.index("_esbmc_main()") == before.index("_esbmc_main()") and len(lines) == len(before)

@@ -1972,3 +1972,11 @@ as melhorias do pipeline e do ESBMC. O desenho em blocos é do assistente.
   tudo e testar exaustivamente". Os blocos 01 a 13 rodam com A1,A2,A15 (exceção e resultado errado), em fila
   (`scripts/fila_bugsinpy_2026-12-22.sh`), de uma cópia congelada em `../llm_esbmc_rodada`. O bloco 00 fica com A1,A2 e não se soma aos outros.
 - **Consequência.** Os 258 bugs passam a ser conjunto de desenvolvimento. O teste final da quali precisa de bugs de fora deles.
+- **Bloco 00 com A1,A2 (22/12, 14h09 a 14h57, os dois modelos, saída 0; números do relatório, não auditados).** Sonnet: 13 hipóteses,
+  função certa em 9 de 10 bugs, linha em 6; 2 `CONFIRMED`, 8 `LLM_ONLY`, 2 `UNVALIDATED`, 1 `DEPENDS_ON_LIBRARY`; 805.595 tokens,
+  "equivalente a US$ 3,13". Opus: 13 hipóteses, função em 8, linha em 5; 1 `CONFIRMED`, 8 `LLM_ONLY`, 2 `UNVALIDATED`, 1 `OTHER_FAILURE`,
+  1 `ESBMC_TIMEOUT`; 503.634 tokens, "equivalente a US$ 3,97". Uma execução de cada: não diz qual modelo é melhor.
+- **Defeito do pipeline achado no bloco 00.** `cut_after_suspect` (`verify/compat.py`) punha `_esbmc_end_path` depois da chamada que roda o
+  programa. O ESBMC 8.9 acusa isso com razão como `NameError`, o que escondia o bug (ex.: `bip_scrapy_18`). Atingia 30 de 118 programas
+  do bloco. Corrigido com teste. A fila foi parada com 6 chamadas do bloco 01 (guardadas em `parciais/`) e recomeça do bloco 00, com
+  A1,A2,A15 e a correção, para os 258 terem a mesma versão.

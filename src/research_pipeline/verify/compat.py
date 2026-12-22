@@ -666,7 +666,13 @@ def cut_after_suspect(source: str, function: str, spans: tuple[tuple[int, int], 
     if not cut:
         return source, []
     if ended and not any(isinstance(n, ast.FunctionDef) and n.name == "_esbmc_end_path" for n in tree.body):
-        lines += ["", "", "def _esbmc_end_path() -> None:", "    __ESBMC_assume(False)"]
+        # On the blank line above the module-level call that runs the program: a later definition is a
+        # NameError there, and no line may move, since the replay copy keeps the same numbering.
+        last = tree.body[-1]
+        if isinstance(last, ast.Expr) and isinstance(last.value, ast.Call) and not lines[last.lineno - 2].strip():
+            lines[last.lineno - 2] = "def _esbmc_end_path() -> None: __ESBMC_assume(False)"
+        else:
+            lines += ["", "", "def _esbmc_end_path() -> None:", "    __ESBMC_assume(False)"]
     return "\n".join(lines) + "\n", [f"cut_after_suspect:{cut}"]
 
 

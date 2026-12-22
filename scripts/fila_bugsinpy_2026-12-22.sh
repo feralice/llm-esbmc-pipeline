@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fila do BugsInPy completo: blocos 01 a 13, cada um inteiro no Sonnet 5.5 e no Opus 5.5, com exceção e resultado
+# Fila do BugsInPy completo: blocos 00 a 13, cada um inteiro no Sonnet 5.5 e no Opus 5.5, com exceção e resultado
 # errado (A1,A2,A15). O modelo que começa alterna a cada bloco. Rodar de uma cópia congelada do projeto.
 # Uso: OUT_ROOT=<artifacts da pasta principal> PY=<python> scripts/fila_bugsinpy_2026-12-22.sh [bloco inicial] [final]
 # GASTA COTA da assinatura. Rodar de novo o mesmo comando pula o que terminou e retoma o que parou no meio.
@@ -9,9 +9,8 @@ root=${OUT_ROOT:?informe OUT_ROOT}/bugsinpy_2026-12-22
 mkdir -p "$root"
 log=$root/fila.log
 say() { echo "$(date -Is) $*" | tee -a "$log"; }
-while systemctl --user is-active -q bugsinpy-bloco00; do sleep 30; done
 say "início: pipeline $(git rev-parse HEAD)"
-for n in $(seq "${1:-1}" "${2:-13}"); do
+for n in $(seq "${1:-0}" "${2:-13}"); do
   block=$(printf 'bloco_%02d' "$n")
   models=(claude-sonnet-5-5 claude-opus-5-5)
   (( n % 2 == 0 )) && models=(claude-opus-5-5 claude-sonnet-5-5)
