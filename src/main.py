@@ -659,7 +659,7 @@ def mode_scan(args: argparse.Namespace) -> int:
                                   ollama_base_url=args.ollama_base_url, base_url=args.base_url,
                                   api_key=args.api_key, timeout_seconds=args.llm_timeout,
                                   include_smells=False, v2_detection=True, v2_variants=plan.variants,
-                                  claude_isolated=args.claude_isolated)
+                                  claude_isolated=args.claude_isolated, claude_effort=args.claude_effort)
         if args.operational_retries:
             analyzer = RetryingAnalyzer(analyzer, _failure_policy(args))
         spec_llm = _build_synthesizer(args, synth_backend, synth_model, openai_key, google_key, anthropic_key)
@@ -779,11 +779,11 @@ def mode_v2(args: argparse.Namespace) -> int:
 
     backend: Backend = args.backend or _infer_backend(args.model or "")
     model = _resolve_model(args.model, backend)
-    if backend in {"codex", "claude_cli"} and not args.model:
+    if backend in {"codex", "claude_cli", "agy_cli"} and not args.model:
         model = ""
-    if backend not in {"openai", "anthropic", "ollama", "google", "codex", "claude_cli", "openai_compat"}:
+    if backend not in {"openai", "anthropic", "ollama", "google", "codex", "claude_cli", "agy_cli", "openai_compat"}:
         print(
-            "O modo V2 detecta via OpenAI, Anthropic, Gemini, Ollama, openai_compat, Codex CLI ou Claude CLI.",
+            "O modo V2 detecta via OpenAI, Anthropic, Gemini, Ollama, openai_compat, Codex CLI, Claude CLI ou Antigravity CLI.",
             file=sys.stderr,
         )
         return 1
@@ -805,7 +805,7 @@ def mode_v2(args: argparse.Namespace) -> int:
             include_smells=False,
             v2_detection=True,
             v2_variants=variants,
-            claude_isolated=args.claude_isolated,
+            claude_isolated=args.claude_isolated, claude_effort=args.claude_effort,
         )
         if args.operational_retries:
             analyzer = RetryingAnalyzer(analyzer, _failure_policy(args))
@@ -871,6 +871,8 @@ def mode_v2(args: argparse.Namespace) -> int:
         config["evaluate_by_function"] = True
     if args.claude_isolated:
         config["claude_isolated"] = True
+    if args.claude_effort:
+        config["claude_effort"] = args.claude_effort
     if args.operational_retries:
         config["operational_policy"] = _failure_policy(args).as_config()
     if args.heal_triage:
@@ -958,10 +960,14 @@ def mode_v2(args: argparse.Namespace) -> int:
         if usage_limit is not None:
             break
         units = preprocess_file(file_path)
+        seen_names: set[str] = set()
         for unit in units:
             analyzed_units += 1
             unit_sources[(str(file_path), unit.qualname)] = unit.source
             unit_key = f"{file_path.resolve()}::{unit.qualname}"
+            if unit.qualname in seen_names:  # same name in another branch: its own entry, not the first one's findings
+                unit_key += f"@{unit.start_line}"
+            seen_names.add(unit.qualname)
             saved_unit = checkpoint["detection_units"].get(unit_key)
             if saved_unit is not None:
                 candidates.extend(Candidate.from_dict(item) for item in saved_unit["candidates"])
@@ -1023,6 +1029,7 @@ def mode_v2(args: argparse.Namespace) -> int:
                             "function": unit.qualname,
                             "finding_type": finding.finding_type,
                             "expression": str(finding.metadata.get("expression", "")),
+                            "note": finding.explanation,
                             "violated_property": str(finding.metadata.get("violated_property", "")),
                         }
                     )

@@ -387,3 +387,24 @@ def test_a24_asks_for_the_intended_behaviour_before_the_output_section() -> None
 def test_a24_composes_with_a15() -> None:
     changed = apply_variants(BASE, ("A1", "A2", "A15", "A24"))
     assert "## WRONG-RESULT BUG" in changed and "## INTENDED BEHAVIOUR FIRST" in changed
+
+
+@pytest.mark.parametrize("name", ["A25", "A26"])
+def test_a_comparison_prompt_replaces_our_instructions_and_keeps_the_answer_format(name) -> None:
+    changed = apply_variants(BASE, (name, "A15"))
+    assert "EVIDENCE TEST" not in changed and "ESBMC" not in changed.split("## WRONG-RESULT BUG")[0]
+    assert "items 1-4" not in changed and '"violated_property"' in changed and "failure_mode" in changed
+
+
+def test_a_comparison_prompt_does_not_mix_with_changes_to_ours() -> None:
+    with pytest.raises(ValueError, match="A25"):
+        apply_variants(BASE, ("A1", "A25"))
+    with pytest.raises(ValueError, match="A1"):
+        apply_variants(BASE, ("A25", "A1"))
+
+
+def test_the_user_prompt_of_a_comparison_prompt_has_no_checklist_of_ours() -> None:
+    unit = _unit(Path("m.py"), "def f():\n    return 1\n")
+    assert "items 1-5" in build_user_prompt(unit, include_smells=False, v2_variants=("A15",))
+    plain = build_user_prompt(unit, include_smells=False, v2_variants=("A25", "A15"))
+    assert "items 1-5" not in plain and "Answer ONLY with valid JSON" in plain and "ESBMC" not in plain

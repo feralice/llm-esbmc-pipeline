@@ -5,6 +5,7 @@ import subprocess
 
 from research_pipeline.llm.backends import claude_cli
 from research_pipeline.llm.backends.claude_cli import ClaudeCliAnalyzer
+from research_pipeline.llm.detection_cache import _fingerprint
 from research_pipeline.verify import llm_client
 from research_pipeline.verify.llm_client import LLMClient
 
@@ -63,3 +64,22 @@ def test_isolated_synthesis_uses_the_same_flags(monkeypatch) -> None:
     LLMClient(backend="claude_cli", model="m", isolated=True)._run_claude_cli("SYS", "USER")
     _isolated_flags(recorder.calls[0][0])
     assert recorder.calls[0][1]["cwd"]
+
+
+def test_isolated_call_loads_no_user_settings() -> None:
+    """User plugins with a SessionStart hook put their own instructions in the prompt (seen on 22/12/2026)."""
+    command = claude_cli.claude_print_command("claude", model="m", system_prompt="SYS", user_prompt="USER", isolated=True)
+    assert command[command.index("--setting-sources") + 1] == "project"
+    assert "--setting-sources" not in claude_cli.claude_print_command("claude", model="m", system_prompt="S", user_prompt="U")
+
+
+def test_effort_reaches_the_command_and_the_cache_key_only_when_set(monkeypatch) -> None:
+    recorder = _Recorder({"structured_output": [], "usage": {}})
+    monkeypatch.setattr(claude_cli.subprocess, "run", recorder)
+    plain, high = ClaudeCliAnalyzer(model="m", isolated=True), ClaudeCliAnalyzer(model="m", isolated=True, effort="high")
+    plain._run_cli("SYS", "USER", schema={"type": "array"})
+    high._run_cli("SYS", "USER", schema={"type": "array"})
+    assert "--effort" not in recorder.calls[0][0]
+    command = recorder.calls[1][0]
+    assert command[command.index("--effort") + 1] == "high"
+    assert _fingerprint(plain, "p") != _fingerprint(high, "p")

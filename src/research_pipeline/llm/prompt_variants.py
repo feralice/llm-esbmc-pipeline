@@ -223,6 +223,24 @@ def _intent_first(prompt: str) -> str:
     return _swap("A24", prompt, "## OUTPUT: valid JSON", rules + "\n## OUTPUT: valid JSON")
 
 
+def _other_prompt(name: str, file: str) -> Callable[[str], str]:
+    """A prompt that is not ours, for comparison: its text replaces everything before the output section, so the
+    answer keeps the same format. It must come first; only A15 (answer format) and A10/A17/A12 (context) fit after it."""
+    def replace(prompt: str) -> str:
+        if not prompt.startswith("You are a Python code safety expert") or "## INPUT PARTITION" in prompt or (
+                "report the finding anyway" in prompt):
+            raise ValueError(f"variant {name} replaces the whole prompt and must come first")
+        text = (_DIR / file).read_text(encoding="utf-8")
+        prompt = text + "\n" + prompt[prompt.index("## OUTPUT: valid JSON"):]
+        return _swap(name, prompt, "<reasoning of items 1-4 in 2-4 sentences>", "<why it is a bug, in 2-4 sentences>")
+    return replace
+
+
+# A25: the one-line request that IntentMiner (arXiv 2612.25449) and PROBE (arXiv 2610.35987) use as a baseline.
+# A26: PROBE's audit instructions (appendix F.5.2, CC BY 4.0), cut down to one function: no repository context,
+# no call graph, no shell, no severity or confidence.
+OTHER_PROMPTS = ("A25", "A26")
+
 VARIANTS: dict[str, Callable[[str], str]] = {"A1": _report_without_context, "A2": _input_checklist, "A3": _ranked,
                                              "A6": _any_wrong_behaviour, "A7": _reason_first,
                                              "A8": _worked_examples, "A9": _cause_and_crash,
@@ -232,7 +250,9 @@ VARIANTS: dict[str, Callable[[str], str]] = {"A1": _report_without_context, "A2"
                                              "A17": _real_names, "A18": _valid_input, "A19": _callees,
                                              "A20": _caller_slices, "A21": _exception_contexts,
                                              "A22": _decorators, "A23": _no_finding_allowed,
-                                             "A24": _intent_first}
+                                             "A24": _intent_first,
+                                             "A25": _other_prompt("A25", "A25_simples.txt"),
+                                             "A26": _other_prompt("A26", "A26_auditoria.txt")}
 
 
 def apply_variants(prompt: str, names: tuple[str, ...]) -> str:

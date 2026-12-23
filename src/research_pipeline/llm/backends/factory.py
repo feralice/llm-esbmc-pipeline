@@ -4,13 +4,14 @@ import os
 from typing import Literal
 
 from ...llm.protocols import LLMAnalyzer
+from .agy_cli import AgyCliAnalyzer
 from .anthropic import AnthropicAnalyzer
 from .chat_completions import ChatCompletionsAnalyzer
 from .claude_cli import ClaudeCliAnalyzer
 from .codex import CodexAnalyzer
 from .openai import OpenAIResponsesAnalyzer
 
-Backend = Literal["openai", "anthropic", "ollama", "google", "codex", "claude_cli", "openai_compat"]
+Backend = Literal["openai", "anthropic", "ollama", "google", "codex", "claude_cli", "agy_cli", "openai_compat"]
 
 _DEFAULT_MODEL: dict[str, str] = {
     "openai":        "gpt-5.5",
@@ -19,6 +20,7 @@ _DEFAULT_MODEL: dict[str, str] = {
     "google":        "gemini-2.5-flash",
     "codex":         "",
     "claude_cli":    "",
+    "agy_cli":       "",
     "openai_compat": "",
 }
 
@@ -40,11 +42,12 @@ def build_analyzer(
     v2_detection: bool = False,
     v2_variants: tuple[str, ...] = (),
     claude_isolated: bool = False,
+    claude_effort: str = "",
 ) -> LLMAnalyzer:
     if backend not in _DEFAULT_MODEL:
         raise ValueError(
             f"Backend desconhecido: {backend!r}. "
-            "Use 'openai', 'anthropic', 'ollama', 'google', 'codex', 'claude_cli' ou 'openai_compat'."
+            "Use 'openai', 'anthropic', 'ollama', 'google', 'codex', 'claude_cli', 'agy_cli' ou 'openai_compat'."
         )
     model = llm_model or _DEFAULT_MODEL[backend]
     if backend == "openai":
@@ -104,5 +107,8 @@ def build_analyzer(
         return CodexAnalyzer(model=model, timeout_seconds=timeout_seconds, include_smells=include_smells, v2_detection=v2_detection, v2_variants=v2_variants)
     if backend == "claude_cli":
         return ClaudeCliAnalyzer(model=model, timeout_seconds=timeout_seconds, include_smells=include_smells,
-                                 v2_detection=v2_detection, v2_variants=v2_variants, isolated=claude_isolated)
+                                 v2_detection=v2_detection, v2_variants=v2_variants, isolated=claude_isolated, effort=claude_effort)
+    if backend == "agy_cli":
+        return AgyCliAnalyzer(model=model, timeout_seconds=timeout_seconds, include_smells=include_smells,
+                              v2_detection=v2_detection, v2_variants=v2_variants)
     raise AssertionError(f"unreachable: {backend!r} passed the _DEFAULT_MODEL membership check above")

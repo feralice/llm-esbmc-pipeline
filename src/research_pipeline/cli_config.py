@@ -15,12 +15,12 @@ def resolve_model(model: str | None, backend: Backend) -> str | None:
 def resolve_models(backend: Backend, model: str | None, synth_backend: Backend | None = None,
                    synth_model: str | None = None) -> tuple[str | None, Backend, str]:
     detection = resolve_model(model, backend)
-    if backend in {"codex", "claude_cli"} and not model:
+    if backend in {"codex", "claude_cli", "agy_cli"} and not model:
         detection = ""
     synthesis = synth_backend or backend
     if synth_model:
         selected = synth_model
-    elif synthesis in {"codex", "claude_cli"}:
+    elif synthesis in {"codex", "claude_cli", "agy_cli"}:
         selected = ""
     elif synthesis == backend:
         selected = detection or _DEFAULT_MODEL[synthesis]

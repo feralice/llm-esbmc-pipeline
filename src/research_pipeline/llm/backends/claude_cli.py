@@ -25,11 +25,13 @@ _DENIED_TOOLS = "Read Write Edit Bash Glob Grep WebFetch WebSearch Task"
 
 
 def claude_print_command(claude_command: str, *, model: str, system_prompt: str, user_prompt: str,
-                         schema: dict | None = None, isolated: bool = False) -> list[str]:
+                         schema: dict | None = None, isolated: bool = False,
+                         effort: str = "") -> list[str]:
     """The ``claude -p`` command line shared by detection and synthesis.
 
     ``isolated`` sends the pipeline prompt as the system prompt and drops tools, skills and MCP servers, so the
-    call does not carry Claude Code's own context. Off by default: it changes what the model reads.
+    call does not carry Claude Code's own context, and skips the user settings, whose plugins can add hooks that
+    write into the prompt. Off by default: it changes what the model reads. ``effort`` empty keeps the CLI default.
     """
     command = [claude_command, "--print", "--output-format", "json"]
     if schema is not None:
@@ -37,9 +39,11 @@ def claude_print_command(claude_command: str, *, model: str, system_prompt: str,
     command += ["--disallowed-tools", _DENIED_TOOLS, "--permission-prompts", "none", "--no-session-persistence"]
     if model:
         command += ["--model", model]
+    if effort:
+        command += ["--effort", effort]
     if isolated:
         return command + ["--system-prompt", system_prompt, "--tools", "", "--disable-slash-commands",
-                          "--strict-mcp-config", user_prompt]
+                          "--strict-mcp-config", "--setting-sources", "project", user_prompt]
     return command + [f"{system_prompt}\n\n{user_prompt}"]
 
 
@@ -149,8 +153,10 @@ class ClaudeCliAnalyzer:
         v2_detection: bool = False,
         v2_variants: tuple[str, ...] = (),
         isolated: bool = False,
+        effort: str = "",
     ) -> None:
         self.isolated = isolated
+        self.effort = effort
         self.model = model
         self.timeout_seconds = timeout_seconds
         self.claude_command = claude_command
@@ -200,7 +206,7 @@ class ClaudeCliAnalyzer:
     def _run_cli(self, system_prompt: str, user_prompt: str, schema: dict | None = None) -> dict:
         schema = schema or (v2_findings_schema(self.v2_variants) if self.v2_detection else FINDINGS_JSON_SCHEMA)["schema"]
         command = claude_print_command(self.claude_command, model=self.model, system_prompt=system_prompt,
-                                       user_prompt=user_prompt, schema=schema, isolated=self.isolated)
+                                       user_prompt=user_prompt, schema=schema, isolated=self.isolated, effort=self.effort)
 
         # main.py's load_dotenv() puts .env's ANTHROPIC_API_KEY in this process's
         # environment for the openai/anthropic backends; inherited as-is, it makes

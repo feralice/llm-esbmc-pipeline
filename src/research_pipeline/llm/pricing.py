@@ -26,7 +26,7 @@ ANTHROPIC_PRICES: dict[str, tuple[float, float, float]] = {
     "claude-haiku-4-5": (1.00, 5.00, 0.10),
 }
 # Billed by the plan the CLI is logged into, not per token.
-SUBSCRIPTION_PROVIDERS = frozenset({"claude_cli", "codex"})
+SUBSCRIPTION_PROVIDERS = frozenset({"claude_cli", "codex", "agy_cli"})
 ANTHROPIC_PROVIDERS = frozenset({"anthropic", "claude_cli"})
 SUBSCRIPTION = "assinatura"
 

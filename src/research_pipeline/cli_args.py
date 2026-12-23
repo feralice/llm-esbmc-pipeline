@@ -120,7 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--backend",
-        choices=["openai", "anthropic", "ollama", "google", "codex", "claude_cli", "openai_compat"],
+        choices=["openai", "anthropic", "ollama", "google", "codex", "claude_cli", "agy_cli", "openai_compat"],
         default=None,
         help="Backend LLM. Inferido automaticamente do --model se omitido. Use 'openai_compat' com --base-url "
              "para vLLM, LM Studio, llama.cpp, OpenRouter, Groq ou qualquer API compatível com OpenAI.",
@@ -283,6 +283,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "skills nem servidores MCP, numa pasta vazia (CLAUDE.md do projeto não é lido; o global e hooks "
                              "podem ser). Muda a entrada do LLM: rodadas sem a flag não são "
                              "comparáveis. Ignorada pelos outros backends.")
+    parser.add_argument("--claude-effort", default="", choices=["", "low", "medium", "high", "xhigh", "max"],
+                        help="Backend claude_cli: esforço de raciocínio da detecção (vazio usa o padrão do Claude Code). "
+                             "Muda a resposta do LLM e fica gravado na configuração da rodada.")
     parser.add_argument("--operational-retries", type=int, default=0, metavar="N",
                         help="Falha operacional (timeout, resposta vazia): tenta de novo até N vezes com espera fixa "
                              "(2 s, 4 s, ...). 0 desliga. Cota esgotada nunca é retentada: a rodada para e retoma.")

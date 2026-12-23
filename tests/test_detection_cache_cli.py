@@ -48,3 +48,22 @@ def test_without_the_flag_nothing_is_cached(tmp_path, monkeypatch):
             "--output-dir", str(tmp_path / "out")]
     assert main.mode_v2(main.build_parser().parse_args(argv)) == 0
     assert not (tmp_path / "cache").exists()
+
+
+def test_two_functions_with_the_same_name_are_both_analysed(tmp_path, monkeypatch):
+    """``if x: def step() ... else: def step()``: the second one used to receive the findings of the first."""
+    seen = []
+
+    class _Analyzer:
+        def analyze(self, unit):
+            seen.append(unit.source.strip().splitlines()[-1].strip())
+            return []
+
+    source = tmp_path / "sample.py"
+    source.write_text("FLAG = True\nif FLAG:\n    def step(x):\n        return 1 // x\nelse:\n    def step(x):\n"
+                      "        return 2 // x\n", encoding="utf-8")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(main, "build_analyzer", lambda **kwargs: _Analyzer())
+    argv = ["--mode", "hybrid", "--v2-stage", "detection", "--input", str(source), "--output-dir", str(tmp_path / "out")]
+    assert main.mode_v2(main.build_parser().parse_args(argv)) == 0
+    assert seen == ["return 1 // x", "return 2 // x"]
