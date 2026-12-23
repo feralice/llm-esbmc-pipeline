@@ -70,3 +70,8 @@ docs/pgene601/artigo/avaliacao_critica_*.md
 docs/pgene601/artigo/comentarios_revisao_*.md
 docs/pgene601/artigo/mudancas_*.md
 IEEE_Conference_Template*
+
+# Refeito por scripts/coletar_bugsinpy_completo.py (102 MB); partes.json fica no git
+dataset/bugsinpy_completo/*/
+# Refeito por scripts/recortar_corrigidas.py a partir de arquivo_corrigido/
+dataset/bugs_reais/funcao_corrigida/

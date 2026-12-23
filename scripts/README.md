@@ -83,6 +83,13 @@ Vários deles fixam o ESBMC 8.8 da época; para usar outro, defina `LLM_ESBMC` (
 | Script | O que faz |
 |---|---|
 | [`auditar_rodada.py`](auditar_rodada.py) | onde cada um dos 47 parou, com a regra de contagem escrita |
+| `achados_llm.py` | o que a LLM achou em cada bug (função e linha), com o ESBMC como extra; conta também o que não foi ao ESBMC |
+| [`sortear_comparacao.py`](sortear_comparacao.py) | sorteia os bugs do ensaio, da triagem e da confirmação (semente fixa) |
+| [`comparar_prompts.sh`](comparar_prompts.sh) | roda as versões do prompt nos mesmos bugs, em Claude, Antigravity ou modelo local; espera a cota e retoma |
+| [`julgar_causa.py`](julgar_causa.py) | juiz LLM cego: a resposta explicou a causa certa do bug? |
+| [`recortar_corrigidas.py`](recortar_corrigidas.py) | recorta a versão corrigida das funções, para medir alarme falso |
+| [`coletar_bugsinpy_completo.py`](coletar_bugsinpy_completo.py) | coleta os bugs do BugsInPy que faltavam no dataset |
+| [`fila_deteccao_bugsinpy_2026-12-22.sh`](fila_deteccao_bugsinpy_2026-12-22.sh) | fila de 22/12, parada: um plugin do usuário entrava nas chamadas |
 | [`funil.py`](funil.py) | em que etapa cada bug parou (usado no `REPRODUCAO.md`) |
 | [`v2_funnel.py`](v2_funnel.py) | funil de uma rodada da V2, um estágio por bug |
 | [`pareado.py`](pareado.py) | comparação pareada (McNemar, bootstrap) e custo |
