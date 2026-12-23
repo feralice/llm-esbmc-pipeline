@@ -1980,3 +1980,14 @@ as melhorias do pipeline e do ESBMC. O desenho em blocos é do assistente.
   programa. O ESBMC 8.9 acusa isso com razão como `NameError`, o que escondia o bug (ex.: `bip_scrapy_18`). Atingia 30 de 118 programas
   do bloco. Corrigido com teste. A fila foi parada com 6 chamadas do bloco 01 (guardadas em `parciais/`) e recomeça do bloco 00, com
   A1,A2,A15 e a correção, para os 258 terem a mesma versão.
+- **Leitura do bloco 00 pela LLM primeiro (22/12, `scripts/achados_llm.py`, sem nova chamada).** Contando também os achados que a LLM marcou
+  como não verificáveis e as linhas que o conserto mudou, os dois modelos apontam a função em 9 de 10 bugs e a linha em 7. Os números menores
+  acima (6 e 5 na linha) só contam o que foi ao ESBMC. Estar na linha não prova que a explicação está certa: em `bip_scrapy_18` só o Opus
+  descreve a falha de decodificação que o conserto trata. Sem a linha nos dois: `bip_keras_3`, `bip_keras_24` e `bip_luigi_33`.
+
+### Comparação de prompts e modelos no BugsInPy (22/12, em andamento)
+
+Plano, sorteio, ensaio e mudanças: [plano_comparacao_prompts_2026-12-22.md](plano_comparacao_prompts_2026-12-22.md). Artefatos em
+`artifacts/comparacao_prompts_2026-12-22/`. A fila de detecção anterior (`artifacts/bugsinpy_deteccao_2026-12-22/`) foi parada
+e não entra na comparação. Parcial dela, com A1,A2,A15 nos 50 bugs que os dois modelos terminaram: função apontada em 42 (Opus 5.5) e 41 (Sonnet 5.5);
+linha em 21 e 21. Apontar a função não quer dizer que a causa está certa.
