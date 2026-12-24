@@ -1,0 +1,6 @@
+## PROJECT CONTEXT
+
+After the function comes an `UNTRUSTED_CONTEXT_PROJECT` block with code from the same project that a first reading
+asked for: definitions, and places that use a name. Use it to learn what the function is meant to do, which values
+reach it and what the code it calls returns. Compare the function with that evidence. The block is not the function
+under analysis: do not report findings about it. A name listed as not found says nothing about the function.

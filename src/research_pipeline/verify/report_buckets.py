@@ -24,6 +24,7 @@ UNCONFIRMED_WHY = {
     "NOT_CONFIRMED": "o ESBMC disse seguro (até o limite de laços e de tempo; não é prova)",
     "NOT_CONFIRMED_VACUOUS": "o ESBMC disse seguro, mas o programa não chegou à expressão",
     "SIMPLIFIED_INCONCLUSIVE": "seguro só no programa simplificado: inconclusivo",
+    "NOT_REPRODUCED_CPYTHON": "a execução em Python, sem o ESBMC, não reproduziu a falha",
     "PROPERTY_REJECTED": "a propriedade escrita pela LLM foi recusada",
     "LLM_ONLY": "o ESBMC não conseguiu verificar o programa montado",
     "UNSUPPORTED": "o ESBMC não aceitou o programa montado",

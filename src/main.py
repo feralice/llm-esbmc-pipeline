@@ -44,6 +44,8 @@ from research_pipeline.llm.backends.factory import (
     Backend,
     build_analyzer,
 )
+from research_pipeline.llm.context_request import ContextRequestingAnalyzer, request_prompt
+from research_pipeline.llm.finding_check import CheckingAnalyzer, check_prompt, render_checked
 from research_pipeline.llm.detection_cache import make_cache
 from research_pipeline.llm.failure_policy import FailurePolicy, RetryingAnalyzer
 from research_pipeline.llm.prompt_routing import DEFAULT_VARIANTS, ROUTING_VERSION, route_variants
@@ -239,6 +241,8 @@ def _v2_fingerprint(config: dict, input_paths: list[Path]) -> dict:
     if variants:
         system = load_system_prompt(include_smells=False, v2_detection=True, v2_variants=variants)
         fingerprint["detector_system_prompt"] = sha256(system.encode()).hexdigest()
+    if "A27" in variants:
+        fingerprint["request_prompt"] = sha256(request_prompt().encode()).hexdigest()
     if config.get("review_threshold") is not None:
         fingerprint["review_prompt"] = sha256(REVIEW_PROMPT_PATH.read_bytes()).hexdigest()
     if "A15" in variants:
@@ -428,7 +432,7 @@ def _mode_v2_verify(
         # every rule on; none exists today (pre-16/10 checkpoints fail the fingerprint), the branch is a guard.
         # The probes run what check() runs: without --esbmc-command that is `esbmc` from PATH.
         capabilities = resolve_rules(args.esbmc_command or ["esbmc"], cache_dir=Path(args.capability_cache),
-                                     enabled=args.capability_probes,
+                                     enabled=args.capability_probes and args.verify_with == "esbmc",
                                      resumed=bool(checkpoint.get("verify_results")),
                                      bound=args.bound, timeout_seconds=min(args.timeout, 60))
         checkpoint["capabilities"] = capabilities
@@ -453,13 +457,14 @@ def _mode_v2_verify(
             real_callee_check=args.real_callee_check,
             none_check=args.none_check,
             cpython_fallback=args.cpython_fallback,
+            cpython_only=args.verify_with == "cpython",
             stop_repeated_repair=args.stop_repeated_repair,
             public_entry_check=args.public_entry_check,
             public_entry_levels=args.public_entry_levels,
             strict_sources=args.verification_sources_strict,
             fixed_sources=Path(args.fixed_sources) if args.fixed_sources else None,
             rules=ALL_RULES - frozenset(capabilities["disabled_rules"]),
-            healer=build_healer(args.heal, llm=llm, esbmc_command=args.esbmc_command,
+            healer=build_healer(args.heal if args.verify_with == "esbmc" else "none", llm=llm, esbmc_command=args.esbmc_command,
                                 auto_lessons=args.auto_lessons, run_dir=output_path,
                                 kb_content_cache=args.kb_content_cache),
             heal_rounds=args.heal_rounds,
@@ -825,7 +830,26 @@ def mode_v2(args: argparse.Namespace) -> int:
     output_path.mkdir(parents=True, exist_ok=True)
     if args.esbmc_command is None and Path(_VERIFY_DEFAULT_ESBMC).exists():
         args.esbmc_command = [_VERIFY_DEFAULT_ESBMC]
+    if ("A27" in variants) != bool(args.project_sources):
+        print("Erro: a variante A27 e --project-sources só funcionam juntas.", file=sys.stderr)
+        return 1
+    checked_log = output_path / "achados_conferidos.jsonl"
+    if args.check_findings:  # inside the A27 wrapper, so the check reads the code the detection asked for
+        try:
+            analyzer = CheckingAnalyzer(analyzer, backend, checked_log)
+        except ValueError as exc:
+            print(f"Erro: {exc}", file=sys.stderr)
+            return 1
+    if args.project_sources:
+        try:
+            analyzer = ContextRequestingAnalyzer(analyzer, backend, Path(args.project_sources),
+                                                 output_path / "pedidos_de_contexto.jsonl")
+        except ValueError as exc:
+            print(f"Erro: {exc}", file=sys.stderr)
+            return 1
     config = {
+        **({"project_sources": args.project_sources} if args.project_sources else {}),
+        **({"check_findings": sha256(check_prompt().encode()).hexdigest()} if args.check_findings else {}),
         "model": model,
         "backend": backend,
         "synth_backend": synth_backend,
@@ -863,6 +887,8 @@ def mode_v2(args: argparse.Namespace) -> int:
         config["profile"] = args.profile
     if args.cpython_fallback:
         config["cpython_fallback"] = True
+    if args.verify_with != "esbmc":
+        config["verify_with"] = args.verify_with
     if provenance is not None:
         config["esbmc_provenance"] = provenance
     if args.kb_content_cache:
@@ -1058,6 +1084,9 @@ def mode_v2(args: argparse.Namespace) -> int:
             capture_telemetry()
             _save_checkpoint(checkpoint_path, checkpoint)
 
+    if args.check_findings:
+        (output_path / "achados_conferidos.md").write_text(render_checked(checked_log), encoding="utf-8")
+
     capped: list[Candidate] = []
     if args.max_hypotheses_per_function and args.v2_stage != "synthesis":
         candidates, capped = cap_per_function(candidates, args.max_hypotheses_per_function)
@@ -1201,6 +1230,12 @@ def main() -> int:
     args   = parser.parse_args()
     if args.mode != "scan" and args.scan_repository_context != "off":
         print("--scan-repository-context evidence é exclusivo do modo scan.", file=sys.stderr)
+        return 1
+    if args.verify_with == "cpython" and (args.mode == "scan" or args.agent_fallback):
+        print("--verify-with cpython não funciona no modo scan nem com --agent-fallback, que usam o ESBMC.", file=sys.stderr)
+        return 1
+    if args.mode == "scan" and (args.check_findings or args.project_sources):
+        print("--check-findings e --project-sources ainda não funcionam no modo scan.", file=sys.stderr)
         return 1
     if args.esbmc_budget:
         os.environ[ESBMC_BUDGET_ENV] = str(args.esbmc_budget)

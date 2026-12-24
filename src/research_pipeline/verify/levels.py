@@ -20,6 +20,7 @@ from .outcome import (
     GROUNDING_FAILED,
     NO_SOURCE,
     NOT_CONFIRMED_VACUOUS,
+    NOT_REPRODUCED_CPYTHON,
     PIPELINE_ERROR,
     SPEC_FAILED,
     VALUE_CONFIRMED,
@@ -43,9 +44,11 @@ LOCATE = "locate_function"       # the function or its source file was not found
 NETWORK = "network"
 PIPELINE = "pipeline_error"      # the pipeline itself failed on this hypothesis
 REWRITE = "agent_rewrote_function"
+NOT_REPRODUCED = "cpython_not_reproduced"  # --verify-with cpython: execution alone did not raise the failure
 VACUOUS = "harness_vacuous"      # ESBMC said safe, but no path of the harness reached the hypothesis
 OTHER = "other"                  # a reason no rule recognises: kept apart, never counted as an ESBMC limit
-LIMIT_GROUPS = (CONTEXT, LANGUAGE, CRASH, TIMEOUT, BOUND, SPEC, LOCATE, NETWORK, PIPELINE, REWRITE, VACUOUS, OTHER)
+LIMIT_GROUPS = (CONTEXT, LANGUAGE, CRASH, TIMEOUT, BOUND, SPEC, LOCATE, NETWORK, PIPELINE, REWRITE, VACUOUS,
+                NOT_REPRODUCED, OTHER)
 _DEEPER = (LANGUAGE, CRASH, TIMEOUT, BOUND, REWRITE, VACUOUS)
 
 _CRASH = re.compile(r"uncaught exception \[|json\.exception|Bitwuzla error|irep2|inconclusivo|inconclusive"
@@ -76,6 +79,8 @@ def limit_group(verdict: str, reason: str) -> str:
         return MEMORY
     if verdict == BOUND_INCONCLUSIVE:
         return BOUND
+    if verdict == NOT_REPRODUCED_CPYTHON:
+        return NOT_REPRODUCED
     if verdict == NOT_CONFIRMED_VACUOUS:
         return VACUOUS
     if verdict == ESBMC_ERROR or _CRASH.search(reason):
@@ -107,7 +112,10 @@ def consolidate(engine: list[dict], agent: list[dict] | None = None) -> list[dic
         row = {"hypothesis_id": hypothesis["hypothesis_id"], "file": hypothesis["file"],
                "function": hypothesis["function"], "engine_verdict": result["verdict"]}
         tried = by_id.get(hypothesis["hypothesis_id"])
-        if result["verdict"] in CHECKED:
+        if result["verdict"] == REPRODUCED_CPYTHON or (
+                result.get("decided_by") == "cpython" and result["verdict"] in CHECKED):  # a filter kept it as a lead
+            row.update(level=CPYTHON, verdict=result["verdict"], reason=result.get("reason", ""))
+        elif result["verdict"] in CHECKED:
             row.update(level=ENGINE, verdict=result["verdict"], reason=result.get("reason", ""))
         elif tried is not None and tried["verdict"] == CONFIRMED_SIMPLIFIED:
             row.update(level=SIMPLIFIED, verdict=CONFIRMED_SIMPLIFIED, reason=tried.get("reason", ""),
@@ -166,6 +174,6 @@ def level_summary(rows: list[dict]) -> dict:
         "value_confirmed": sum(1 for r in checked if r["verdict"] == VALUE_CONFIRMED),
         "value_confirmed_by_level": dict(Counter(r["level"] for r in checked if r["verdict"] == VALUE_CONFIRMED)),
         "confirmed_simplified": sum(1 for r in rows if r["level"] == SIMPLIFIED),
-        "reproduced_cpython": sum(1 for r in rows if r["level"] == CPYTHON),
+        "reproduced_cpython": sum(1 for r in rows if r["level"] == CPYTHON and r["verdict"] == REPRODUCED_CPYTHON),
         "llm_only_by_limit": {group: sum(1 for r in rows if r.get("limit") == group) for group in LIMIT_GROUPS},
     }

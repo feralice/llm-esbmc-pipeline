@@ -41,6 +41,8 @@ def _fingerprint(analyzer, system_prompt: str) -> str:
     }
     if effort := getattr(analyzer, "effort", ""):  # absent when unset, so older caches stay valid
         settings["effort"] = effort
+    if getattr(analyzer, "checks_findings", False):
+        settings["checks_findings"] = True
     return hashlib.sha256(json.dumps(settings, sort_keys=True).encode("utf-8")).hexdigest()
 
 

@@ -120,6 +120,12 @@ about them and do not assume the function under analysis has the same bug.
 """
 
 
+def _requested_context(prompt: str) -> str:
+    """A27: ``context_request`` fetches what a first call asked for; this only explains the block."""
+    rules = (_DIR / "A27_contexto.txt").read_text(encoding="utf-8")
+    return _swap("A27", prompt, "## OUTPUT: valid JSON", rules + "\n## OUTPUT: valid JSON")
+
+
 def _real_examples(prompt: str) -> str:
     """The examples themselves depend on the function; ``build_user_prompt`` adds them."""
     return _swap("A13", prompt, "## OUTPUT: valid JSON", _REAL_EXAMPLES + "\n## OUTPUT: valid JSON")
@@ -252,7 +258,8 @@ VARIANTS: dict[str, Callable[[str], str]] = {"A1": _report_without_context, "A2"
                                              "A22": _decorators, "A23": _no_finding_allowed,
                                              "A24": _intent_first,
                                              "A25": _other_prompt("A25", "A25_simples.txt"),
-                                             "A26": _other_prompt("A26", "A26_auditoria.txt")}
+                                             "A26": _other_prompt("A26", "A26_auditoria.txt"),
+                                             "A27": _requested_context}
 
 
 def apply_variants(prompt: str, names: tuple[str, ...]) -> str:

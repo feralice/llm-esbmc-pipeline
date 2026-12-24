@@ -56,8 +56,8 @@ class AgyCliAnalyzer:
             response=response))
         return result
 
-    def _run_cli(self, system_prompt: str, user_prompt: str) -> dict:
-        schema = (v2_findings_schema(self.v2_variants) if self.v2_detection else FINDINGS_JSON_SCHEMA)["schema"]
+    def _run_cli(self, system_prompt: str, user_prompt: str, schema: dict | None = None) -> dict:
+        schema = schema or (v2_findings_schema(self.v2_variants) if self.v2_detection else FINDINGS_JSON_SCHEMA)["schema"]
         command = [self.agy_command, "--print", f"{system_prompt}\n\n{user_prompt}", "--output-format", "stream-json",
                    "--json-schema", json.dumps(schema), "--disable-slash-commands", "--new-project", "--sandbox",
                    "--settings", _SETTINGS]

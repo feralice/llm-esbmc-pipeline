@@ -352,6 +352,12 @@ def build_parser() -> argparse.ArgumentParser:
              "trata como sem a chave (INVENTED_KEY). Checagem estática. Padrão: desligado.",
     )
     parser.add_argument(
+        "--verify-with", choices=("esbmc", "cpython"), default="esbmc",
+        help="esbmc (padrão): ESBMC e depois reexecução no CPython. cpython: nunca chama o ESBMC; o mesmo tipo de programa de "
+             "teste roda só no CPython confinado, com entradas sistemáticas e aleatórias, e o self-healing fica desligado "
+             "(braço LLM + execução). Só exceções; não vale no modo scan.",
+    )
+    parser.add_argument(
         "--cpython-fallback",
         action="store_true",
         help="Motor verify (ideia B30): quando o ESBMC recusa ou não decide o programa montado, reexecuta o programa "
@@ -391,6 +397,15 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help="Variante A11: lê o contexto (imports, classe, chamadores) do arquivo de mesmo nome deste "
              "diretório; padrão: --verification-sources.",
+    )
+    parser.add_argument(
+        "--check-findings", action="store_true",
+        help="Outra chamada da LLM relê os achados de cada função, dá de 1 a 5 a chance de ser bug e põe os mais prováveis "
+             "primeiro. Não apaga nenhum. Lista em achados_conferidos.md (backends claude_cli e agy_cli).")
+    parser.add_argument(
+        "--project-sources", default=None, metavar="DIR",
+        help="Variante A27: onde procurar o código que a LLM pede para ler: DIR/<nome do arquivo sem __pN>/ com o "
+             "projeto inteiro na versão com o bug, ou DIR se for um projeto só.",
     )
     parser.add_argument(
         "--detection-cache", default=None, metavar="PASTA",

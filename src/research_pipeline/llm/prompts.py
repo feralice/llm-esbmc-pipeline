@@ -133,6 +133,7 @@ def build_user_prompt(unit: CodeUnit, *, include_smells: bool = True, v2_variant
         f"{metadata}\n"
         f"</UNTRUSTED_METADATA_{tag}>\n\n"
         + (_file_context_section(unit, rename=not named) if "A11" in v2_variants else "")
+        + (_requested_section(unit) if "A27" in v2_variants else "")
         + (_caller_context_section(unit, rename=not named) if "A12" in v2_variants else "")
         + (_caller_slices_section(unit, rename=not named) if "A20" in v2_variants else "")
         + (_exception_context_section(unit) if "A21" in v2_variants else "")
@@ -343,6 +344,12 @@ def file_callees(unit: CodeUnit, max_chars: int = MAX_FILE_CONTEXT_CHARS) -> str
     if len(text) > max_chars:
         text = text[:max_chars] + "\n# [CONTEXT TRUNCATED]"
     return text
+
+
+def _requested_section(unit: CodeUnit) -> str:
+    if not unit.requested_context:
+        return ""
+    return f"<UNTRUSTED_CONTEXT_PROJECT>\n{unit.requested_context}\n</UNTRUSTED_CONTEXT_PROJECT>\n\n"
 
 
 def _decorators_section(unit: CodeUnit) -> str:
