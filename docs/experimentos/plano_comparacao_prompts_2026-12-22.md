@@ -359,3 +359,30 @@ O texto acima diz "nunca lidos". Isso vale para esta comparação, não para o p
 que rodou inteiro em outubro (277 arquivos, `docs/experimentos/README.md`), e 10 desses aparecem em `conjunto_dificil.json`. Só
 os outros 102 (de `bugsinpy_completo`) nunca rodaram. A confirmação deve relatar os 102 separados, e o teste final da
 quali deve usar os bugs novos. Problema apontado por `docs/quali/diagnostico.md` e conferido em 24/12.
+
+### Os três jeitos em 20 bugs do BugsInPy, no Codex (24/12)
+
+Rodada de ajuste, não de teste: 20 bugs da triagem, 10 de exceção e 10 de resultado errado, sorteio com semente 20261224
+(`scripts/montar_piloto_bracos.py`). Prompt V8, GPT-6.2 Sol pelo Codex, ESBMC 8.9.0, `scripts/rodar_tres_bracos.sh`. O V8 foi escolhido
+com o Opus, então estes números não se comparam com os 61 de 100. **Incompleta:** o braço com ESBMC no código consertado parou
+no começo, no teto de 85% da cota semanal.
+
+| Parte | Chamadas | Tokens de entrada | Tokens de saída |
+|---|---|---|---|
+| Execução, com bug (inclui a detecção) | 351 | 3.247.859 | 216.248 |
+| ESBMC, com bug (usa a mesma detecção) | 533 | 5.300.296 | 275.797 |
+| Execução, consertado (inclui a detecção) | 354 | 3.298.721 | 220.611 |
+
+Custo não informado pelo Codex (assinatura). A LLM apontou 18 dos 20 bugs. A execução confirmou 3 e o ESBMC 1, todos de
+exceção. A maior perda foi na montagem do teste (respostas da LLM recusadas), não na detecção. Daí vieram M27 a M30.
+
+Refeito com as respostas já gravadas e sem LLM (`scripts/refazer_bracos.py`), só no braço de execução: de 3 para 5 dos 10 bugs de
+exceção; resultado errado continua em 0 de 10. No braço com ESBMC, também só com o código novo e as respostas gravadas
+(2 processos, 5 GB cada, 60 s por ESBMC, sem self-healing): de 1 para 3 dos 10 de exceção (av_real_01, nm_real_11,
+oob_real_02) e 0 de 10 de resultado errado. Os 3 também foram confirmados só pela execução, que confirmou mais 2
+(oob_real_04, tm_real_13) que o ESBMC não aceitou. O 1 veio da rodada real, com 180 s e self-healing. O código anterior, refeito do mesmo jeito, repete os vereditos da rodada real na
+versão com bug, e quase todos na consertada. Limites: as correções foram feitas olhando estes 20 bugs, então o ganho não
+vale como resultado; uma repetição; o braço com ESBMC chama mais a LLM por causa do self-healing.
+
+Em `artifacts/piloto_tres_bracos_2026-12-24/`: `fila.log`, `rodada_codex/`, `refeito/`, `escolha.txt`. A rodada no Claude, só com
+exceção, foi interrompida no início a pedido da Fernanda (`rodada_claude_interrompida/`).
