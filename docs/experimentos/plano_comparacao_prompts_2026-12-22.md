@@ -210,11 +210,18 @@ congelado, num pacote de bugs novos que não foi usado em nenhum ajuste.
   função em `experimentos/gemini_outro_notebook/`. Mesmo modelo e mesmos bugs; o commit usado fica no registro de cada bloco.
 - Local: Ollama 0.40.25, `qwen2.5-coder:7b`, contexto de 16 mil tokens, placa de 6 GB. Escolhido por caber na placa e ser
   o mais citado em guias da internet, não por resultado publicado em detecção de bugs.
+  Situação em 22/12, 21h30: baixado, mas não rodou. O driver da placa no Windows (536.40, CUDA 12.2) é antigo demais para este
+  Ollama, e só com o processador uma função passou de 100 segundos sem terminar. Espera a atualização do driver.
 - Codex: a partir de 24/12, 15h21. API paga do GPT: desligada até Fernanda definir um limite em dinheiro.
 
 **Custo revisto da triagem (antes da economia):** cerca de US$ 72 de detecção e US$ 23 de juiz. A V6 custa de 2,5 a 3,6 vezes a V0.
 **Antigravity:** 10 chamadas do nosso prompt gastaram cerca de 1% da semana (Gemini Neon, `medium`); cada chamada leva
 uns 18 mil tokens de instruções da própria ferramenta.
+
+**Prazo (22/12).** Fernanda quer fechar a versão final do pipeline até sexta, 25/12. Ela preferiu ainda não fixar regra de
+parada nem limite de alarme falso. Por isso, o que sair dos 100 bugs é exploratório: serve para escolher e melhorar, não para
+concluir. A regra precisa existir antes de abrir os 200 bugs da confirmação, que ficam para depois de 28/12, quando a cota
+renova, assim como o pacote novo.
 
 ## 9. Limites
 
@@ -229,3 +236,126 @@ uns 18 mil tokens de instruções da própria ferramenta.
 ## Uso de IA
 
 Claude Code fez as buscas, leu trechos dos artigos, recontou o piloto, simulou as amostras e escreveu esta proposta.
+
+## Resultado da triagem (23/12) e primeira melhoria em teste
+
+Causa certa em 100 bugs, uma repetição, notas do juiz LLM ainda sem conferência humana. Sonnet: V0 22, V1 31, V2 33,
+V3, V4 e V5 22 cada. Prompt V0: Opus 36, Gemini 39. Achados: 248, 105, 170, 221, 207 e 198 no Sonnet (V0 a V5), 186 no
+Opus, 528 no Gemini. Contra o V0 no mesmo Sonnet (McNemar exato, sem correção para várias comparações): V1 ganha 15 e
+perde 6 (p = 0,078); V2 ganha 15 e perde 4 (p = 0,019). Com a correção de Holm nas 5 comparações nenhuma fica abaixo de
+0,05: é indício, não prova. Alarme falso na versão corrigida ainda não medido.
+
+45 bugs não foram achados por nenhuma rodada; o juiz marcou 38 como "partly" visíveis só pela função, 6 como "yes" e 1
+como "no". Pela leitura dos critérios (feita pela IA, sem conferência), vários dependem da classe ou de quem chama.
+
+- Em execução: V1 e V2 no Opus e no Gemini.
+- Melhoria 1 (sugestão da IA, em teste): **V7 = A26, A15, A11**, o V2 mais imports, classe e chamadores do mesmo arquivo.
+  Só isso muda em relação ao V2. Sonnet, mesmos 100 bugs.
+- Melhoria 2 (pedido da Fernanda em 23/12: "o pipeline deve ser inteligente" para o que está fora da função; desenho da
+  IA): **V8 = A26, A15, A27**. Uma primeira chamada diz até 6 nomes que quer ler (definição ou usos); o pipeline procura
+  no projeto inteiro, na versão com o bug, sem testes, e devolve até 12 mil caracteres; a segunda chamada procura o bug.
+  A LLM não abre arquivos nem roda comandos. Os pedidos ficam em `pedidos_de_contexto.jsonl`. Código em
+  `src/research_pipeline/llm/context_request.py`. Conferido nos 100 bugs: nenhum projeto baixado está na versão consertada.
+
+### Resultado das melhorias 1 e 2 (23/12, 14h11)
+
+Sonnet, mesmos 100 bugs, uma repetição, juiz LLM sem conferência humana. Causa certa: **V8 40, V7 30**, contra 33 do V2 e
+22 do V0. Achados: 135, 126, 170 e 248. Custo equivalente: US$ 4,64, 2,95, 2,68 e 2,87. O V8 faz duas chamadas por função.
+
+| Comparação | Só a primeira acha | Só a segunda acha | p (McNemar exato, sem correção) |
+|---|---|---|---|
+| V8 contra V0 | 19 | 1 | 0,00004 |
+| V8 contra V2 | 11 | 4 | 0,12 |
+| V8 contra V7 | 14 | 4 | 0,031 |
+| V7 contra V2 | 7 | 10 | 0,63 |
+
+O V7 não ajudou. O V8 é o melhor no Sonnet, mas a vantagem sobre o V2 ainda pode ser acaso.
+
+- **Possível memória do modelo.** Em 4 dos 40 acertos do V8 (av_real_17, bip_pandas_132, bip_pandas_159, ip_real_05) toda
+  explicação certa tem palavras como "upstream" ou "original code": o modelo pode ter lembrado do projeto em vez de achar o
+  bug. O mesmo filtro de palavras marca 5 dos 33 do V2, 5 dos 31 do V1 e 0 dos 22 do V0. É um filtro grosseiro, ainda não
+  conferido um a um. O contexto do V8 mostra caminhos e nomes reais, o que pode aumentar isso; o pacote novo é o teste limpo.
+- Falta medir o alarme falso na versão corrigida.
+- Gemini V1/V2: a fila parou às 12h27 porque o modelo tentou rodar um comando em bip_pandas_12__p2 (resposta descartada
+  pelo pipeline) e foi religada às 14h09.
+
+### Opus com os prompts novos (23/12, 14h36)
+
+Mesmos 100 bugs, uma repetição, juiz LLM sem conferência humana. O juiz é o próprio Opus 5.5 e pode favorecer o jeito de
+escrever do Opus. Causa certa: V0 36, V1 40, **V2 50**; achados 186, 109 e 249; US$ 4,98, 4,74 e 5,15. McNemar exato, sem
+correção: V2 contra V0, 18 a 4 (p = 0,004); V2 contra V1, 13 a 3 (p = 0,021); V1 contra V0, 11 a 7 (p = 0,48); V2 do Opus
+contra V2 do Sonnet, 21 a 4 (p = 0,0009); V8 do Sonnet contra V2 do Opus, 7 a 17 (p = 0,064). Somando todas as rodadas, 67
+bugs foram achados por alguma. Contas em `triagem/compara.py`.
+
+Em seguida (escolha da IA dentro do plano): V8 no Opus, com bug, e V2 no Opus, versão consertada.
+
+### Alarme falso no código consertado (23/12, 19h17)
+
+Sonnet, V2 e V8, mesmo código do pipeline, 134 funções de 98 bugs (5 das 139 funções ficaram de fora por não termos a
+versão consertada; ip_real_05 e ip_real_11 saem inteiros). Critérios e código mostrados ao juiz iguais aos da versão com
+bug. Uma repetição, sem conferência humana.
+
+| Versão | Acerta a causa no código com bug | Diz o mesmo bug no consertado | Achados com bug → consertado | Bugs com algum achado |
+|---|---|---|---|---|
+| V2 | 32 de 98 | 1 | 167 → 164 | 75 → 70 |
+| V8 | 38 de 98 | 0 | 132 → 126 | 67 → 66 |
+
+- Quando acerta, a LLM deixa de apontar aquele defeito depois do conserto (exceção: bip_ansible_13 no V2).
+- A quantidade de achados quase não muda. Só receber um aviso não diz se a função tem o bug. Não sabemos quantos desses
+  outros achados são defeitos reais: ninguém os conferiu, então não dá para chamar todos de alarme falso.
+- O juiz viu o código com bug também nesta etapa, para usar a mesma régua; uma pessoa deve conferir parte das notas.
+- Dado corrigido antes da rodada: `dataset/bugs_reais/funcao_corrigida/av_real_05.py` tinha duas linhas cortadas pelo
+  recorte. Custo equivalente: V2 US$ 2,60, V8 US$ 4,60, juiz US$ 2,54. Contas em `triagem_corrigida/compara.py`.
+
+### V8 no Opus e V2 do Opus no código consertado (23/12, 20h22)
+
+Mesmas condições e limites das seções acima. **V8 no Opus: causa certa em 61 de 100**, 241 achados, US$ 10,12. McNemar
+exato, sem correção: contra V2 no Opus, 14 a 3 (p = 0,013); contra V8 no Sonnet, 26 a 5 (p = 0,0002); contra V0 no Opus,
+28 a 3 (p < 0,0001). Somando todas as rodadas, 74 bugs foram achados por alguma. São várias comparações nos mesmos bugs que
+orientaram a escolha das versões: é resultado de desenvolvimento, a confirmar nos 200.
+
+V2 no Opus, versão consertada (98 bugs): acerta 49 com bug e repete 0 no consertado; achados 244 → 214; bugs com algum
+achado 92 → 83; US$ 4,95. O V8 do Opus ainda não foi rodado no código consertado.
+
+### Melhoria 3: conferência dos achados (23/12, 23h34; Fernanda autorizou o teste)
+
+Desenho da IA. Uma chamada por função relê os achados já feitos, tenta refutar cada um e dá de 1 a 5 a chance de ser bug.
+Não vê o conserto, a nota do juiz nem se o código é a versão consertada. Conferente: Sonnet 5.5, esforço medium; US$ 5,26 nas
+três rodadas, 0 falhas. Código em `llm/finding_check.py` e `scripts/conferir_achados.py`; contas em `conferencia/analisa.py`.
+
+| Achados de | Fica | Bugs com a causa certa | Achados |
+|---|---|---|---|
+| V8 Opus, com bug | tudo | 61 | 241 |
+| | sem os refutados | 56 | 186 |
+| | chance 2 ou mais | 58 | 198 |
+| | chance 3 ou mais | 49 | 106 |
+| V8 Sonnet, com bug | tudo | 40 | 135 |
+| | sem os refutados | 30 | 89 |
+| | chance 3 ou mais | 29 | 55 |
+| V8 Sonnet, consertado | tudo | não se aplica | 126 |
+| | chance 3 ou mais | não se aplica | 35 |
+
+- Apagar os refutados perde bug certo demais no Sonnet (10 de 40): não serve como filtro que apaga.
+- Serve para ordenar: chance 3 ou mais na lista principal, o resto numa segunda lista. O corte 3 foi escolhido olhando estes
+  dados; precisa ser confirmado nos 200.
+- Vários erros da conferência vêm de aceitar o código original como intenção ("matches upstream").
+- Folha da conferência humana pronta: `conferencia_fernanda/folha.html` (50 itens, sorteio com semente 20261223).
+
+A ordenação entrou no pipeline como `--check-findings` (24/12): não apaga nada, os mais prováveis vêm primeiro e a lista sai em
+`achados_conferidos.md`. Ainda não funciona no modo scan. Teste real em 2 funções no Sonnet (`teste_check/`): saiu com 0,
+40.057 tokens, US$ 0,12; o acerto de bip_pandas_4 ficou com chance 4 e o de av_real_01 com chance 1, na segunda lista.
+
+### Candidatos a bugs novos para a quali (24/12)
+
+Busca no GitHub por PRs aceitos desde 15/11/2026, com um só arquivo de código e teste no conserto, em projetos fora do dataset e
+com 200 estrelas ou mais: 1.275 PRs vistos, 156 candidatos, 81 depois da triagem automática (69 que quebram o programa, 12 de
+resultado errado). A busca foi pelo título, com mais termos de exceção do que de resultado errado; o tipo também veio do
+título. Ninguém leu os consertos ainda, e nada disso passou pelo pipeline. Lista em
+`artifacts/bugs_novos_quali_2026-12-23/candidatos.csv`. Falta Fernanda aprovar os critérios antes do sorteio.
+
+### Correção sobre os 200 bugs da confirmação (24/12)
+
+O texto acima diz "nunca lidos". Isso vale para esta comparação, não para o projeto: 98 dos 200 são de `dataset/bugs_reais`,
+que rodou inteiro em outubro (277 arquivos, `docs/experimentos/README.md`), e 10 desses aparecem em `conjunto_dificil.json`. Só
+os outros 102 (de `bugsinpy_completo`) nunca rodaram. A confirmação deve relatar os 102 separados, e o teste final da
+quali deve usar os bugs novos. Problema apontado por `docs/quali/diagnostico.md` e conferido em 24/12.
