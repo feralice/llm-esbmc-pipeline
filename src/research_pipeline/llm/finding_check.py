@@ -62,7 +62,7 @@ class CheckingAnalyzer:
 
     def __init__(self, inner, backend: str, log: Path) -> None:
         if not hasattr(inner, "_run_cli"):
-            raise ValueError("--check-findings só existe nos backends claude_cli e agy_cli")
+            raise ValueError("--check-findings só existe nos backends claude_cli, agy_cli e codex")
         self._inner, self._backend, self._log = inner, backend, log
 
     def _ask(self, system: str, user: str, schema: dict) -> dict:

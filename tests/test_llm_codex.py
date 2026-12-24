@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from research_pipeline.llm.backends.codex import CodexAnalyzer
 from research_pipeline.preprocess import preprocess_file
 
@@ -70,3 +72,27 @@ def test_codex_analyzer_passes_lean_options_right_after_exec(monkeypatch, tmp_pa
     monkeypatch.delenv(ENV)
     CodexAnalyzer(timeout_seconds=10).analyze(unit)
     assert "--ephemeral" not in seen[1]
+
+
+def _fake_codex(monkeypatch, answer: str, stdout: str = "") -> list:
+    calls = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(command)
+        Path(command[command.index("-o") + 1]).write_text(answer, encoding="utf-8")
+        return type("Completed", (), {"returncode": 0, "stdout": stdout, "stderr": ""})()
+
+    monkeypatch.setattr("research_pipeline.llm.backends.codex.subprocess.run", fake_run)
+    return calls
+
+
+def test_a_call_with_a_schema_shows_it_and_returns_the_parsed_answer(monkeypatch) -> None:
+    calls = _fake_codex(monkeypatch, '```json\n{"names": ["f"]}\n```')
+    response = CodexAnalyzer()._run_cli("system", "user", schema={"title": "Pedido"})
+    assert response["payload"] == {"names": ["f"]} and '"title": "Pedido"' in calls[0][-1]
+
+
+def test_an_answer_after_a_tool_call_is_discarded(monkeypatch) -> None:
+    _fake_codex(monkeypatch, "{}", '{"type":"item.completed","item":{"type":"command_execution","command":"cat x"}}\n')
+    with pytest.raises(RuntimeError, match="command_execution"):
+        CodexAnalyzer()._run_cli("system", "user")

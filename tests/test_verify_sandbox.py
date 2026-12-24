@@ -78,3 +78,11 @@ def test_format_strings_cannot_traverse_attributes_or_items():
     assert host_replay_problem("x = '{a[0]}'.format(a=[1])\n")
     assert host_replay_problem("x = '{0.__class__}'.format(1)\n")
     assert host_replay_problem("x = '{0} {1}'.format(1, 2)\n") == ""
+
+
+def test_a_number_precision_is_not_an_attribute_read_through_a_format_string():
+    from research_pipeline.verify.sandbox import host_replay_problem
+
+    assert host_replay_problem("x = '{0:1.2f} {1} [{2}]'.format(1.0, 2, 3)\n") == ""
+    for text in ("{0._os}", "{0[a]}", "{0:{1._os}}", "{0!r:{1[a]}}", "{0._os", "{0:1.2f} {a.b}"):
+        assert "format string" in host_replay_problem(f"x = {text!r}.format(1, 2)\n"), text

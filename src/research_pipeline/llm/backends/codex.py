@@ -16,6 +16,7 @@ from ..findings import (
 )
 from ..prompts import build_user_prompt, load_system_prompt
 from ..rate_limit import call_failure
+from ..codex_events import refuse_tool_use
 from ..telemetry import response_event
 
 
@@ -70,7 +71,10 @@ class CodexAnalyzer:
         return result
 
 
-    def _run_cli(self, system_prompt: str, user_prompt: str) -> dict:
+    def _run_cli(self, system_prompt: str, user_prompt: str, schema: dict | None = None) -> dict:
+        """With ``schema`` (the A27 request and --check-findings) the answer also comes parsed, in ``payload``."""
+        if schema is not None:
+            user_prompt = f"{user_prompt}\n\nJSON schema of the answer:\n{json.dumps(schema)}"
         with tempfile.NamedTemporaryFile(
             mode="r", suffix=".txt", delete=False, encoding="utf-8"
         ) as handle:
@@ -129,8 +133,11 @@ class CodexAnalyzer:
                     f"codex exec saiu com código {completed.returncode}: "
                     f"{completed.stderr.strip()[:500]}"
                 )
+            refuse_tool_use(completed.stdout)
+            output_text = output_path.read_text(encoding="utf-8")
             return {
-                "output_text": output_path.read_text(encoding="utf-8"),
+                "output_text": output_text,
+                **({} if schema is None else {"payload": json.loads(strip_markdown_json(output_text))}),
                 "model": returned_model or self.model,
                 "usage": {
                     "input_tokens": usage.get("input_tokens"),

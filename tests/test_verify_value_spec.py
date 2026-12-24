@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from research_pipeline.verify.grounding import Grounded, Param
@@ -50,10 +51,10 @@ def test_parse_spec_rejects_a_postcondition_that_is_not_a_string():
     ("x > 0", False),
     ("result.strip() == ''", False),
     ("sorted(xs) == result", False),
-    ("result[0] == 1", False),
+    ("result[0] == 1", True),
     ("isinstance(result, Foo)", False),
     ("result > y", False),
-    ("result in (x, 1)", False),
+    ("result in (x, 1)", True),
     ("result >", False),
 ])
 def test_postcondition_language(postcondition, ok):
@@ -124,3 +125,14 @@ def test_a_field_the_spec_does_not_build_is_still_rejected():
     problems = spec_problems(_object_spec("not result or command.other == 'ls'"), _object_input(),
                              require_property=True)
     assert any("nor an input field" in p for p in problems)
+
+
+def test_json_words_inside_the_strings_become_python() -> None:
+    from research_pipeline.verify.spec import parse_spec
+
+    spec = parse_spec(json.dumps({
+        "params": {"é": "Optional[null]"}, "stubs": {"f": "null", "g": "NoneType"}, "assumptions": ["é is not null"],
+        "returns": "null", "postcondition": "self.a is null or self.b == 'null' or self.c == true"}))
+    assert spec.params == {"é": "Optional[None]"} and spec.stubs == {"f": "None", "g": "None"}
+    assert spec.assumptions == ("é is not None",) and spec.returns == "None"
+    assert spec.postcondition == "self.a is None or self.b == 'null' or self.c == True"

@@ -30,16 +30,18 @@ def _call_name(node: ast.Call) -> str:
     return ".".join(reversed(parts))
 
 
-def _is_stubbed(name: str, grounded: Grounded) -> bool:
+def _is_stubbed(name: str, grounded: Grounded, builtin: frozenset[str] = frozenset()) -> bool:
+    """``builtin``: inputs the harness built as a str, dict, list...: their methods are Python's own, not stubs."""
     if name in grounded.stub_keys or name in grounded.externals.calls:
         return True
     # The owner is everything before the method: an input (``client.get``) or an object the harness invents for
     # a self attribute (``self._client.batch_write_item``, boto3 BatchWriter._flush, 17/12/2026).
     owner, _, member = name.rpartition(".")
-    return bool(owner) and grounded.object_members.get(owner, {}).get(member) is not None
+    return bool(owner) and owner not in builtin and grounded.object_members.get(owner, {}).get(member) is not None
 
 
-def stubbed_response_origin(source: str, grounded: Grounded, exception: str) -> str:
+def stubbed_response_origin(source: str, grounded: Grounded, exception: str,
+                            builtin: frozenset[str] = frozenset()) -> str:
     """The call whose stubbed result the suspect expression subscripts, or "" when it is not one."""
     if exception not in _SUBSCRIPT_ERRORS:
         return ""
@@ -51,7 +53,7 @@ def stubbed_response_origin(source: str, grounded: Grounded, exception: str) -> 
     origins: dict[str, str] = {}
     for node in ast.walk(function):
         if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and len(node.targets) == 1
-                and isinstance(node.targets[0], ast.Name) and _is_stubbed(_call_name(node.value), grounded)):
+                and isinstance(node.targets[0], ast.Name) and _is_stubbed(_call_name(node.value), grounded, builtin)):
             origins[node.targets[0].id] = _call_name(node.value)
     suspect = _squash(grounded.hypothesis.suspect_expression)
     for node in ast.walk(function):

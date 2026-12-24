@@ -54,15 +54,16 @@ from .outcome import (
     SIMPLIFIED_INCONCLUSIVE,
     SPEC_FAILED,
     UNSUPPORTED,
+    VALUE_VIOLATION,
     EsbmcReading,
     final_verdict,
 )
 from .render import DRIVER, Program, RenderError, render_program
 from .rules import ALL_RULES
 from .replay import ReplayVerdict, concrete_replay, counterexample_seeds
-from .spec import InputSpec, ignored_keys, resolved_types, shape_unpacked
+from .spec import InputSpec, builtin_inputs, ignored_keys, resolved_types, shape_unpacked
 from .string_witness import string_witness
-from .value_oracle import value_outcome
+from .value_oracle import apply_control, check_fixed, value_outcome
 
 SYSTEM_PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "input_spec_prompt.txt").read_text(encoding="utf-8")
 VALUE_PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "value_property_prompt.txt").read_text(encoding="utf-8")
@@ -254,7 +255,8 @@ def verify_hypothesis(
     from its callers' guards; the default keeps the behaviour of every earlier round.
     ``cpython_only=True`` (the "LLM + execution" arm): ESBMC is never called, not even to choose the library stubs. The
     harness of the same LLM specification runs in confined CPython with systematic and random inputs, and the same
-    filters apply. The verdict is REPRODUCED_CPYTHON, one of the filters' leads or NOT_REPRODUCED_CPYTHON.
+    filters apply. The verdict is REPRODUCED_CPYTHON, one of the filters' leads or NOT_REPRODUCED_CPYTHON. A wrong-result
+    hypothesis runs with the LLM's property as an ``assert`` and gets the VALUE_* verdicts, with ``decided_by="cpython"``.
     ``strategy="resample"`` spends the same call budget on independent samples that never see
     the previous error: the baseline a guided repair has to beat (Olausson et al., ICLR 2024).
     ``spec_context="callers"`` shows the call sites and usage facts and rejects a spec they contradict;
@@ -274,8 +276,6 @@ def verify_hypothesis(
         result.verdict, result.reason, result.seconds = verdict, reason, time.monotonic() - started
         return result
 
-    if cpython_only and value:
-        return finish(UNSUPPORTED, "wrong-result hypotheses need ESBMC: --verify-with cpython covers exceptions only")
     grounded, verdict, reason = precheck(h, source, None if cpython_only else esbmc_command, rules)
     if grounded is None:
         return finish(verdict, reason)
@@ -338,10 +338,23 @@ def verify_hypothesis(
         replay_path.write_text(program.replay_source, encoding="utf-8")
         record["replay_program_path"] = str(replay_path)
         result.program_path, result.transforms = str(path), program.transforms
+        if cpython_only and value:
+            seen = (ReplayVerdict("unavailable", reason=no_replay) if no_replay else _without_missing_member(
+                concrete_replay(program, grounded.method_name, max_runs=replay_runs, random_runs=replay_runs), grounded))
+            result.replay, result.decided_by, record["replay_status"] = seen.to_dict(), "cpython", seen.status
+            if seen.status == "property_violated":
+                return finish(*_value_without_esbmc(result, program, grounded, seen, fixed_source,
+                                                    source if replay_source is None else replay_source))
+            why = _why_not_reproduced(seen, value=True)
+            if attempt < max_repairs and seen.status != "not_reproduced":
+                feedback, reached = why, why
+                continue
+            return finish(NOT_REPRODUCED_CPYTHON, why)
         if cpython_only:
             ran = (_try_cpython(result, h, source, graph, program, grounded, "sem ESBMC", caught, replay_runs=replay_runs,
                                 random_runs=replay_runs, real_callee_check=real_callee_check, none_check=none_check,
-                                public_entry_check=public_entry_check, public_entry_levels=public_entry_levels)
+                                public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+                                builtin=builtin_inputs(spec, grounded))
                    if not no_replay else None)
             if ran is not None:
                 return finish(*ran)
@@ -433,6 +446,7 @@ def verify_hypothesis(
                 result, h, source, graph, program, grounded, replay, confirmed_reason,
                 real_callee_check=real_callee_check, none_check=none_check,
                 public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+                builtin=builtin_inputs(spec, grounded),
             )
             if filtered is not None:
                 return finish(*filtered)
@@ -446,6 +460,7 @@ def verify_hypothesis(
                 result, h, source, graph, program, grounded, f"ESBMC não decidiu ({reading.message[:200]})", caught,
                 replay_runs=replay_runs, real_callee_check=real_callee_check, none_check=none_check,
                 public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+                builtin=builtin_inputs(spec, grounded),
             )
             if fallback is not None:
                 return finish(*fallback)
@@ -537,10 +552,11 @@ def _filter_reproduced(
     result: VerifyResult, h: BugHypothesis, source: str, graph: CallGraph | None, program: Program,
     grounded: Grounded, replay: ReplayVerdict, base_reason: str, *,
     real_callee_check: bool, none_check: bool, public_entry_check: bool, public_entry_levels: int,
+    builtin: frozenset[str] = frozenset(),
 ) -> tuple[str, str] | None:
     """Apply false-positive origin filters to a reproduced failure and collect public-entry/caller evidence.
     Returns ``(verdict, reason)`` if downgraded to a lead, or ``None`` if it survives all filters."""
-    origin = stubbed_response_origin(source, grounded, replay.exception_type)
+    origin = stubbed_response_origin(source, grounded, replay.exception_type, builtin)
     if origin:
         return (DEPENDS_ON_LIBRARY, f"{base_reason}; the dict read comes from the stubbed call "
                                     f"{origin}(), whose real response the harness does not know")
@@ -548,7 +564,7 @@ def _filter_reproduced(
         return (DEPENDS_ON_LIBRARY, f"{base_reason}; the failure is on the harness placeholder "
                                     "_Opaque, whose real type the harness does not know")
     if real_callee_check:
-        invented = stub_dependence(source, grounded)
+        invented = stub_dependence(source, grounded, builtin)
         result.real_callee = RealCalleeCheck(True, invented).to_dict()
         if invented:
             return (DEPENDS_ON_LIBRARY, f"{base_reason}; the suspect expression uses the result of "
@@ -575,7 +591,7 @@ def _try_cpython(
     result: VerifyResult, h: BugHypothesis, source: str, graph: CallGraph | None, program: Program,
     grounded: Grounded, without_esbmc: str, caught: frozenset[str], *,
     replay_runs: int, random_runs: int = 0, real_callee_check: bool, none_check: bool,
-    public_entry_check: bool, public_entry_levels: int,
+    public_entry_check: bool, public_entry_levels: int, builtin: frozenset[str] = frozenset(),
 ) -> tuple[str, str] | None:
     """Idea B30: run the harness in confined CPython with no ESBMC verdict, and report apart from CONFIRMED.
     ``without_esbmc`` opens the reason: ESBMC did not decide, or was not used."""
@@ -593,18 +609,33 @@ def _try_cpython(
     filtered = _filter_reproduced(
         result, h, source, graph, program, grounded, replay, base_reason,
         real_callee_check=real_callee_check, none_check=none_check,
-        public_entry_check=public_entry_check, public_entry_levels=public_entry_levels,
+        public_entry_check=public_entry_check, public_entry_levels=public_entry_levels, builtin=builtin,
     )
     if filtered is not None:
         return filtered
     return REPRODUCED_CPYTHON, base_reason
 
 
-def _why_not_reproduced(replay: ReplayVerdict) -> str:
+def _value_without_esbmc(result: VerifyResult, program: Program, grounded: Grounded, replay: ReplayVerdict,
+                         fixed_source: str | None, original_source: str) -> tuple[str, str]:
+    """The run broke the LLM's property: the same fixed-version control the ESBMC arm applies."""
+    reason = "sem ESBMC; a execução no CPython violou a propriedade"
+    if fixed_source is None:
+        return VALUE_VIOLATION, reason
+    control = check_fixed(program, grounded.hypothesis.function, grounded.method_name, fixed_source, replay.inputs,
+                          original_source=original_source, draws=replay.draws)
+    result.control = control.to_dict()
+    verdict, why = apply_control(VALUE_VIOLATION, control)
+    return verdict, f"{reason}; {why}" if why else reason
+
+
+def _why_not_reproduced(replay: ReplayVerdict, *, value: bool = False) -> str:
     """The reason of a run without ESBMC, which is also what the next specification reads."""
-    if replay.status == "other_failure":
+    if value and replay.status == "not_reproduced":
+        return f"{replay.runs} runs in CPython did not break the property"
+    if replay.status == "other_failure" or (value and replay.status == "reproduced"):
         return (f"Running the program in CPython raised {replay.exception_type} ({replay.message}) at line {replay.line}, "
-                "not at the suspect expression. Change the types or add an assumption that excludes this input.")
+                f"not at the {'property' if value else 'suspect expression'}. Change the types or add an assumption that excludes this input.")
     if replay.status == "unavailable":
         return f"The program could not run in CPython: {replay.reason}"
     return f"{replay.runs} runs in CPython did not raise at the suspect expression"

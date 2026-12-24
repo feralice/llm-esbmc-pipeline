@@ -21,6 +21,7 @@ from ..llm.backends.claude_cli import claude_print_command, claude_workdir, cli_
 from ..llm.failure_policy import (ContextOverflow, DeadlineExceeded, EmptyResponse, FailurePolicy, as_transient,
                                   run_with_policy)
 from ..llm.rate_limit import UsageLimitReached, call_failure, is_daily_quota_exhausted
+from ..llm.codex_events import refuse_tool_use
 from ..llm.codex_lean import lean_args
 from ..llm.telemetry import response_event
 
@@ -348,6 +349,7 @@ class LLMClient:
                     f"codex exec saiu com código {completed.returncode}: "
                     f"{completed.stderr.strip()[:500]}"
                 )
+            refuse_tool_use(completed.stdout)
             output_text = out_path.read_text(encoding="utf-8")
         finally:
             out_path.unlink(missing_ok=True)

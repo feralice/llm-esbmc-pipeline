@@ -206,7 +206,7 @@ class ContextRequestingAnalyzer:
 
     def __init__(self, inner, backend: str, sources: Path, log: Path) -> None:
         if not hasattr(inner, "_run_cli"):
-            raise ValueError("a variante A27 só existe nos backends claude_cli e agy_cli")
+            raise ValueError("a variante A27 só existe nos backends claude_cli, agy_cli e codex")
         self._inner, self._backend, self._sources, self._log = inner, backend, sources, log
 
     def _ask(self, system: str, user: str, schema: dict) -> dict:

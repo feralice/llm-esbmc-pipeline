@@ -52,4 +52,17 @@ def test_a_bug_without_the_expected_exception_is_refused_instead_of_scored_zero(
 
 def test_the_table_names_why_a_bug_was_lost() -> None:
     text = c.render(c.compare(BUGS, _reports()))
-    assert "| b1 | sim | sim | UNSUPPORTED |" in text and "| b3 | não | LLM não apontou | LLM não apontou |" in text
+    assert "| b1 | quebra | sim | sim | UNSUPPORTED |" in text and "| b3 | quebra | não | LLM não apontou | LLM não apontou |" in text
+
+
+def test_a_wrong_result_counts_when_only_the_buggy_version_breaks_the_property() -> None:
+    bug = {"id": "v", "file": "v.py", "function": "f", "expression": "a + b", "expected_type": None, "failure_kind": "resultado_errado"}
+    near, same = ("v.py", "f", "a - b"), ("v.py", "f", "a + b")
+    total = c.compare([bug], {
+        ("execucao", "com_bug"): _report([near], [("VALUE_CONFIRMED", "")]),
+        ("esbmc", "com_bug"): _report([near], [("PROPERTY_REJECTED", "")]),
+        ("execucao", "corrigida"): _report([same], [("VALUE_VIOLATION", "")]),
+        ("esbmc", "corrigida"): _report([same], [("NOT_CONFIRMED", "")])})["total"]
+    assert total["por_tipo"] == {"resultado errado": {"bugs": 1, "so_llm": 1, "execucao": 1, "esbmc": 0}}
+    assert total["execucao"]["ainda_aponta_na_corrigida"] == 1 and total["esbmc"]["ainda_aponta_na_corrigida"] == 0
+    assert total["esbmc"]["avisos_com_bug"] == 1  # nobody using the tool has the fixed version to reject it

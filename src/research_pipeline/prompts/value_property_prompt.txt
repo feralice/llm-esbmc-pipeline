@@ -10,8 +10,9 @@ raises. Add two keys to the JSON object:
   it may also read the parameters, the members of inputs typed object (for example command.script)
   and any self.<attribute> the function reads, with their values
   after the call (an attribute the function only assigns cannot be read).
-  Allowed: comparisons, and/or/not, + - *, len(x), isinstance(x, T) with T one of int, float, bool,
-  str, bytes, list, dict, tuple, set, frozenset, `is None`, and membership in a tuple of constants.
+  Allowed: comparisons, and/or/not, + - * // %, indexing (result[0]), lists and tuples, len(x), isinstance(x, T) with T one of int, float, bool,
+  str, bytes, list, dict, tuple, set, frozenset, `is None`, and membership in a list or tuple.
+  Guard every index with a len() test: a property that raises proves nothing.
   It must read result or a self.<attribute>; it cannot read result when returns is "None".
 - Write what a correct function guarantees, not what this code computes: the checker looks for an
   input where this code breaks the postcondition.

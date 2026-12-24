@@ -109,6 +109,25 @@ def parse_type(text: str) -> TypeShape | None:
     return _shape(node)
 
 
+_JSON_WORDS = {"null": "None", "NoneType": "None", "true": "True", "false": "False"}
+
+
+def _python_words(text: str) -> str:
+    """``null``, ``true`` and ``false`` as Python writes them: a model answering in JSON uses JSON's words inside the strings
+    too (GPT-6.2 did so in most of its specifications, 24/12/2026). String literals and unparsable text stay as they are."""
+    try:
+        tree = ast.parse(text.strip(), mode="eval")
+    except SyntaxError:
+        return text
+    found = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in _JSON_WORDS]
+    raw = text.strip().encode()
+    if not found or b"\n" in raw:
+        return text
+    for node in sorted(found, key=lambda n: n.col_offset, reverse=True):  # col_offset counts bytes
+        raw = raw[:node.col_offset] + _JSON_WORDS[node.id].encode() + raw[node.end_col_offset:]
+    return raw.decode()
+
+
 def parse_spec(text: str) -> InputSpec:
     try:
         data = json.loads(strip_markdown_json(text))
@@ -125,12 +144,12 @@ def parse_spec(text: str) -> InputSpec:
     if not (isinstance(returns, str) and isinstance(postcondition, str)):
         raise ValueError("returns and postcondition must be strings")
     return InputSpec(
-        {str(k): str(v) for k, v in params.items()},
-        {str(k): str(v) for k, v in attributes.items()},
-        tuple(str(a) for a in assumptions),
-        {str(k): str(v) for k, v in stubs.items()},
-        returns,
-        postcondition,
+        {str(k): _python_words(str(v)) for k, v in params.items()},
+        {str(k): _python_words(str(v)) for k, v in attributes.items()},
+        tuple(_python_words(str(a)) for a in assumptions),
+        {str(k): _python_words(str(v)) for k, v in stubs.items()},
+        _python_words(returns),
+        _python_words(postcondition),
     )
 
 
@@ -159,6 +178,12 @@ def member_types(spec: InputSpec, grounded: Grounded) -> dict[str, str]:
     inputs = input_types(spec, grounded)
     nested = {owner: OBJECT for owner in grounded.object_members if owner not in inputs}
     return {**nested, **spec.stubs}
+
+
+def builtin_inputs(spec: InputSpec, grounded: Grounded) -> frozenset[str]:
+    """Inputs and members the harness builds as a Python builtin value, so that ``x.get()`` or ``x.split()`` really runs."""
+    shapes = {name: parse_type(text) for name, text in {**member_types(spec, grounded), **input_types(spec, grounded)}.items()}
+    return frozenset(name for name, shape in shapes.items() if shape is not None and shape.kind not in (OBJECT, "none"))
 
 
 def _object_keys(spec: InputSpec, grounded: Grounded) -> list[str]:
@@ -209,6 +234,9 @@ def _assumption_problem(text: str, params: set[str], attrs: set[str], receiver: 
 
 
 RESULT = "result"
+# A postcondition also indexes, compares with lists and tuples and uses % and //. If the property itself raises (an index
+# out of range), the run is a failure outside the property, never a violation.
+_POSTCONDITION_NODES = (*_ALLOWED_NODES, ast.Subscript, ast.List, ast.Mod, ast.FloorDiv)
 _TYPE_NAMES = frozenset({*SCALARS, "bytes", "list", "dict", "tuple", "set", "frozenset"})
 
 
@@ -225,7 +253,7 @@ def _postcondition_problem(text: str, params: set[str], attrs: set[str], receive
         return f"postcondition {text!r} is not a Python expression"
     type_names: set[int] = set()
     for node in ast.walk(tree):
-        if not isinstance(node, _ALLOWED_NODES):
+        if not isinstance(node, _POSTCONDITION_NODES):
             return f"postcondition {text!r} uses {type(node).__name__}"
         if isinstance(node, ast.Call):
             name = node.func.id if isinstance(node.func, ast.Name) else ""
@@ -236,8 +264,6 @@ def _postcondition_problem(text: str, params: set[str], attrs: set[str], receive
                 type_names.add(id(node.args[1]))
                 continue
             return f"postcondition {text!r} may only call len() and isinstance(x, <builtin type>)"
-        if isinstance(node, ast.Tuple) and not all(isinstance(e, ast.Constant) for e in node.elts):
-            return f"postcondition {text!r} may only use a tuple of constants"
         if isinstance(node, ast.Attribute) and not (
                 (receiver and isinstance(node.value, ast.Name) and node.value.id == "self" and node.attr in attrs)
                 or ast.unparse(node) in fields):

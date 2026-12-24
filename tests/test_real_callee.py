@@ -81,3 +81,16 @@ def test_a_method_of_an_object_the_harness_invents_for_a_self_attribute_counts_a
 def test_a_plain_self_attribute_depends_on_no_stub():
     grounded = _writer("Writer.size", "10 // len(self._buffer)", 14)
     assert stub_dependence(WRITER, grounded) == ()
+
+
+def test_a_method_of_an_input_built_as_a_python_value_is_not_a_stub():
+    from research_pipeline.verify.spec import InputSpec, builtin_inputs
+
+    source = "def second(command, options):\n    return command.script.split()[1], options.get('x') + 1\n"
+    grounded = ground(BugHypothesis("m.py", "second", "command.script.split()[1]", line=2), source)
+    typed = InputSpec({"command": "object", "options": "dict[str, int]"}, {}, (), {"command.script": "str"})
+    builtin = builtin_inputs(typed, grounded)
+    assert "command.script" in builtin and "options" in builtin and "command" not in builtin
+    assert stub_dependence(source, grounded) and stub_dependence(source, grounded, builtin) == ()
+    opaque = builtin_inputs(InputSpec({"command": "object", "options": "object"}, {}, (), {"command.script": "object"}), grounded)
+    assert stub_dependence(source, grounded, opaque)

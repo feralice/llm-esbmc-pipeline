@@ -36,12 +36,12 @@ def _names(node: ast.AST) -> set[str]:
     return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
 
 
-def _stubbed_calls(node: ast.AST, grounded: Grounded) -> set[str]:
+def _stubbed_calls(node: ast.AST, grounded: Grounded, builtin: frozenset[str]) -> set[str]:
     return {name for n in ast.walk(node) if isinstance(n, ast.Call)
-            if (name := _call_name(n)) and _is_stubbed(name, grounded)}
+            if (name := _call_name(n)) and _is_stubbed(name, grounded, builtin)}
 
 
-def stub_dependence(source: str, grounded: Grounded) -> tuple[str, ...]:
+def stub_dependence(source: str, grounded: Grounded, builtin: frozenset[str] = frozenset()) -> tuple[str, ...]:
     """The stubbed calls whose result reaches the suspect expression, directly or through assignments."""
     function = next((n for n in ast.walk(ast.parse(source))
                      if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -57,7 +57,7 @@ def stub_dependence(source: str, grounded: Grounded) -> tuple[str, ...]:
             value = node.value
             if value is None:
                 continue
-            reached = _stubbed_calls(value, grounded)
+            reached = _stubbed_calls(value, grounded, builtin)
             for name in _names(value):
                 reached |= origin.get(name, set())
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -77,7 +77,7 @@ def stub_dependence(source: str, grounded: Grounded) -> tuple[str, ...]:
         here = getattr(item, "lineno", None) == hypothesis.line or _squash(ast.unparse(item)) in suspect
         if not here or not suspect:
             continue
-        found |= _stubbed_calls(item, grounded)
+        found |= _stubbed_calls(item, grounded, builtin)
         for name in _names(item):
             found |= origin.get(name, set())
     return tuple(sorted(found))

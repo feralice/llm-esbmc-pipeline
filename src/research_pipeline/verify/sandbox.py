@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
+from string import Formatter
 
 _SAFE_MODULES = frozenset({
     "abc", "bisect", "collections", "copy", "dataclasses", "decimal", "enum", "fractions",
@@ -88,13 +89,25 @@ def _attribute_path(node: ast.AST) -> tuple[str, ...]:
 _FORMAT_TRAVERSAL = re.compile(r"\{[^{}]*[.\[]")
 
 
+def _reads_through_format(text: str) -> bool:
+    """A replacement field that reads an attribute or item. The dot of a precision (``{0:1.2f}``) reads nothing."""
+    if not _FORMAT_TRAVERSAL.search(text):
+        return False
+    try:
+        fields = list(Formatter().parse(text))
+    except ValueError:  # not a whole format string: it may become one after a concatenation
+        return True
+    return any(name is not None and ("." in name or "[" in name or _reads_through_format(spec or "")
+                                     or "{" in (spec or "")) for _, name, spec, _ in fields)
+
+
 def _format_problem(tree: ast.Module) -> str:
     """``"{0._os}".format(random)`` reaches a module's attributes through the format string itself."""
     formatting = any(isinstance(n, ast.Attribute) and n.attr in ("format", "format_map") for n in ast.walk(tree))
     if not formatting:
         return ""
     for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and _FORMAT_TRAVERSAL.search(node.value):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and _reads_through_format(node.value):
             return "format string reads attributes or items"
     return ""
 

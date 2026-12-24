@@ -401,7 +401,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--check-findings", action="store_true",
         help="Outra chamada da LLM relê os achados de cada função, dá de 1 a 5 a chance de ser bug e põe os mais prováveis "
-             "primeiro. Não apaga nenhum. Lista em achados_conferidos.md (backends claude_cli e agy_cli).")
+             "primeiro. Não apaga nenhum. Lista em achados_conferidos.md (backends claude_cli, agy_cli e codex).")
     parser.add_argument(
         "--project-sources", default=None, metavar="DIR",
         help="Variante A27: onde procurar o código que a LLM pede para ler: DIR/<nome do arquivo sem __pN>/ com o "
