@@ -455,6 +455,7 @@ def _mode_v2_verify(
             guards_for_public=args.guards_for_public,
             ladder=args.ladder,
             real_callee_check=args.real_callee_check,
+            project_callees=Path(args.project_sources) if args.project_callees else None,
             none_check=args.none_check,
             cpython_fallback=args.cpython_fallback,
             cpython_only=args.verify_with == "cpython",
@@ -833,6 +834,9 @@ def mode_v2(args: argparse.Namespace) -> int:
     if ("A27" in variants) != bool(args.project_sources):
         print("Erro: a variante A27 e --project-sources só funcionam juntas.", file=sys.stderr)
         return 1
+    if args.project_callees and not args.project_sources:
+        print("Erro: --project-callees precisa de --project-sources.", file=sys.stderr)
+        return 1
     checked_log = output_path / "achados_conferidos.jsonl"
     if args.check_findings:  # inside the A27 wrapper, so the check reads the code the detection asked for
         try:
@@ -849,6 +853,7 @@ def mode_v2(args: argparse.Namespace) -> int:
             return 1
     config = {
         **({"project_sources": args.project_sources} if args.project_sources else {}),
+        **({"project_callees": True} if args.project_callees else {}),
         **({"check_findings": sha256(check_prompt().encode()).hexdigest()} if args.check_findings else {}),
         "model": model,
         "backend": backend,
@@ -1234,7 +1239,7 @@ def main() -> int:
     if args.verify_with == "cpython" and (args.mode == "scan" or args.agent_fallback):
         print("--verify-with cpython não funciona no modo scan nem com --agent-fallback, que usam o ESBMC.", file=sys.stderr)
         return 1
-    if args.mode == "scan" and (args.check_findings or args.project_sources):
+    if args.mode == "scan" and (args.check_findings or args.project_sources or args.project_callees):
         print("--check-findings e --project-sources ainda não funcionam no modo scan.", file=sys.stderr)
         return 1
     if args.esbmc_budget:

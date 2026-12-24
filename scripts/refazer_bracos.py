@@ -21,13 +21,17 @@ from v2_replay_specs import RecordedSpecs  # noqa: E402
 
 from research_pipeline.verify.hypothesis import VALUE_ORACLE, BugHypothesis  # noqa: E402
 from research_pipeline.verify.loop import verify_hypothesis  # noqa: E402
+from research_pipeline.verify.project_callees import inline_project_callees, project_folder  # noqa: E402
 
 
-def redo(item: dict, *, data: Path, out: Path, arm: str, version: str, esbmc: str, timeout: int) -> dict:
+def redo(item: dict, *, data: Path, out: Path, arm: str, version: str, esbmc: str, timeout: int, callees: bool) -> dict:
     h = BugHypothesis(**{k: v for k, v in item["hypothesis"].items() if k in BugHypothesis.__dataclass_fields__})
     name = Path(h.file).name
     fixed = data / "arquivo_corrigido" / name
     source = (data / "arquivo_com_bug" / name if version == "com_bug" else fixed).read_text(encoding="utf-8", errors="replace")
+    brought: tuple[str, ...] = ()
+    if callees:
+        source, brought = inline_project_callees(source, project_folder(data / "projetos" / version, name))
     specs = [a["spec"] for a in item["attempts"] if "spec" in a]
     work = out / "programas" / item["hypothesis"]["hypothesis_id"]
     work.mkdir(parents=True, exist_ok=True)
@@ -39,7 +43,7 @@ def redo(item: dict, *, data: Path, out: Path, arm: str, version: str, esbmc: st
             if version == "com_bug" and h.oracle == VALUE_ORACLE else None).to_dict()
     except Exception as exc:  # noqa: BLE001 - one broken case must not end the batch
         result = {"verdict": "PIPELINE_ERROR", "reason": f"{type(exc).__name__}: {exc}", "attempts": []}
-    return {**result, "hypothesis": item["hypothesis"], "antes": item["verdict"]}
+    return {**result, "hypothesis": item["hypothesis"], "antes": item["verdict"], "codigo_real": list(brought)}
 
 
 def main() -> None:
@@ -53,11 +57,12 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--processos", type=int, default=2)
     parser.add_argument("--memoria-gb", type=int, default=5, help="limite de cada processo; o ESBMC pode usar muito")
+    parser.add_argument("--codigo-real", action="store_true", help="liga --project-callees do pipeline")
     args = parser.parse_args()
     report = json.loads(args.relatorio.read_text(encoding="utf-8"))
     args.saida.mkdir(parents=True, exist_ok=True)
     job = partial(redo, data=args.dataset.resolve(), out=args.saida.resolve(), arm=args.braco, version=args.versao,
-                  esbmc=args.esbmc, timeout=args.timeout)
+                  esbmc=args.esbmc, timeout=args.timeout, callees=args.codigo_real)
     # One line per finished case, so that an interrupted run continues where it stopped (same code and options only).
     log = args.saida / "casos.jsonl"
     done = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []

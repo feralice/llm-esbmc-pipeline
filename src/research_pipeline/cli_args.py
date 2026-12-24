@@ -408,6 +408,10 @@ def build_parser() -> argparse.ArgumentParser:
              "projeto inteiro na versão com o bug, ou DIR se for um projeto só.",
     )
     parser.add_argument(
+        "--project-callees", action="store_true",
+        help="Com --project-sources: função pequena que o alvo importa do próprio projeto entra no programa de teste com o "
+             "código real, em vez de um stub que devolve qualquer valor (hybrid e benchmark).")
+    parser.add_argument(
         "--detection-cache", default=None, metavar="PASTA",
         help="Guarda a detecção de cada função por hash (código, modelo, prompt, variantes) e reutiliza nas próximas "
              "rodadas com a mesma configuração, sem nova chamada à LLM.",

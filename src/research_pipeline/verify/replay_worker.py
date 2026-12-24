@@ -34,6 +34,7 @@ DOMAINS = {
 MAX_LIST = 2
 RANDOM_MAX_LIST = 5
 RUN_SECONDS = 0.5
+PROPERTY_RUNS = 100
 
 
 class _Discard(BaseException):
@@ -337,6 +338,11 @@ def main(program_path, config_path, output_path):
     other, result, runs = None, None, 0
     # The counterexample's values get a short pass of their own; the default search then runs whole.
     passes = ([(_seeded(config["seeds"]), SEED_RUNS)] if any(config.get("seeds", {}).values()) else [])
+    named = config.get("property_constants") or {}
+    if any(named.values()) and not config.get("seeds_only"):
+        # First of all the values the property itself names, then the small default ones.
+        passes.append(({kind: [*named.get(kind.__name__, []), *(v for v in domain if v not in named.get(kind.__name__, []))]
+                        for kind, domain in DOMAINS.items()}, PROPERTY_RUNS))
     if not config.get("seeds_only"):
         passes.append((DOMAINS, config["max_runs"]))
     if config.get("random_runs") and not config.get("seeds_only"):

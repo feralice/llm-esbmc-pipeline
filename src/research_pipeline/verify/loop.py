@@ -30,6 +30,7 @@ from .ladder import run_ladder
 from .caller_handlers import caller_handlers
 from .public_entry import DEFAULT_LEVELS, check_public_entry, not_checkable
 from .none_origin import invented_missing_key, invented_none
+from .project_callees import inline_project_callees, project_folder
 from .real_callee import RealCalleeCheck, stub_dependence
 from .llm_client import SynthResult, _bound_untrusted
 from .esbmc_run import check, esbmc_output
@@ -746,13 +747,15 @@ def run_verify(
     hypotheses: list[BugHypothesis], *, llm: SpecLLM, output_dir: Path, verification_sources: Path | None = None,
     completed: dict[int, dict] | None = None, on_result: Callable[[int, dict], None] | None = None,
     strict_sources: bool = False, fixed_sources: Path | None = None, healer=None, heal_rounds: int = 3,
-    workers: int = 1, heal_triage: bool = False, repository_context=None, **kwargs,
+    workers: int = 1, heal_triage: bool = False, repository_context=None, project_callees: Path | None = None, **kwargs,
 ) -> list[dict]:
     """``strict_sources`` skips a hypothesis with no file in ``verification_sources`` instead of
     falling back to its detection file (needed when those files are, e.g., the fixed versions).
     ``healer`` (verify/healing.py) repairs a hypothesis ESBMC never reached, up to ``heal_rounds`` times.
     ``workers`` > 1 verifies hypotheses in threads; results keep the input order, ``on_result`` is called one
-    at a time, and a usage limit stops the batch without starting the hypotheses still waiting."""
+    at a time, and a usage limit stops the batch without starting the hypotheses still waiting.
+    ``project_callees`` is where the projects are (verify/project_callees.py): small functions the target imports from
+    its own project then run as real code instead of stubs."""
     from .healing import verify_with_healing  # healing imports this module
     report_lock = threading.Lock()
     stop = threading.Event()
@@ -770,6 +773,9 @@ def run_verify(
                     on_result(index, data)
             return data
         source = path.read_text(encoding="utf-8", errors="replace")
+        brought: tuple[str, ...] = ()
+        if project_callees is not None:
+            source, brought = inline_project_callees(source, project_folder(project_callees, h.file))
         with report_lock:
             print(f"[{index + 1}/{len(hypotheses)}] {Path(h.file).name}::{h.function}")
         try:
@@ -785,6 +791,8 @@ def run_verify(
             raise
         except Exception as exc:  # noqa: BLE001 - one broken case must not end the batch
             data = VerifyResult(h, PIPELINE_ERROR, f"{type(exc).__name__}: {exc}").to_dict()
+        if brought:
+            data["project_callees"] = list(brought)
         with report_lock:
             print(f"    -> {data['verdict']} {data['reason'][:120]}")
             if on_result is not None:

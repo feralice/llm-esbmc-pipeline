@@ -49,7 +49,7 @@ for versao in com_bug corrigida; do
     args=(--mode hybrid --v2-stage end-to-end --input "$DS/funcao_$versao" --verification-sources "$DS/$arq"
       --v2-variants A26,A15,A27 --project-sources "$DS/projetos/$versao" --check-findings
       --detection-cache "$OUT/achados-$versao" --backend "$BACKEND" --model "$MODELO" --claude-effort medium
-      --synth-backend "$BACKEND" --synth-model "$MODELO" --profile congelado --none-check --real-callee-check
+      --synth-backend "$BACKEND" --synth-model "$MODELO" --profile congelado --none-check --real-callee-check --project-callees
       --verify-with "$braco" --esbmc-command "$ESBMC" --bound 5 --timeout 180 --output-dir "$pasta" --workers 2)
     [[ $versao == com_bug ]] && args+=(--fixed-sources "$DS/arquivo_corrigido")  # só depois da LLM, para resultado errado
     [[ $BACKEND == codex ]] && args+=(--codex-lean)

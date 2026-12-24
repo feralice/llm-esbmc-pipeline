@@ -95,6 +95,32 @@ def string_constants(source: str, target_range: tuple[int, int]) -> list[str]:
     return [*constants, *variants]
 
 
+_MAX_PROPERTY_CONSTANTS = 6
+
+
+def property_constants(source: str, property_line: int) -> dict[str, list]:
+    """The texts and numbers the driver compares with: its property and its assumptions. A property about one input
+    (``script != 'git push -- origin push' or ...``) is only tested when that very input is drawn."""
+    found: dict[str, list] = {"str": [], "int": [], "float": []}
+    if not property_line:
+        return found
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return found
+    driver = next((n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+                   and n.lineno <= property_line <= (n.end_lineno or n.lineno)), None)
+    for node in ast.walk(driver) if driver is not None else ():
+        value = node.value if isinstance(node, ast.Constant) else None
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant) \
+                and type(node.operand.value) in (int, float):
+            value = -node.operand.value
+        kept = found.get(type(value).__name__)
+        if kept is not None and value not in kept and len(kept) < _MAX_PROPERTY_CONSTANTS and len(str(value)) <= 200:
+            kept.append(value)
+    return found
+
+
 _UNSHARE = ("unshare", "--user", "--map-root-user", "--net")
 
 
@@ -147,7 +173,7 @@ def concrete_replay(program: Program, function: str, *, max_runs: int = 400,
               "max_runs": max_runs, "deadline_seconds": max(1, timeout_seconds - 3), "seeds": seeds or {},
               "seeds_only": seeds_only, "random_runs": random_runs, "seed": seed,
               "inputs": inputs, "capture_containers": capture_containers, "str_constants": string_constants(source, tuple(target_range)),
-              "property_line": property_line}
+              "property_line": property_line, "property_constants": property_constants(source, property_line)}
     try:
         with tempfile.TemporaryDirectory(prefix="llm-esbmc-verify-") as temp_dir:
             directory = Path(temp_dir)

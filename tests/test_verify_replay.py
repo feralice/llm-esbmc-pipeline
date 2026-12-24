@@ -1,5 +1,5 @@
 from research_pipeline.verify.render import Program
-from research_pipeline.verify.replay import concrete_replay
+from research_pipeline.verify.replay import concrete_replay, property_constants
 
 
 def _program(source: str, target_line: int) -> Program:
@@ -308,3 +308,19 @@ def test_a_rendered_coroutine_replays_through_asyncio_run():
     verdict = concrete_replay(program, "ratio")
     assert (verdict.status, verdict.exception_type, verdict.line) == ("reproduced", "ZeroDivisionError", 7)
     assert verdict.inputs[1] in (2, -2)
+
+
+def test_property_constants_come_from_the_driver_only():
+    source = ("def f(x):\n    return x + 'inside'\n\n\ndef _esbmc_main():\n    x = nondet_str()\n"
+              "    assert x != 'git push' or f(x) == -7\n")
+    assert property_constants(source, 7)["str"] == ["git push"]
+    assert -7 in property_constants(source, 7)["int"]
+    assert not any(property_constants(source, 0).values())
+
+
+def test_the_input_the_property_names_is_tried():
+    source = ("def f(x):\n    return x\n\n\ndef _esbmc_main():\n    x: str = nondet_str()\n    r: str = f(x)\n"
+              "    assert x != 'git -C push push origin' or r == 'other'\n\n\n_esbmc_main()\n")
+    verdict = concrete_replay(Program(source, 0, ((1, 2),), (), (1, 2), property_line=8), "f")
+    assert verdict.status == "property_violated"
+    assert verdict.inputs == ["git -C push push origin"]
