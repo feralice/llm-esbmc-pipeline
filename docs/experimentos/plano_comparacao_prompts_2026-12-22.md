@@ -384,5 +384,13 @@ oob_real_02) e 0 de 10 de resultado errado. Os 3 também foram confirmados só p
 versão com bug, e quase todos na consertada. Limites: as correções foram feitas olhando estes 20 bugs, então o ganho não
 vale como resultado; uma repetição; o braço com ESBMC chama mais a LLM por causa do self-healing.
 
+**Depois da M32 e da M33 (24/12, mesmas respostas, sem LLM, só o braço de execução).** O código real da função auxiliar entra no
+teste e a execução experimenta os valores que a propriedade cita. Exceção segue em 5 de 10. Em resultado errado apareceu um
+`VALUE_CONFIRMED` (thefuck_19), que **não conta como acerto**: o conserto troca `--force` por `--force-with-lease`, a suspeita
+falava de `--no-force`, e a propriedade só deixou de quebrar porque o texto mudou. Continua 0 de 10. As propriedades quebradas no
+código consertado foram de 14 para 28: agora elas são de fato testadas, e muitas descrevem o que a LLM acha certo, não o que o
+projeto quer. Dois limites para o teste final: propriedade quebrada não prova bug, e `VALUE_CONFIRMED` precisa de conferência de
+que a suspeita é o bug consertado. Saídas em `refeito/codigo_real-cpython-*` (só M32) e `refeito/codigo_real2-cpython-*` (as duas).
+
 Em `artifacts/piloto_tres_bracos_2026-12-24/`: `fila.log`, `rodada_codex/`, `refeito/`, `escolha.txt`. A rodada no Claude, só com
 exceção, foi interrompida no início a pedido da Fernanda (`rodada_claude_interrompida/`).
